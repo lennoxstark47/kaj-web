@@ -10,7 +10,7 @@ export default defineConfig({
   testDir: 'e2e',
   globalTeardown: './e2e/teardown.ts',
   outputDir: 'test-results',
-  workers: 3,
+  workers: 5,
   fullyParallel: true,
   reporter: [['list']],
   timeout: 30_000,

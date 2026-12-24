@@ -4,7 +4,7 @@ import { formErrors } from './api/errors';
 import { initials } from './components/identity';
 import { safeNext } from './pages/safe-next';
 import { suggestKey } from './pages/suggest-key';
-import { createdOn, timeAgo } from './time';
+import { calendarDate, calendarDateWithWeekday, createdOn, timeAgo, timeWithClock } from './time';
 
 describe('times', () => {
   const now = new Date(2026, 11, 24, 15, 0);
@@ -19,6 +19,18 @@ describe('times', () => {
     [at(2026, 2, 12, 9, 0), '12 March'],
     [at(2025, 2, 12, 9, 0), '12 March 2025'],
   ])('%s is %s', (iso, text) => expect(timeAgo(iso, now)).toBe(text));
+
+  it('adds the clock to older times', () => {
+    expect(timeWithClock(at(2026, 11, 24, 14, 56), now)).toBe('4 min ago');
+    expect(timeWithClock(at(2026, 11, 23, 16, 20), now)).toBe('Yesterday, 16:20');
+    expect(timeWithClock(at(2026, 11, 14, 9, 5), now)).toBe('14 Dec, 09:05');
+  });
+
+  it('keeps a due date on its own day', () => {
+    expect(calendarDate('2026-12-29', now)).toBe('29 Dec');
+    expect(calendarDate('2027-01-02', now)).toBe('2 Jan 2027');
+    expect(calendarDateWithWeekday('2026-12-29', now)).toBe('Tue 29 Dec');
+  });
 
   it('says when something was created', () => {
     expect(createdOn(at(2026, 11, 24, 1, 0), now)).toBe('Created today');

@@ -84,6 +84,10 @@ test('everything works from the keyboard', async ({ page }) => {
   await press('Enter');
   await expect(page.getByRole('heading', { name: 'Keyboard project', level: 1 })).toBeVisible();
 
+  await expect(
+    page.getByRole('heading', { name: 'Start the Keyboard project board' }),
+  ).toBeVisible();
+
   // Rename it from the menu. Focus comes back to the menu's button.
   await tabTo('Project actions', 'button', main);
   await press('Enter');
@@ -94,6 +98,9 @@ test('everything works from the keyboard', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Project actions' })).toBeFocused();
 
   // Add a person and change their role
+  await tabTo('Settings', 'link', main);
+  await press('Enter');
+  await expect(page.getByRole('table', { name: 'Members' })).toBeVisible();
   await tabTo('Add person', 'button', main);
   await press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -166,7 +173,48 @@ for (const mode of ['light', 'dark'] as const) {
     await page.getByRole('textbox', { name: 'Name' }).fill('Lab results');
     await check('create-project');
     await page.keyboard.press('Escape');
+    await page.goto('/w/shebok/MED/board');
+    const split = page.getByRole('link', { name: 'Split one order' });
+    await expect(split).toBeVisible();
+    await page.mouse.move(0, 0);
+    await check('board');
+    await page.getByRole('link', { name: 'Show delivery window' }).hover();
+    await page.getByRole('button', { name: /^Actions for/ }).click();
+    await page.getByRole('menuitem', { name: 'Copy link' }).hover();
+    await check('card-menu', ['region']);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Assignee' }).click();
+    await page.getByRole('menuitemcheckbox', { name: /Priya Sen/ }).click();
+    await check('assignee-filter', ['region']);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    // Held over In review, then let go with Escape.
+    const from = (await split.boundingBox())!;
+    const to = (await page.getByRole('region', { name: 'In review' }).boundingBox())!;
+    await page.mouse.move(from.x + 20, from.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 60, to.y + 230, { steps: 8 });
+    await page.screenshot({ path: info.outputPath(`dragging-${mode}.png`) });
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await page.goto('/w/shebok/RID/board');
+    await expect(page.getByRole('heading', { name: 'Start the Rider app board' })).toBeVisible();
+    await check('empty-board');
+    await page.goto('/w/shebok/MED/board');
+    await page.getByRole('banner').getByRole('button', { name: 'Create' }).click();
+    await page.getByRole('dialog').getByLabel('Title').fill('Remind customers');
+    await check('create-issue');
+    await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1440, height: 1040 });
+    await split.click();
+    await expect(page.getByText('1 of 3 done')).toBeVisible();
+    await expect(page.getByText('Pharmacy matching is merged')).toBeVisible();
+    await page.mouse.move(0, 0);
+    await check('issue');
+    await page.getByRole('button', { name: /^Status/ }).click();
+    await page.getByRole('menuitemradio', { name: 'In review' }).hover();
+    await check('status-menu', ['region']);
+    await page.keyboard.press('Escape');
     await page.goto('/w/shebok/MED/settings/members');
     await expect(page.getByRole('table', { name: 'Members' })).toBeVisible();
     await check('members');

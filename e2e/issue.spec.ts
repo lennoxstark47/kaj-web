@@ -1,0 +1,150 @@
+import type { Page } from '@playwright/test';
+import { expect, signIn, test } from './helpers';
+
+const headers = { 'x-kaj-request': '1' };
+async function newIssue(page: Page, fields: object) {
+  const response = await page.request.post('/api/v1/w/shebok/issues', {
+    headers,
+    data: { project: 'PHR', type: 'task', ...fields },
+  });
+  expect(response.status(), await response.text()).toBe(201);
+  return ((await response.json()) as { key: string }).key;
+}
+const activity = (page: Page) => page.getByRole('region', { name: 'Activity' });
+
+test('an issue is created, finished without a sprint, and its history shows every change', async ({
+  page,
+}) => {
+  await signIn(page, 'arif');
+  await page.goto('/w/shebok/PHR/board');
+  await page.getByRole('banner').getByRole('button', { name: 'Create' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Title')).toBeFocused();
+  await expect(dialog.getByLabel('Project')).toHaveText('Pharmacy portal (PHR)');
+  await dialog.getByRole('button', { name: 'Create issue' }).click();
+  await expect(dialog.getByText('Enter a title')).toBeVisible();
+  await dialog.getByLabel('Title').fill('ঔষধের তালিকা দেখান');
+  await dialog.getByLabel('Description').fill('একটি **জরুরি** কাজ');
+  await dialog.getByLabel('Points').fill('three');
+  await dialog.getByLabel('Labels').fill('তালিকা, search');
+  await dialog.getByLabel('Due date').fill('2027-01-05');
+  await dialog.getByRole('button', { name: 'Create issue' }).click();
+  await expect(dialog.getByLabel('Points')).toHaveAttribute('aria-invalid', 'true');
+  await dialog.getByLabel('Points').fill('3');
+  await dialog.getByRole('button', { name: 'Create issue' }).click();
+  await expect(page.getByText('Issue created', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'View issue' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ঔষধের তালিকা দেখান');
+  await expect(page.locator('strong', { hasText: 'জরুরি' })).toBeVisible();
+  const details = page.getByRole('complementary', { name: 'Details' });
+  await expect(details).toContainText('Tue 5 Jan 2027');
+  await expect(details).toContainText('তালিকা');
+
+  await details.getByRole('button', { name: /Change priority/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Urgent' }).click();
+  await expect(details).toContainText('Urgent');
+  await details.getByRole('button', { name: /Change assignee/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Priya Sen' }).click();
+  await details.getByRole('button', { name: /Change points/ }).click();
+  await details.getByLabel('Points', { exact: true }).fill('5');
+  await page.keyboard.press('Enter');
+  await details.getByRole('button', { name: /^Status/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'ঔষধের তালিকা দেখান' }).click();
+  await page.getByRole('textbox', { name: 'Title' }).fill('New title');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('New title');
+
+  const history = activity(page);
+  await history.getByRole('button', { name: 'History' }).click();
+  await expect(history.getByRole('listitem')).toHaveCount(6);
+  for (const [what, from, to] of [
+    ['title', 'ঔষধের তালিকা দেখান', 'New title'],
+    ['status', 'To do', 'Done'],
+    ['points', '3', '5'],
+    ['assignee', 'None', 'Priya Sen'],
+    ['priority', 'Medium', 'Urgent'],
+  ]) {
+    const entry = history.getByRole('listitem').filter({ hasText: `changed the ${what}` });
+    await expect(entry).toContainText('Arif Hossain');
+    await expect(entry).toContainText(from!);
+    await expect(entry).toContainText(to!);
+  }
+  await expect(history.getByRole('listitem').last()).toContainText('created this issue');
+
+  await page.getByRole('button', { name: 'Add subtask' }).click();
+  await dialog.getByLabel('Title').fill('A small part');
+  await dialog.getByRole('button', { name: 'Add subtask' }).click();
+  await expect(page.getByRole('region', { name: 'Subtasks' })).toContainText('A small part');
+  await expect(page.getByText('0 of 1 done')).toBeVisible();
+});
+
+test('someone else’s new description is shown before it is replaced', async ({ page, browser }) => {
+  await signIn(page, 'arif');
+  const key = await newIssue(page, { title: 'Shared', description: 'Original' });
+  await page.goto(`/w/shebok/PHR/issues/${key}`);
+  await page.getByRole('button', { name: 'Edit description' }).click();
+  await page.getByRole('textbox', { name: 'Description' }).fill('Mine');
+
+  const nadia = await (await browser.newContext()).newPage();
+  await signIn(nadia, 'nadia');
+  await nadia.goto(`/w/shebok/PHR/issues/${key}`);
+  await nadia.getByRole('button', { name: 'Edit description' }).click();
+  await nadia.getByRole('textbox', { name: 'Description' }).fill('Theirs');
+  await nadia.getByRole('button', { name: 'Save' }).click();
+  await expect(nadia.getByText('Theirs')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    `${key} changed while you were editing. Review the new version, then save again.`,
+  );
+  await expect(page.getByRole('region', { name: 'New version' })).toContainText('Theirs');
+  await expect(page.getByRole('region', { name: 'New version' })).toContainText('Nadia Rahman');
+  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('Mine');
+  await page.getByRole('button', { name: 'Save my version' }).click();
+  await expect(page.getByRole('region', { name: 'Description' })).toContainText('Mine');
+});
+
+test('a script in a comment does nothing, and comments can be edited and deleted', async ({
+  page,
+}) => {
+  await signIn(page, 'arif');
+  const key = await newIssue(page, { title: 'Commented' });
+  await page.goto(`/w/shebok/PHR/issues/${key}`);
+  const attack =
+    '<script>window.hacked=1</script><img src=x onerror="window.hacked=1">\n\n[x](javascript:window.hacked=1) ![p](https://evil.example/p.png)';
+  await page.getByRole('textbox', { name: 'Add a comment' }).fill(attack);
+  await page.getByRole('button', { name: 'Add comment' }).click();
+  await expect(activity(page).getByText('<script>window.hacked=1</script>')).toBeVisible();
+  await activity(page).getByText('x', { exact: true }).click();
+  expect(await page.evaluate(() => 'hacked' in window)).toBe(false);
+  await expect(activity(page).locator('script, img')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Comment actions' }).click();
+  await page.getByRole('menuitem', { name: 'Edit comment' }).click();
+  await page.getByRole('dialog').getByRole('textbox', { name: 'Comment' }).fill('Better now');
+  await page.getByRole('button', { name: 'Save comment' }).click();
+  await expect(activity(page)).toContainText('Better now');
+  await expect(activity(page)).toContainText('edited');
+  await page.getByRole('button', { name: 'Comment actions' }).click();
+  await page.getByRole('menuitem', { name: 'Delete comment' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete comment' }).click();
+  await expect(activity(page)).not.toContainText('Better now');
+  await expect(activity(page)).toContainText('deleted a comment');
+});
+
+test('a viewer reads plain text and can comment', async ({ page }) => {
+  await signIn(page, 'farah');
+  await page.goto('/w/shebok/MED/board');
+  await page.getByRole('link', { name: 'Split one order' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Split one order/);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('button', { name: /Change|Edit|Add subtask|^Status/ })).toHaveCount(
+    0,
+  );
+  await expect(main.getByRole('button', { name: 'Issue actions' })).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'Details' })).toContainText('Priya Sen');
+  await page.getByRole('textbox', { name: 'Add a comment' }).fill('Looks right to me');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(activity(page)).toContainText('Looks right to me');
+});

@@ -31,3 +31,38 @@ export function createdOn(iso: string, now = new Date()) {
   if (days <= 0) return 'Created today';
   return `Created ${days === 1 ? 'yesterday' : calendarDay(date, now)}`;
 }
+
+const clock = (date: Date) =>
+  date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const shortDay = (date: Date, now: Date) =>
+  date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+  });
+
+/** "4 min ago", "Yesterday, 16:20", "14 Dec, 16:20". */
+export function timeWithClock(iso: string, now = new Date()) {
+  const date = new Date(iso);
+  const days = daysAgo(date, now);
+  if (days <= 0) return timeAgo(iso, now);
+  return `${days === 1 ? 'Yesterday' : shortDay(date, now)}, ${clock(date)}`;
+}
+
+/** The day of a moment, such as "14 Dec". */
+export const dayOf = (iso: string, now = new Date()) => shortDay(new Date(iso), now);
+
+/** A calendar day such as "2026-12-29", which is the same day in every time zone: "29 Dec". */
+export function calendarDate(day: string, now = new Date()) {
+  const [year, month, date] = day.split('-').map(Number);
+  return shortDay(new Date(year!, month! - 1, date), now);
+}
+
+/** "Tue 29 Dec". */
+export function calendarDateWithWeekday(day: string, now = new Date()) {
+  const [year, month, date] = day.split('-').map(Number);
+  const weekday = new Date(year!, month! - 1, date).toLocaleDateString('en-GB', {
+    weekday: 'short',
+  });
+  return `${weekday} ${calendarDate(day, now)}`;
+}

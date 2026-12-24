@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { X } from 'lucide-react';
 import { Dialog as Radix } from 'radix-ui';
 import { useRef, type FormEvent, type ReactNode } from 'react';
@@ -15,6 +16,9 @@ type Props = {
   /** A problem that isn't about one field. */
   error?: string | undefined;
   children?: ReactNode;
+  wide?: boolean;
+  /** Something was typed, so a click outside doesn't throw it away. */
+  dirty?: boolean;
 };
 
 /** The button to return to. A menu item is gone by then, so use the button that opened its menu. */
@@ -35,6 +39,8 @@ export function FormDialog({
   busy,
   error,
   children,
+  wide,
+  dirty,
 }: Props) {
   const content = useRef<HTMLDivElement>(null);
   const openedFrom = useRef<HTMLElement | null>(null);
@@ -51,9 +57,8 @@ export function FormDialog({
           onOpenAutoFocus={(event) => {
             openedFrom.current = controlBehind(document.activeElement);
             // Start in the first field, not on the Close button.
-            const first = content.current?.querySelector<HTMLElement>(
-              'form :is(input, [role="combobox"])',
-            );
+            const find = (what: string) => content.current?.querySelector<HTMLElement>(what);
+            const first = find('[data-start]') ?? find('form :is(input, [role="combobox"])');
             if (!first) return;
             event.preventDefault();
             first.focus();
@@ -62,7 +67,11 @@ export function FormDialog({
             event.preventDefault();
             openedFrom.current?.focus();
           }}
-          className="fixed top-1/2 left-1/2 z-40 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-120 -translate-x-1/2 -translate-y-1/2 flex-col rounded-12 bg-bg-raised shadow-modal focus-visible:shadow-modal"
+          onInteractOutside={(event) => dirty && event.preventDefault()}
+          className={clsx(
+            'fixed top-1/2 left-1/2 z-40 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-12 bg-bg-raised shadow-modal focus-visible:shadow-modal',
+            wide ? 'max-w-160' : 'max-w-120',
+          )}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
           <div className="flex items-center px-6 py-5">

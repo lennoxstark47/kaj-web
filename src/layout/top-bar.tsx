@@ -1,20 +1,34 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, LogOut, Monitor, Moon, PanelLeft, Settings2, Sun } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  LogOut,
+  Monitor,
+  Moon,
+  PanelLeft,
+  Plus,
+  Settings2,
+  Sun,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api/client';
-import { useMe, useSetTheme, workspacesQuery, type Workspace } from '../api/queries';
-import { IconButton } from '../components/button';
+import { useMe, useProjects, useSetTheme, workspacesQuery, type Workspace } from '../api/queries';
+import { Button, IconButton } from '../components/button';
 import { Avatar, Logo, Mark } from '../components/identity';
 import { Menu, MenuChoice, MenuDivider, MenuHeading, MenuItem } from '../components/menu';
 import { useToast } from '../components/toast';
 import { workspaceRoleLabel } from '../roles';
+import { useCreateIssueDialog } from './app-layout';
 
 type Props = { workspace: Workspace; sidebarOpen: boolean; onToggleSidebar: () => void };
 
-/** Search, Create and Claude's status join this bar with the screens they open (phases 2 to 4). */
+/** Search and Claude's status join this bar with the screens they open (phases 3 and 4). */
 export function TopBar({ workspace, sidebarOpen, onToggleSidebar }: Props) {
   const navigate = useNavigate();
   const settings = `/w/${workspace.slug}/settings/people`;
+  const { data: projects = [] } = useProjects();
+  const canCreate = projects.some((project) => project.permissions.includes('issue.write'));
+  const createIssue = useCreateIssueDialog();
   const managesPeople = workspace.permissions.includes('people.manage');
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-bg-surface pr-4 pl-3">
@@ -36,6 +50,11 @@ export function TopBar({ workspace, sidebarOpen, onToggleSidebar }: Props) {
         <WorkspaceSwitcher workspace={workspace} settings={managesPeople ? settings : null} />
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        {canCreate && (
+          <Button icon={Plus} onClick={() => createIssue()}>
+            Create
+          </Button>
+        )}
         {managesPeople && (
           <IconButton
             icon={Settings2}

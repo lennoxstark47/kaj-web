@@ -37,7 +37,7 @@ test('an invited person joins, is added to a project, and loses access when deac
   await expect(lina.getByRole('link', { name: 'Pharmacy portal' }).first()).toBeVisible();
   await lina.goto('/w/shebok/PHR');
   // A developer has no Settings tab, and the address explains who can help.
-  await expect(lina.getByText("You're in Pharmacy portal.")).toBeVisible();
+  await expect(lina.getByRole('link', { name: 'Board' })).toBeVisible();
   await expect(lina.getByRole('link', { name: 'Settings' })).toHaveCount(0);
   await lina.goto('/w/shebok/PHR/settings/members');
   await expect(

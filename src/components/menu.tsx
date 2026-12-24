@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Check, type LucideIcon } from 'lucide-react';
+import { Check, ChevronRight, type LucideIcon } from 'lucide-react';
 import { DropdownMenu as Radix } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
 
@@ -14,16 +14,24 @@ type MenuProps = {
   align?: 'start' | 'end';
   className?: string;
   label?: string;
+  onOpenChange?: (open: boolean) => void;
 };
 
-export function Menu({ trigger, children, align = 'start', className, label }: MenuProps) {
+export function Menu({
+  trigger,
+  children,
+  align = 'start',
+  className,
+  label,
+  onOpenChange,
+}: MenuProps) {
   return (
-    <Radix.Root modal={false}>
+    <Radix.Root modal={false} {...(onOpenChange ? { onOpenChange } : {})}>
       <Radix.Trigger asChild>{trigger}</Radix.Trigger>
       <Radix.Portal>
         <Radix.Content
           align={align}
-          sideOffset={8}
+          sideOffset={4}
           collisionPadding={8}
           className={clsx(menuStyle, className ?? 'min-w-50')}
           {...(label ? { 'aria-label': label } : {})}
@@ -39,10 +47,40 @@ type ItemProps = ComponentProps<typeof Radix.Item> & { icon?: LucideIcon; danger
 
 export function MenuItem({ icon: Icon, danger, className, children, ...rest }: ItemProps) {
   return (
-    <Radix.Item className={clsx(menuItemStyle, danger && 'text-red-600', className)} {...rest}>
+    <Radix.Item className={clsx(menuItemStyle, danger && 'text-red-600!', className)} {...rest}>
       {Icon && <Icon size={16} aria-hidden className={danger ? undefined : 'text-text-subtle'} />}
       {children}
     </Radix.Item>
+  );
+}
+
+/** An item that opens a second menu beside it. */
+export function SubMenu({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <Radix.Sub>
+      <Radix.SubTrigger className={clsx(menuItemStyle, 'data-[state=open]:bg-bg-hover')}>
+        <Icon size={16} aria-hidden className="text-text-subtle" />
+        <span className="flex-1">{label}</span>
+        <ChevronRight size={16} aria-hidden className="text-text-subtle" />
+      </Radix.SubTrigger>
+      <Radix.Portal>
+        <Radix.SubContent
+          sideOffset={8}
+          collisionPadding={8}
+          className={clsx(menuStyle, 'min-w-50')}
+        >
+          {children}
+        </Radix.SubContent>
+      </Radix.Portal>
+    </Radix.Sub>
   );
 }
 
@@ -59,16 +97,17 @@ export function MenuDivider() {
 type ChoiceProps<T extends string> = {
   value: T;
   onChange: (value: T) => void;
-  options: { value: T; label: string; icon: LucideIcon }[];
+  /** show replaces the icon and label, for options such as a status or a person. */
+  options: { value: T; label: string; icon?: LucideIcon; show?: ReactNode }[];
 };
 
 export function MenuChoice<T extends string>({ value, onChange, options }: ChoiceProps<T>) {
   return (
     <Radix.RadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
-      {options.map(({ value: option, label, icon: Icon }) => (
-        <Radix.RadioItem key={option} value={option} className={menuItemStyle}>
-          <Icon size={16} aria-hidden className="text-text-subtle" />
-          <span className="flex-1">{label}</span>
+      {options.map(({ value: option, label, icon: Icon, show }) => (
+        <Radix.RadioItem key={option} value={option} textValue={label} className={menuItemStyle}>
+          {Icon && <Icon size={16} aria-hidden className="text-text-subtle" />}
+          <span className="flex min-w-0 flex-1 items-center gap-2">{show ?? label}</span>
           <Radix.ItemIndicator>
             <Check size={16} aria-hidden className="text-brand-600" />
           </Radix.ItemIndicator>

@@ -1053,6 +1053,7 @@ export interface paths {
               archived: boolean;
               /** Format: date-time */
               createdAt: string;
+              permissions: string[];
               openIssues: number;
               lastChange: {
                 /** Format: date-time */
@@ -1131,6 +1132,11 @@ export interface paths {
                 /** @enum {string} */
                 category: 'todo' | 'active' | 'done';
               }[];
+              epics: {
+                key: string;
+                title: string;
+              }[];
+              labels: string[];
             };
           };
         };
@@ -1207,6 +1213,11 @@ export interface paths {
                 /** @enum {string} */
                 category: 'todo' | 'active' | 'done';
               }[];
+              epics: {
+                key: string;
+                title: string;
+              }[];
+              labels: string[];
             };
           };
         };
@@ -1282,6 +1293,11 @@ export interface paths {
                 /** @enum {string} */
                 category: 'todo' | 'active' | 'done';
               }[];
+              epics: {
+                key: string;
+                title: string;
+              }[];
+              labels: string[];
             };
           };
         };
@@ -1479,6 +1495,1201 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/projects/{key}/board': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Open issues by status, with those finished in the last 14 days */
+    get: {
+      parameters: {
+        query?: {
+          types?: string;
+        };
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              hasIssues: boolean;
+              columns: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+                issues: {
+                  key: string;
+                  /** @enum {string} */
+                  type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                  title: string;
+                  /** @enum {string} */
+                  priority: 'urgent' | 'high' | 'medium' | 'low';
+                  points: number | null;
+                  dueOn: string | null;
+                  assignee: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                  } | null;
+                  parent: {
+                    key: string;
+                    title: string;
+                  } | null;
+                  version: number;
+                  comments: number;
+                  subtasks: {
+                    done: number;
+                    total: number;
+                  };
+                }[];
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create an issue */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+            title: string;
+            description?: string;
+            /** Format: uuid */
+            statusId?: string;
+            /** @enum {string} */
+            priority?: 'urgent' | 'high' | 'medium' | 'low';
+            points?: number | null;
+            dueOn?: string | null;
+            assigneeId?: string | null;
+            parent?: string | null;
+            labels?: string[];
+            project: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              key: string;
+              project: {
+                key: string;
+                name: string;
+              };
+              /** @enum {string} */
+              type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              title: string;
+              description: string;
+              status: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+              };
+              /** @enum {string} */
+              priority: 'urgent' | 'high' | 'medium' | 'low';
+              points: number | null;
+              dueOn: string | null;
+              assignee: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              } | null;
+              reporter: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              parent: {
+                key: string;
+                title: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              labels: string[];
+              children: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                status: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                };
+                assignee: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+              }[];
+              version: number;
+              archived: boolean;
+              /** Format: date-time */
+              createdAt: string;
+              completedAt: string | null;
+              lastChange: {
+                /** Format: date-time */
+                at: string;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                throughClaude: boolean;
+              };
+              permissions: string[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read an issue */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              key: string;
+              project: {
+                key: string;
+                name: string;
+              };
+              /** @enum {string} */
+              type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              title: string;
+              description: string;
+              status: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+              };
+              /** @enum {string} */
+              priority: 'urgent' | 'high' | 'medium' | 'low';
+              points: number | null;
+              dueOn: string | null;
+              assignee: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              } | null;
+              reporter: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              parent: {
+                key: string;
+                title: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              labels: string[];
+              children: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                status: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                };
+                assignee: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+              }[];
+              version: number;
+              archived: boolean;
+              /** Format: date-time */
+              createdAt: string;
+              completedAt: string | null;
+              lastChange: {
+                /** Format: date-time */
+                at: string;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                throughClaude: boolean;
+              };
+              permissions: string[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change an issue. 409 with the current issue if the version is old */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            type?: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+            title?: string;
+            description?: string;
+            /** Format: uuid */
+            statusId?: string;
+            /** @enum {string} */
+            priority?: 'urgent' | 'high' | 'medium' | 'low';
+            points?: number | null;
+            dueOn?: string | null;
+            assigneeId?: string | null;
+            parent?: string | null;
+            labels?: string[];
+            version: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              key: string;
+              project: {
+                key: string;
+                name: string;
+              };
+              /** @enum {string} */
+              type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              title: string;
+              description: string;
+              status: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+              };
+              /** @enum {string} */
+              priority: 'urgent' | 'high' | 'medium' | 'low';
+              points: number | null;
+              dueOn: string | null;
+              assignee: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              } | null;
+              reporter: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              parent: {
+                key: string;
+                title: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              labels: string[];
+              children: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                status: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                };
+                assignee: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+              }[];
+              version: number;
+              archived: boolean;
+              /** Format: date-time */
+              createdAt: string;
+              completedAt: string | null;
+              lastChange: {
+                /** Format: date-time */
+                at: string;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                throughClaude: boolean;
+              };
+              permissions: string[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues/{key}/move': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Change status and order in one step */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            version: number;
+            /** Format: uuid */
+            statusId: string;
+            after?: string;
+            before?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              key: string;
+              project: {
+                key: string;
+                name: string;
+              };
+              /** @enum {string} */
+              type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              title: string;
+              description: string;
+              status: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+              };
+              /** @enum {string} */
+              priority: 'urgent' | 'high' | 'medium' | 'low';
+              points: number | null;
+              dueOn: string | null;
+              assignee: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              } | null;
+              reporter: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              parent: {
+                key: string;
+                title: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              labels: string[];
+              children: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                status: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                };
+                assignee: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+              }[];
+              version: number;
+              archived: boolean;
+              /** Format: date-time */
+              createdAt: string;
+              completedAt: string | null;
+              lastChange: {
+                /** Format: date-time */
+                at: string;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                throughClaude: boolean;
+              };
+              permissions: string[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues/{key}/archive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Archive an issue and its subtasks */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              key: string;
+              project: {
+                key: string;
+                name: string;
+              };
+              /** @enum {string} */
+              type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              title: string;
+              description: string;
+              status: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+              };
+              /** @enum {string} */
+              priority: 'urgent' | 'high' | 'medium' | 'low';
+              points: number | null;
+              dueOn: string | null;
+              assignee: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              } | null;
+              reporter: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              parent: {
+                key: string;
+                title: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              labels: string[];
+              children: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                status: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                };
+                assignee: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+              }[];
+              version: number;
+              archived: boolean;
+              /** Format: date-time */
+              createdAt: string;
+              completedAt: string | null;
+              lastChange: {
+                /** Format: date-time */
+                at: string;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                throughClaude: boolean;
+              };
+              permissions: string[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues/{key}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restore an issue and the subtasks archived with it */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              key: string;
+              project: {
+                key: string;
+                name: string;
+              };
+              /** @enum {string} */
+              type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              title: string;
+              description: string;
+              status: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+              };
+              /** @enum {string} */
+              priority: 'urgent' | 'high' | 'medium' | 'low';
+              points: number | null;
+              dueOn: string | null;
+              assignee: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              } | null;
+              reporter: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              parent: {
+                key: string;
+                title: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              labels: string[];
+              children: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                status: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                };
+                assignee: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+              }[];
+              version: number;
+              archived: boolean;
+              /** Format: date-time */
+              createdAt: string;
+              completedAt: string | null;
+              lastChange: {
+                /** Format: date-time */
+                at: string;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                throughClaude: boolean;
+              };
+              permissions: string[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues/{key}/activity': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Comments and history, newest first */
+    get: {
+      parameters: {
+        query?: {
+          show?: 'all' | 'comments' | 'history';
+          limit?: number;
+        };
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              entries: (
+                | {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: date-time */
+                    at: string;
+                    by: {
+                      /** Format: uuid */
+                      id: string;
+                      name: string;
+                    };
+                    throughClaude: boolean;
+                    /** @constant */
+                    kind: 'comment';
+                    body: string;
+                    editedAt: string | null;
+                    own: boolean;
+                  }
+                | {
+                    /** Format: uuid */
+                    id: string;
+                    /** Format: date-time */
+                    at: string;
+                    by: {
+                      /** Format: uuid */
+                      id: string;
+                      name: string;
+                    };
+                    throughClaude: boolean;
+                    /** @constant */
+                    kind: 'change';
+                    action: string;
+                    field: string | null;
+                    oldValue: unknown;
+                    newValue: unknown;
+                  }
+              )[];
+              more: boolean;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues/{key}/comments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Comment on an issue */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            body: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              /** Format: date-time */
+              at: string;
+              by: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              throughClaude: boolean;
+              /** @constant */
+              kind: 'comment';
+              body: string;
+              editedAt: string | null;
+              own: boolean;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/comments/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete your own comment */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Edit your own comment */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            body: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              /** Format: date-time */
+              at: string;
+              by: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              throughClaude: boolean;
+              /** @constant */
+              kind: 'comment';
+              body: string;
+              editedAt: string | null;
+              own: boolean;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
     trace?: never;
   };
 }

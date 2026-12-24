@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { User } from 'lucide-react';
 
 const tones = ['bg-teal-600', 'bg-blue-600', 'bg-plum-600', 'bg-orange-600'] as const;
 const projectTones = ['bg-brand-600', 'bg-teal-600', 'bg-orange-600', 'bg-plum-600'] as const;
@@ -46,8 +47,20 @@ export function Avatar({
   );
 }
 
+/** The place of a person when an issue has none. */
+export function Unassigned() {
+  return (
+    <span
+      aria-hidden
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-bg-neutral text-text-subtle"
+    >
+      <User size={14} />
+    </span>
+  );
+}
+
 /** Claude is square and turmeric. Nothing else is. */
-export function ClaudeMark({ size = 24 }: { size?: 20 | 24 }) {
+export function ClaudeMark({ size = 24 }: { size?: 20 | 24 | 32 }) {
   return (
     <span
       role="img"
@@ -63,8 +76,9 @@ export function ClaudeMark({ size = 24 }: { size?: 20 | 24 }) {
 }
 
 const iconSizes = {
-  20: 'size-5 text-label',
-  32: 'size-8 text-body-md-strong',
+  16: 'size-4 rounded-4 text-label',
+  20: 'size-5 rounded-6 text-label',
+  32: 'size-8 rounded-6 text-body-md-strong',
 };
 
 /** A project or workspace, marked by its first letter. */
@@ -83,7 +97,7 @@ export function Mark({
     <span
       aria-hidden
       className={clsx(
-        'inline-flex shrink-0 items-center justify-center rounded-6 text-bg-surface',
+        'inline-flex shrink-0 items-center justify-center text-bg-surface',
         iconSizes[size],
         kind === 'project' ? toneFor(id, projectTones) : toneFor(id, tones),
       )}

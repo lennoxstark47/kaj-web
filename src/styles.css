@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/anek-bangla';
+@import '@fontsource-variable/roboto-mono';
 
 /*
  * The tokens in docs/04-design.md, with the names used in Figma. Tailwind's own colours, sizes and
@@ -14,6 +15,7 @@
   --font-*: initial;
 
   --font-sans: 'Inter Variable', 'Anek Bangla Variable', sans-serif;
+  --font-mono: 'Roboto Mono Variable', 'Anek Bangla Variable', monospace;
   --font-logo: 'Anek Bangla Variable', sans-serif;
 
   --radius-4: 4px;
@@ -50,6 +52,8 @@
   --text-label: 11px;
   --text-label--line-height: 16px;
   --text-label--font-weight: 600;
+  --text-code: 13px;
+  --text-code--line-height: 20px;
 
   --shadow-raised: 0 0 1px var(--color-shadow-edge), 0 1px 2px rgb(26 33 56 / 12%);
   --shadow-overlay:
@@ -164,7 +168,8 @@
   :focus-visible {
     @apply shadow-focus outline-none;
   }
-  input::placeholder {
+  input::placeholder,
+  textarea::placeholder {
     @apply text-text-subtlest;
     opacity: 1;
   }

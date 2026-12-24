@@ -1,7 +1,15 @@
 import clsx from 'clsx';
-import { Archive, ChevronRight, Ellipsis, Pencil, Settings2 } from 'lucide-react';
+import {
+  Archive,
+  ChevronRight,
+  Columns3,
+  Ellipsis,
+  Pencil,
+  Settings2,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState } from 'react';
-import { Link, Navigate, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router';
+import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router';
 import { ApiError } from '../api/client';
 import { formErrors } from '../api/errors';
 import { useAddress, useProject, useUpdateProject, type Project } from '../api/queries';
@@ -10,9 +18,8 @@ import { FormDialog } from '../components/dialog';
 import { TextField } from '../components/field';
 import { Mark } from '../components/identity';
 import { Menu, MenuItem } from '../components/menu';
-import { LoadProblem, PageNote } from '../components/notes';
+import { LoadProblem } from '../components/notes';
 import { useToast } from '../components/toast';
-import { useTitle } from '../use-title';
 import { NotFound } from './not-found';
 
 export const useCurrentProject = () => useOutletContext<Project>();
@@ -27,23 +34,21 @@ export function ProjectLayout() {
   }
   if (!project.data) return null;
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex h-full flex-col">
       <ProjectHeader project={project.data} />
       <Outlet context={project.data} />
     </div>
   );
 }
 
-/** Board, Backlog, Issues, Time, Reports and Activity get tabs when their screens exist. */
+/** Backlog, Issues, Time, Reports and Activity get tabs when their screens exist. */
 function ProjectHeader({ project }: { project: Project }) {
   const { workspace } = useAddress();
   const [renaming, setRenaming] = useState(false);
   const canChange = project.permissions.includes('project.settings');
   const base = `/w/${workspace}/${project.key}`;
   return (
-    <header
-      className={clsx('flex flex-col gap-2 border-b border-line px-8 pt-5', !canChange && 'pb-4')}
-    >
+    <header className="flex shrink-0 flex-col gap-2 border-b border-line px-8 pt-5">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-text-subtle">
         <Link to={`/w/${workspace}/projects`} className="rounded-4 hover:underline">
           Projects
@@ -62,26 +67,37 @@ function ProjectHeader({ project }: { project: Project }) {
         )}
         {canChange && <ProjectMenu project={project} onRename={() => setRenaming(true)} />}
       </div>
-      {canChange && (
-        <nav aria-label="Project" className="flex gap-5">
-          <NavLink
-            to={`${base}/settings`}
-            className={({ isActive }) =>
-              clsx(
-                'flex h-10 items-center gap-1.5 border-b-2 px-1 text-body-md-strong',
-                isActive
-                  ? 'border-brand-600 text-brand-700'
-                  : 'border-transparent text-text-subtle hover:text-text-default',
-              )
-            }
-          >
-            <Settings2 size={16} aria-hidden />
+      <nav aria-label="Project" className="flex gap-5">
+        <Tab to={`${base}/board`} icon={Columns3}>
+          Board
+        </Tab>
+        {canChange && (
+          <Tab to={`${base}/settings`} icon={Settings2}>
             Settings
-          </NavLink>
-        </nav>
-      )}
+          </Tab>
+        )}
+      </nav>
       {renaming && <RenameProject project={project} onClose={() => setRenaming(false)} />}
     </header>
+  );
+}
+
+function Tab({ to, icon: Icon, children }: { to: string; icon: LucideIcon; children: string }) {
+  return (
+    <NavLink
+      to={to}
+      className={({ isActive }) =>
+        clsx(
+          'flex h-10 items-center gap-1.5 border-b-2 px-1 text-body-md-strong',
+          isActive
+            ? 'border-brand-600 text-brand-700'
+            : 'border-transparent text-text-subtle hover:text-text-default',
+        )
+      }
+    >
+      <Icon size={16} aria-hidden />
+      {children}
+    </NavLink>
   );
 }
 
@@ -148,18 +164,5 @@ function RenameProject({ project, onClose }: { project: Project; onClose: () => 
         hint={`The key stays ${project.key}.`}
       />
     </FormDialog>
-  );
-}
-
-/** Where a project opens until the board exists (phase 2). */
-export function ProjectHome() {
-  const project = useCurrentProject();
-  useTitle(project.name);
-  if (project.permissions.includes('project.settings'))
-    return <Navigate to="settings/members" replace />;
-  return (
-    <PageNote title="Nothing here yet">
-      You're in {project.name}. Its board and issues will appear here once they are ready.
-    </PageNote>
   );
 }

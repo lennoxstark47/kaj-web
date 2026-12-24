@@ -3,11 +3,13 @@ import { AppLayout } from './layout/app-layout';
 import { RequireSession } from './layout/require-session';
 import { AcceptInvitation } from './pages/accept-invitation';
 import { AllProjects } from './pages/all-projects';
+import { BoardPage } from './pages/board/index';
 import { ForgotPassword } from './pages/forgot-password';
+import { IssuePage } from './pages/issue/index';
 import { Members } from './pages/members';
 import { NotFound } from './pages/not-found';
 import { People } from './pages/people';
-import { ProjectHome, ProjectLayout } from './pages/project';
+import { ProjectLayout } from './pages/project';
 import { ResetPassword } from './pages/reset-password';
 import { SignIn } from './pages/sign-in';
 import { Start } from './pages/start';
@@ -33,11 +35,13 @@ export const routes: RouteObject[] = [
             path: ':key',
             element: <ProjectLayout />,
             children: [
-              { index: true, element: <ProjectHome /> },
+              { index: true, element: <Navigate to="board" replace /> },
+              { path: 'board', element: <BoardPage /> },
               { path: 'settings', element: <Navigate to="members" replace /> },
               { path: 'settings/members', element: <Members /> },
             ],
           },
+          { path: ':key/issues/:issue', element: <IssuePage /> },
           { path: '*', element: <NotFound /> },
         ],
       },
