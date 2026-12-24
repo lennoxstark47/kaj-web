@@ -15,7 +15,7 @@ import {
 import { Button, IconButton } from '../../components/button';
 import { issuePath, useCopyLink } from '../../components/copy';
 import { controlStyle } from '../../components/field';
-import { Avatar, Mark, Unassigned } from '../../components/identity';
+import { Avatar, ClaudeMark, Mark, Unassigned } from '../../components/identity';
 import { StatusLabel, TypeIcon } from '../../components/issue';
 import { IssueMenuItems, useArchiveWithUndo } from '../../components/issue-menu';
 import { Prose } from '../../components/markdown';
@@ -334,6 +334,11 @@ function Children({ issue, project }: { issue: Issue; project: Project }) {
             >
               {child.title}
             </Link>
+            {child.claude && (
+              <span title={`Claude for ${child.claude.by}`} className="flex">
+                <ClaudeMark size={20} />
+              </span>
+            )}
             <StatusLabel status={child.status} all={project.statuses} />
             <span title={child.assignee?.name ?? 'Unassigned'} className="flex">
               {child.assignee ? (

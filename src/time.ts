@@ -24,6 +24,21 @@ export function timeAgo(iso: string, now = new Date()) {
   return days === 1 ? 'Yesterday' : calendarDay(date, now);
 }
 
+/** For a list with a heading for each day: "4 min ago" in the last hour, then "10:42". */
+export function timeInDay(iso: string, now = new Date()) {
+  const date = new Date(iso);
+  return now.getTime() - date.getTime() < 60 * minute ? timeAgo(iso, now) : clock(date);
+}
+
+/** "Today", "Yesterday", "Tue 22 Dec". */
+export function dayHeading(iso: string, now = new Date()) {
+  const date = new Date(iso);
+  const days = daysAgo(date, now);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return `${date.toLocaleDateString('en-GB', { weekday: 'short' })} ${shortDay(date, now)}`;
+}
+
 /** "Created today", "Created yesterday", "Created 12 March". */
 export function createdOn(iso: string, now = new Date()) {
   const date = new Date(iso);

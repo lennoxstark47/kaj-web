@@ -60,14 +60,20 @@ export function Unassigned() {
 }
 
 /** Claude is square and turmeric. Nothing else is. */
-export function ClaudeMark({ size = 24 }: { size?: 20 | 24 | 32 }) {
+export function ClaudeMark({
+  size = 24,
+  named = true,
+}: {
+  size?: 16 | 20 | 24 | 32;
+  /** False when Claude is named beside it. */
+  named?: boolean;
+}) {
   return (
     <span
-      role="img"
-      aria-label="Claude"
+      {...(named ? { role: 'img', 'aria-label': 'Claude' } : { 'aria-hidden': true })}
       className={clsx(
-        'inline-flex shrink-0 items-center justify-center rounded-6 bg-claude-500 text-label text-text-on-claude',
-        avatarSizes[size],
+        'inline-flex shrink-0 items-center justify-center bg-claude-500 text-label text-text-on-claude',
+        size === 16 ? 'size-4 rounded-4' : clsx('rounded-6', avatarSizes[size]),
       )}
     >
       C

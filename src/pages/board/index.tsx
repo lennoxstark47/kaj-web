@@ -28,8 +28,10 @@ import {
   type Project,
 } from '../../api/queries';
 import { Button } from '../../components/button';
+import { useClaudeOnBoard } from '../../components/claude-news';
+import { useCopy } from '../../components/copy';
 import { FilterMenu } from '../../components/filter-menu';
-import { Avatar, Unassigned } from '../../components/identity';
+import { Avatar, ClaudeMark, Unassigned } from '../../components/identity';
 import { Count, issueTypes, TypeIcon } from '../../components/issue';
 import { LoadProblem } from '../../components/notes';
 import { Search } from '../../components/search';
@@ -53,6 +55,10 @@ export function BoardPage() {
   const board = useBoard(
     filters.type.length > 0 ? filters.type : boardTypes,
     moving !== null || move.isPending,
+  );
+  useClaudeOnBoard(
+    filters.type.join(),
+    board.isPlaceholderData || board.isFetching ? undefined : board.data,
   );
   const columns = useMemo(
     () =>
@@ -458,6 +464,8 @@ function spotUnder(root: HTMLElement, { x, y }: { x: number; y: number }): Spot 
 
 function EmptyBoard({ project, columns }: { project: Project; columns: Column[] }) {
   const createIssue = useCreateIssueDialog();
+  const copy = useCopy();
+  const prompt = `Read brief.md and draft a backlog for ${project.name} in Kaj. Show me the list first.`;
   const canCreate = project.permissions.includes('issue.write');
   return (
     <div className="flex flex-col items-center gap-10 px-8 py-4">
@@ -483,7 +491,6 @@ function EmptyBoard({ project, columns }: { project: Project; columns: Column[] 
               : `Issues will appear here once someone adds them to ${project.name}.`}
           </p>
         </div>
-        {/* "Ask Claude to draft it" joins in phase 3, when Claude can connect. */}
         {canCreate && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col items-start gap-3 rounded-8 bg-bg-raised p-5 shadow-raised">
@@ -491,6 +498,14 @@ function EmptyBoard({ project, columns }: { project: Project; columns: Column[] 
               <h3 className="text-title-sm">Create an issue</h3>
               <p className="text-text-subtle">Write a title now and fill in the rest later.</p>
               <Button onClick={() => createIssue()}>Create issue</Button>
+            </div>
+            <div className="flex flex-col items-start gap-3 rounded-8 bg-bg-raised p-5 shadow-raised">
+              <ClaudeMark size={16} named={false} />
+              <h3 className="text-title-sm">Ask Claude to draft it</h3>
+              <p className="flex-1 text-text-subtle">“{prompt}”</p>
+              <Button kind="secondary" onClick={() => void copy(prompt, 'Prompt')}>
+                Copy prompt
+              </Button>
             </div>
           </div>
         )}

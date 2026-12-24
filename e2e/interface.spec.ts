@@ -221,5 +221,18 @@ for (const mode of ['light', 'dark'] as const) {
     await page.goto('/w/shebok/settings/people');
     await expect(page.getByRole('table', { name: 'People' })).toBeVisible();
     await check('people');
+    await page.goto('/w/shebok/claude');
+    await expect(page.getByRole('heading', { name: 'Your tokens' })).toBeVisible();
+    await check('claude-connection');
+    await page.getByRole('main').getByRole('button', { name: 'Create token' }).click();
+    await page.getByRole('dialog').getByLabel('Name').fill(`Laptop ${mode}`);
+    await check('create-token');
+    await page.getByRole('dialog').getByRole('button', { name: 'Create token' }).click();
+    await expect(page.getByRole('heading', { name: 'Token created' })).toBeVisible();
+    await check('token-created');
+    await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+    await page.goto('/w/shebok/MED/activity');
+    await expect(page.getByRole('region', { name: 'Today' })).toBeVisible();
+    await check('activity');
   });
 }

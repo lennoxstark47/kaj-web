@@ -5,8 +5,9 @@ import { memo, useState, type FocusEvent, type KeyboardEvent, type ReactNode } f
 import { Link } from 'react-router';
 import type { Card as CardData, Project } from '../../api/queries';
 import { useAddress } from '../../api/queries';
+import { ClaudeNoteText } from '../../components/claude-note';
 import { issuePath, useCopyLink } from '../../components/copy';
-import { Avatar, Unassigned } from '../../components/identity';
+import { Avatar, ClaudeMark, Unassigned } from '../../components/identity';
 import { Count, EpicLabel, PriorityIcon, TypeIcon } from '../../components/issue';
 import { IssueMenuItems } from '../../components/issue-menu';
 import { Menu } from '../../components/menu';
@@ -24,42 +25,50 @@ export const CardFace = memo(function CardFace({
 }) {
   const { assignee, comments, dueOn, parent, points, subtasks } = card;
   return (
-    <div className="flex flex-col items-start gap-2 p-3">
-      <div className="w-full wrap-anywhere">{title ?? card.title}</div>
-      {parent && <EpicLabel>{card.type === 'subtask' ? parent.key : parent.title}</EpicLabel>}
-      {(dueOn ?? (subtasks.total || comments)) ? (
-        <div className="flex items-center gap-3">
-          {dueOn && (
-            <span className={chip}>
-              <Calendar size={14} role="img" aria-label="Due" />
-              {calendarDate(dueOn)}
-            </span>
-          )}
-          {subtasks.total > 0 && (
-            <span className={chip}>
-              <Workflow size={14} role="img" aria-label="Subtasks done" />
-              {subtasks.done}/{subtasks.total}
-            </span>
-          )}
-          {comments > 0 && (
-            <span className={chip}>
-              <MessageSquare size={14} role="img" aria-label="Comments" />
-              {comments}
-            </span>
-          )}
+    <>
+      <div className="flex flex-col items-start gap-2 p-3">
+        <div className="w-full wrap-anywhere">{title ?? card.title}</div>
+        {parent && <EpicLabel>{card.type === 'subtask' ? parent.key : parent.title}</EpicLabel>}
+        {(dueOn ?? (subtasks.total || comments)) ? (
+          <div className="flex items-center gap-3">
+            {dueOn && (
+              <span className={chip}>
+                <Calendar size={14} role="img" aria-label="Due" />
+                {calendarDate(dueOn)}
+              </span>
+            )}
+            {subtasks.total > 0 && (
+              <span className={chip}>
+                <Workflow size={14} role="img" aria-label="Subtasks done" />
+                {subtasks.done}/{subtasks.total}
+              </span>
+            )}
+            {comments > 0 && (
+              <span className={chip}>
+                <MessageSquare size={14} role="img" aria-label="Comments" />
+                {comments}
+              </span>
+            )}
+          </div>
+        ) : null}
+        <div className="flex w-full items-center gap-1.5">
+          <TypeIcon type={card.type} named />
+          <span className="flex-1 text-body-sm-strong text-text-subtlest">{card.key}</span>
+          {points !== null && <Count label={points === 1 ? 'point' : 'points'}>{points}</Count>}
+          <PriorityIcon priority={card.priority} named />
+          <span title={assignee?.name ?? 'Unassigned'} className="flex">
+            {assignee ? <Avatar id={assignee.id} name={assignee.name} /> : <Unassigned />}
+            <span className="sr-only">{assignee?.name ?? 'Unassigned'}</span>
+          </span>
         </div>
-      ) : null}
-      <div className="flex w-full items-center gap-1.5">
-        <TypeIcon type={card.type} named />
-        <span className="flex-1 text-body-sm-strong text-text-subtlest">{card.key}</span>
-        {points !== null && <Count label={points === 1 ? 'point' : 'points'}>{points}</Count>}
-        <PriorityIcon priority={card.priority} named />
-        <span title={assignee?.name ?? 'Unassigned'} className="flex">
-          {assignee ? <Avatar id={assignee.id} name={assignee.name} /> : <Unassigned />}
-          <span className="sr-only">{assignee?.name ?? 'Unassigned'}</span>
-        </span>
       </div>
-    </div>
+      {card.claude && (
+        <div className="flex items-center gap-1.5 rounded-b-6 border-t border-claude-100 bg-claude-50 px-3 py-1.5 text-body-sm-strong text-claude-800">
+          <ClaudeMark size={16} named={false} />
+          <ClaudeNoteText note={card.claude} />
+        </div>
+      )}
+    </>
   );
 });
 

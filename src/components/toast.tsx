@@ -9,12 +9,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { ClaudeMark } from './identity';
 
 type Message = {
   title: string;
   detail?: string;
   action?: { label: string; run: () => void };
   problem?: boolean;
+  /** Something Claude did, shown with its mark. */
+  claude?: boolean;
 };
 type Shown = Message & { id: number };
 
@@ -42,13 +45,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               onOpenChange={(open) => !open && remove(toast.id)}
               className="flex w-90 max-w-full items-start gap-3 rounded-8 bg-bg-raised p-4 shadow-overlay"
             >
-              <Icon
-                size={16}
-                aria-hidden
-                className={
-                  toast.problem ? 'mt-0.5 shrink-0 text-red-600' : 'mt-0.5 shrink-0 text-green-600'
-                }
-              />
+              {toast.claude ? (
+                <ClaudeMark named={false} />
+              ) : (
+                <Icon
+                  size={16}
+                  aria-hidden
+                  className={
+                    toast.problem
+                      ? 'mt-0.5 shrink-0 text-red-600'
+                      : 'mt-0.5 shrink-0 text-green-600'
+                  }
+                />
+              )}
               <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                 <Radix.Title className="text-body-md-strong">{toast.title}</Radix.Title>
                 {toast.detail && (

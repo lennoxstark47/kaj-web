@@ -668,6 +668,7 @@ export interface paths {
               /** @enum {string} */
               role: 'admin' | 'member';
               permissions: string[];
+              mcpEnabled: boolean;
             };
           };
         };
@@ -693,6 +694,238 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    /** Let Claude connect to the workspace, or turn it off */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            mcpEnabled: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              slug: string;
+              name: string;
+              /** @enum {string} */
+              role: 'admin' | 'member';
+              permissions: string[];
+              mcpEnabled: boolean;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/tokens': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List your access tokens */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              canChange: boolean;
+              /** Format: date-time */
+              createdAt: string;
+              lastUsedAt: string | null;
+              /** Format: date-time */
+              expiresAt: string;
+              expired: boolean;
+            }[];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Create an access token. The token is in this answer only */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name: string;
+            canChange: boolean;
+            /** @default 90 */
+            expiresInDays?: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              canChange: boolean;
+              /** Format: date-time */
+              createdAt: string;
+              lastUsedAt: string | null;
+              /** Format: date-time */
+              expiresAt: string;
+              expired: boolean;
+              token: string;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/tokens/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Revoke one of your access tokens */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
     options?: never;
     head?: never;
     patch?: never;
@@ -1497,6 +1730,98 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/w/{workspace}/projects/{key}/activity': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What changed in a project, newest first */
+    get: {
+      parameters: {
+        query?: {
+          by?: 'everyone' | 'people' | 'claude';
+          change?: 'any' | 'created' | 'status' | 'details' | 'comments' | 'archived';
+          days?: number;
+          limit?: number;
+          after?: string;
+        };
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              changes: {
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                at: string;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                throughClaude: boolean;
+                tokenId: string | null;
+                action: string;
+                field: string | null;
+                oldValue: unknown;
+                newValue: unknown;
+                issue: {
+                  key: string;
+                  /** @enum {string} */
+                  type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                  title: string;
+                } | null;
+                about: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+              }[];
+              next: string | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/w/{workspace}/projects/{key}/board': {
     parameters: {
       query?: never;
@@ -1557,6 +1882,13 @@ export interface paths {
                     done: number;
                     total: number;
                   };
+                  claude: {
+                    /** @enum {string} */
+                    action: 'created' | 'moved' | 'updated' | 'restored';
+                    /** Format: date-time */
+                    at: string;
+                    by: string;
+                  } | null;
                 }[];
               }[];
             };
@@ -1692,6 +2024,13 @@ export interface paths {
                   id: string;
                   name: string;
                 } | null;
+                claude: {
+                  /** @enum {string} */
+                  action: 'created' | 'moved' | 'updated' | 'restored';
+                  /** Format: date-time */
+                  at: string;
+                  by: string;
+                } | null;
               }[];
               version: number;
               archived: boolean;
@@ -1819,6 +2158,13 @@ export interface paths {
                   /** Format: uuid */
                   id: string;
                   name: string;
+                } | null;
+                claude: {
+                  /** @enum {string} */
+                  action: 'created' | 'moved' | 'updated' | 'restored';
+                  /** Format: date-time */
+                  at: string;
+                  by: string;
                 } | null;
               }[];
               version: number;
@@ -1959,6 +2305,13 @@ export interface paths {
                   id: string;
                   name: string;
                 } | null;
+                claude: {
+                  /** @enum {string} */
+                  action: 'created' | 'moved' | 'updated' | 'restored';
+                  /** Format: date-time */
+                  at: string;
+                  by: string;
+                } | null;
               }[];
               version: number;
               archived: boolean;
@@ -2095,6 +2448,13 @@ export interface paths {
                   id: string;
                   name: string;
                 } | null;
+                claude: {
+                  /** @enum {string} */
+                  action: 'created' | 'moved' | 'updated' | 'restored';
+                  /** Format: date-time */
+                  at: string;
+                  by: string;
+                } | null;
               }[];
               version: number;
               archived: boolean;
@@ -2225,6 +2585,13 @@ export interface paths {
                   id: string;
                   name: string;
                 } | null;
+                claude: {
+                  /** @enum {string} */
+                  action: 'created' | 'moved' | 'updated' | 'restored';
+                  /** Format: date-time */
+                  at: string;
+                  by: string;
+                } | null;
               }[];
               version: number;
               archived: boolean;
@@ -2354,6 +2721,13 @@ export interface paths {
                   /** Format: uuid */
                   id: string;
                   name: string;
+                } | null;
+                claude: {
+                  /** @enum {string} */
+                  action: 'created' | 'moved' | 'updated' | 'restored';
+                  /** Format: date-time */
+                  at: string;
+                  by: string;
                 } | null;
               }[];
               version: number;

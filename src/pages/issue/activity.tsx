@@ -17,6 +17,7 @@ import {
 import { Button, IconButton } from '../../components/button';
 import { FormDialog } from '../../components/dialog';
 import { controlStyle } from '../../components/field';
+import { useClaudeOnIssue } from '../../components/claude-news';
 import { Avatar, ClaudeMark } from '../../components/identity';
 import { EpicLabel, issueTypes, priorities, StatusLabel } from '../../components/issue';
 import { Prose } from '../../components/markdown';
@@ -36,6 +37,7 @@ export function Activity({ issue, project }: { issue: Issue; project: Project })
   const [show, setShow] = useState<(typeof views)[number][0]>('all');
   const [limit, setLimit] = useState(50);
   const activity = useIssueActivity(show, limit);
+  useClaudeOnIssue(issue.key, activity.isPlaceholderData ? undefined : activity.data?.entries);
   const canComment =
     issue.permissions.includes('comment.create') && !issue.archived && !project.archived;
   return (

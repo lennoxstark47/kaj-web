@@ -1,5 +1,6 @@
 import {
   keepPreviousData,
+  useInfiniteQuery,
   queryOptions,
   useMutation,
   useQuery,
@@ -37,6 +38,9 @@ export type Issue = Ok<`${typeof w}/issues/{key}`, 'get'>;
 export type IssueType = Issue['type'];
 export type Priority = Issue['priority'];
 export type Status = Issue['status'];
+export type ClaudeNote = NonNullable<Card['claude']>;
+export type AccessToken = Ok<`${typeof w}/tokens`, 'get'>[number];
+export type Change = Ok<`${typeof w}/projects/{key}/activity`, 'get'>['changes'][number];
 export type Entry = Ok<`${typeof w}/issues/{key}/activity`, 'get'>['entries'][number];
 type Body<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends {
   requestBody: { content: { 'application/json': infer T } };
@@ -74,9 +78,11 @@ export const keys = {
   workspace: (slug: string) => ['w', slug, 'workspace'],
   members: (slug: string) => ['w', slug, 'members'],
   invitations: (slug: string) => ['w', slug, 'invitations'],
+  tokens: (slug: string) => ['w', slug, 'tokens'],
   projects: (slug: string) => ['w', slug, 'projects'],
   project: (slug: string, key: string) => ['w', slug, 'project', key],
   projectMembers: (slug: string, key: string) => ['w', slug, 'project', key, 'members'],
+  changes: (slug: string, key: string) => ['w', slug, 'project', key, 'changes'],
   board: (slug: string, key: string) => ['w', slug, 'project', key, 'board'],
   issues: (slug: string) => ['w', slug, 'issue'],
   issue: (slug: string, key: string) => ['w', slug, 'issue', key],
@@ -103,6 +109,15 @@ export function useInvitations() {
   return useQuery({
     queryKey: keys.invitations(workspace),
     queryFn: () => read(api.GET(`${w}/invitations`, { params: { path: { workspace } } })),
+  });
+}
+/** Your own access tokens for Claude. */
+export function useTokens() {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: keys.tokens(workspace),
+    queryFn: () => read(api.GET(`${w}/tokens`, { params: { path: { workspace } } })),
+    refetchOnWindowFocus: 'always',
   });
 }
 export function useProjects() {
@@ -224,6 +239,58 @@ export function useWithdrawInvitation() {
   );
 }
 
+export type NewToken = Body<`${typeof w}/tokens`, 'post'>;
+export function useCreateToken() {
+  const { workspace } = useAddress();
+  return useChange(
+    (body: NewToken) => read(api.POST(`${w}/tokens`, { params: { path: { workspace } }, body })),
+    [keys.tokens(workspace)],
+  );
+}
+export function useRevokeToken() {
+  const { workspace } = useAddress();
+  return useChange(
+    (id: string) => read(api.DELETE(`${w}/tokens/{id}`, { params: { path: { workspace, id } } })),
+    [keys.tokens(workspace)],
+  );
+}
+/** Lets Claude connect to the workspace, or stops it for everyone. */
+export function useAllowClaude() {
+  const { workspace } = useAddress();
+  return useChange(
+    (mcpEnabled: boolean) =>
+      read(api.PATCH(`${w}/`, { params: { path: { workspace } }, body: { mcpEnabled } })),
+    [keys.workspace(workspace)],
+  );
+}
+
+export type ChangeFilters = {
+  by: 'everyone' | 'people' | 'claude';
+  change: 'any' | 'created' | 'status' | 'details' | 'comments' | 'archived';
+  days: number | undefined;
+};
+/** What changed in the project, newest first. */
+export function useChanges({ by, change, days }: ChangeFilters) {
+  const { workspace, key } = useAddress();
+  return useInfiniteQuery({
+    queryKey: [...keys.changes(workspace, key), by, change, days],
+    queryFn: ({ pageParam }) =>
+      read(
+        api.GET(`${w}/projects/{key}/activity`, {
+          params: {
+            path: { workspace, key },
+            query: { by, change, ...(days && { days }), ...(pageParam && { after: pageParam }) },
+          },
+        }),
+      ),
+    initialPageParam: '',
+    getNextPageParam: (page) => page.next,
+    placeholderData: keepPreviousData,
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: 'always',
+  });
+}
+
 /** Refreshes every 10 seconds while the tab is visible, and as soon as it is looked at again. */
 export function useBoard(types: IssueType[], paused: boolean) {
   const { workspace, key } = useAddress();
@@ -246,6 +313,8 @@ export function useIssue() {
   return useQuery({
     queryKey: keys.issue(workspace, key),
     queryFn: () => read(api.GET(`${w}/issues/{key}`, { params: { path: { workspace, key } } })),
+    // Claude or a teammate may be working on it right now.
+    refetchInterval: 10_000,
     refetchOnWindowFocus: 'always',
   });
 }
@@ -260,6 +329,7 @@ export function useIssueActivity(show: 'all' | 'comments' | 'history', limit: nu
         }),
       ),
     placeholderData: keepPreviousData,
+    refetchInterval: 10_000,
     refetchOnWindowFocus: 'always',
   });
 }

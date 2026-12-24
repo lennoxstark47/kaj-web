@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { LayoutGrid, Plus, Settings2, type LucideIcon } from 'lucide-react';
+import { LayoutGrid, Link, Plus, Settings2, type LucideIcon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { useProjects, type Workspace } from '../api/queries';
 import { Mark } from '../components/identity';
@@ -19,7 +19,7 @@ function NavItem({ to, icon: Icon, children }: { to: string; icon: LucideIcon; c
   );
 }
 
-/** Home, My issues and Claude connection join when their screens exist (phases 3 and 4). */
+/** Home and My issues join when their screens exist (phase 4). */
 export function Sidebar({
   workspace,
   onCreateProject,
@@ -61,13 +61,14 @@ export function Sidebar({
         </NavLink>
       ))}
       <div className="flex-1" />
+      <div className="h-px shrink-0 bg-line" />
+      <NavItem to={`${base}/claude`} icon={Link}>
+        Claude connection
+      </NavItem>
       {workspace.permissions.includes('people.manage') && (
-        <>
-          <div className="h-px shrink-0 bg-line" />
-          <NavItem to={`${base}/settings/people`} icon={Settings2}>
-            Workspace settings
-          </NavItem>
-        </>
+        <NavItem to={`${base}/settings/people`} icon={Settings2}>
+          Workspace settings
+        </NavItem>
       )}
     </nav>
   );

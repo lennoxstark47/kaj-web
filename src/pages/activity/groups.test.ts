@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import type { Change } from '../../api/queries';
+import { describeGroup, flat, groupChanges, rowsOf } from './groups';
+
+const priya = { id: 'p', name: 'Priya Sen' };
+const todo = { id: '1', name: 'To do', category: 'todo' };
+const doing = { id: '2', name: 'In progress', category: 'active' };
+const review = { id: '3', name: 'In review', category: 'active' };
+let ids = 0;
+/** A change at a time of day, on MED-1 through no token unless told otherwise. */
+const change = (time: string, more: Partial<Change> & { on?: string } = {}): Change => {
+  const { on = 'MED-1', ...rest } = more;
+  return {
+    id: String((ids += 1)),
+    at: new Date(`2026-12-24T${time}`).toISOString(),
+    by: priya,
+    throughClaude: Boolean(rest.tokenId),
+    tokenId: null,
+    action: 'issue.updated',
+    field: null,
+    oldValue: null,
+    newValue: null,
+    issue: { key: on, type: 'task', title: `Title of ${on}` },
+    about: null,
+    ...rest,
+  };
+};
+const moved = { field: 'status', oldValue: todo, newValue: doing };
+const said = (changes: Change[]) =>
+  groupChanges(changes).map((group) => flat(describeGroup(group)));
+
+describe('grouping', () => {
+  it("joins one Claude's changes less than 5 minutes apart", () => {
+    const groups = groupChanges([
+      change('10:09:59', { tokenId: 'a' }),
+      change('10:05:00', { tokenId: 'a' }),
+      change('10:00:01', { tokenId: 'a' }),
+      change('09:55:01', { tokenId: 'a' }),
+    ]);
+    expect(groups.map((group) => group.changes.length)).toEqual([3, 1]);
+  });
+
+  it('keeps two tokens, and Claude and the person themselves, apart', () => {
+    const groups = groupChanges([
+      change('10:00:03', { tokenId: 'a' }),
+      change('10:00:02', { tokenId: 'b' }),
+      change('10:00:01'),
+      change('10:00:00', { tokenId: 'a' }),
+    ]);
+    expect(groups).toHaveLength(4);
+  });
+
+  it('joins what a person changed at once, and nothing else of theirs', () => {
+    const groups = groupChanges([
+      change('10:00:01', { field: 'title' }),
+      change('10:00:01', { field: 'points' }),
+      change('10:00:00', { field: 'points' }),
+    ]);
+    expect(groups.map((group) => group.changes.length)).toEqual([2, 1]);
+  });
+});
+
+describe('sentences', () => {
+  it('name the issue for a single change', () => {
+    expect(
+      said([
+        change('10:06', { ...moved, newValue: review }),
+        change('10:05', { field: 'assignee', newValue: priya }),
+        change('10:04', { field: 'assignee', newValue: { id: 'x', name: 'Arif' } }),
+        change('10:03', { field: 'assignee' }),
+        change('10:02', { action: 'comment.added' }),
+        change('10:01', { field: 'dueOn' }),
+        change('10:00', { action: 'member.added', issue: null, about: priya }),
+      ]),
+    ).toEqual([
+      'moved MED-1 to In review',
+      'picked up MED-1',
+      'assigned MED-1 to Arif',
+      'unassigned MED-1',
+      'commented on MED-1',
+      'changed the due date of MED-1',
+      'added Priya Sen',
+    ]);
+  });
+
+  it('count what Claude did, and each new issue only once', () => {
+    const claude = { tokenId: 'a' };
+    expect(
+      said([
+        change('10:03', { ...claude, action: 'comment.added' }),
+        change('10:02', { ...claude, ...moved }),
+        change('10:02', { ...claude, field: 'points' }),
+      ]),
+    ).toEqual(['updated 1 issue and added a comment']);
+    expect(
+      said([
+        change('10:03', { ...claude, ...moved, on: 'MED-2' }),
+        change('10:02', { ...claude, action: 'issue.created', on: 'MED-2' }),
+        change('10:01', { ...claude, action: 'issue.created', on: 'MED-1' }),
+        change('10:00', { ...claude, action: 'project.created', issue: null }),
+      ]),
+    ).toEqual(['created the project and created 2 issues']);
+  });
+
+  it('name the issue when a person changed several fields', () => {
+    expect(said([change('10:00', { field: 'title' }), change('10:00', moved)])).toEqual([
+      'updated MED-1',
+    ]);
+  });
+});
+
+describe('rows', () => {
+  it('join everything about one issue, from its first status to its last', () => {
+    const [group] = groupChanges(
+      [
+        change('10:04', { action: 'comment.added' }),
+        change('10:03', { field: 'status', oldValue: doing, newValue: review }),
+        change('10:02', { ...moved }),
+        change('10:01', { field: 'priority' }),
+        change('10:00', { action: 'issue.created', on: 'MED-2' }),
+      ].map((item) => ({ ...item, tokenId: 'a' })),
+    );
+    expect(rowsOf(group!)).toMatchObject([
+      {
+        issue: { key: 'MED-1' },
+        status: { from: todo, to: review },
+        note: 'Changed priority and commented',
+      },
+      { issue: { key: 'MED-2' }, status: null, note: 'Created' },
+    ]);
+  });
+
+  it('show no status when it ended where it began', () => {
+    const [group] = groupChanges(
+      [
+        change('10:01', { field: 'status', oldValue: doing, newValue: todo }),
+        change('10:00', moved),
+      ].map((item) => ({ ...item, tokenId: 'a' })),
+    );
+    expect(rowsOf(group!)[0]!.status).toBeNull();
+  });
+});

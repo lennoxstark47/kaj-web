@@ -12,9 +12,16 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api/client';
-import { useMe, useProjects, useSetTheme, workspacesQuery, type Workspace } from '../api/queries';
+import {
+  useMe,
+  useProjects,
+  useSetTheme,
+  useTokens,
+  workspacesQuery,
+  type Workspace,
+} from '../api/queries';
 import { Button, IconButton } from '../components/button';
-import { Avatar, Logo, Mark } from '../components/identity';
+import { Avatar, ClaudeMark, Logo, Mark } from '../components/identity';
 import { Menu, MenuChoice, MenuDivider, MenuHeading, MenuItem } from '../components/menu';
 import { useToast } from '../components/toast';
 import { workspaceRoleLabel } from '../roles';
@@ -22,7 +29,7 @@ import { useCreateIssueDialog } from './app-layout';
 
 type Props = { workspace: Workspace; sidebarOpen: boolean; onToggleSidebar: () => void };
 
-/** Search and Claude's status join this bar with the screens they open (phases 3 and 4). */
+/** Search joins this bar in phase 4. */
 export function TopBar({ workspace, sidebarOpen, onToggleSidebar }: Props) {
   const navigate = useNavigate();
   const settings = `/w/${workspace.slug}/settings/people`;
@@ -55,6 +62,7 @@ export function TopBar({ workspace, sidebarOpen, onToggleSidebar }: Props) {
             Create
           </Button>
         )}
+        <ClaudeStatus workspace={workspace} />
         {managesPeople && (
           <IconButton
             icon={Settings2}
@@ -65,6 +73,21 @@ export function TopBar({ workspace, sidebarOpen, onToggleSidebar }: Props) {
         <ProfileMenu />
       </div>
     </header>
+  );
+}
+
+function ClaudeStatus({ workspace }: { workspace: Workspace }) {
+  const { data: tokens } = useTokens();
+  if (!tokens) return null;
+  const connected = workspace.mcpEnabled && tokens.some((token) => !token.expired);
+  return (
+    <Link
+      to={`/w/${workspace.slug}/claude`}
+      className="flex h-8 items-center gap-2 rounded-6 border border-line pr-2.5 pl-1 text-body-md-strong whitespace-nowrap hover:bg-bg-hover"
+    >
+      <ClaudeMark named={false} />
+      {connected ? 'Claude connected' : 'Connect Claude'}
+    </Link>
   );
 }
 

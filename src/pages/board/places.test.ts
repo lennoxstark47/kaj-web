@@ -13,6 +13,7 @@ const card = (key: string, more: Partial<Card> = {}): Card => ({
   assignee: null,
   parent: null,
   version: 1,
+  claude: null,
   comments: 0,
   subtasks: { done: 0, total: 0 },
   ...more,

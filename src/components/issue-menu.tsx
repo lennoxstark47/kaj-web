@@ -1,4 +1,4 @@
-import { Archive, Columns3, Link, Tags, User } from 'lucide-react';
+import { Archive, Columns3, Link, Terminal, Tags, User } from 'lucide-react';
 import {
   useArchiveIssue,
   useMe,
@@ -8,7 +8,7 @@ import {
   type Project,
 } from '../api/queries';
 import { useAddress } from '../api/queries';
-import { issuePath, useCopyLink } from './copy';
+import { issuePath, useCopy, useCopyLink } from './copy';
 import { issueTypes, StatusLabel, TypeIcon } from './issue';
 import { MenuChoice, MenuDivider, MenuItem, SubMenu } from './menu';
 import { useToast } from './toast';
@@ -54,6 +54,7 @@ export function IssueMenuItems({
   const move = useMoveIssue();
   const setArchived = useArchiveWithUndo();
   const copyLink = useCopyLink();
+  const copy = useCopy();
   const toast = useToast();
   const onError = (error: Error) =>
     toast({ problem: true, title: `${issue.key} didn't change`, detail: error.message });
@@ -64,6 +65,12 @@ export function IssueMenuItems({
     <>
       <MenuItem icon={Link} onSelect={() => void copyLink(issuePath(workspace, issue.key))}>
         Copy link
+      </MenuItem>
+      <MenuItem
+        icon={Terminal}
+        onSelect={() => void copy(`Work on ${issue.key} in Kaj.`, 'Prompt')}
+      >
+        Copy prompt for Claude
       </MenuItem>
       {canWrite && (
         <>

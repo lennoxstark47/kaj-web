@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import {
+  Activity,
   Archive,
   ChevronRight,
   Columns3,
@@ -41,7 +42,7 @@ export function ProjectLayout() {
   );
 }
 
-/** Backlog, Issues, Time, Reports and Activity get tabs when their screens exist. */
+/** Backlog, Issues, Time and Reports get tabs when their screens exist. */
 function ProjectHeader({ project }: { project: Project }) {
   const { workspace } = useAddress();
   const [renaming, setRenaming] = useState(false);
@@ -70,6 +71,9 @@ function ProjectHeader({ project }: { project: Project }) {
       <nav aria-label="Project" className="flex gap-5">
         <Tab to={`${base}/board`} icon={Columns3}>
           Board
+        </Tab>
+        <Tab to={`${base}/activity`} icon={Activity}>
+          Activity
         </Tab>
         {canChange && (
           <Tab to={`${base}/settings`} icon={Settings2}>

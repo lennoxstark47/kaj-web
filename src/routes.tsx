@@ -3,7 +3,9 @@ import { AppLayout } from './layout/app-layout';
 import { RequireSession } from './layout/require-session';
 import { AcceptInvitation } from './pages/accept-invitation';
 import { AllProjects } from './pages/all-projects';
+import { ActivityPage } from './pages/activity/index';
 import { BoardPage } from './pages/board/index';
+import { ClaudeConnection } from './pages/claude-connection';
 import { ForgotPassword } from './pages/forgot-password';
 import { IssuePage } from './pages/issue/index';
 import { Members } from './pages/members';
@@ -29,6 +31,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: <Navigate to="projects" replace /> },
           { path: 'projects', element: <AllProjects /> },
+          { path: 'claude', element: <ClaudeConnection /> },
           { path: 'settings', element: <Navigate to="people" replace /> },
           { path: 'settings/people', element: <People /> },
           {
@@ -37,6 +40,7 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <Navigate to="board" replace /> },
               { path: 'board', element: <BoardPage /> },
+              { path: 'activity', element: <ActivityPage /> },
               { path: 'settings', element: <Navigate to="members" replace /> },
               { path: 'settings/members', element: <Members /> },
             ],

@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 
 // The browser only ever talks to this address, as in production, so cookies need no exceptions.
 const api = process.env.KAJ_API_URL ?? 'http://localhost:4000';
-const proxy = { '/api': { target: api } };
+const proxy = { '/api': { target: api }, '/mcp': { target: api } };
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
