@@ -50,6 +50,30 @@ describe('grouping', () => {
     expect(groups).toHaveLength(4);
   });
 
+  it('says that a sprint was completed once, with what moved', () => {
+    const sprint = { id: 's6', name: 'Sprint 6' };
+    const next = { id: 's7', name: 'Sprint 7' };
+    const left = (tokenId: string | null) =>
+      ['MED-2', 'MED-1'].map((on) =>
+        change('10:00:00', { on, tokenId, field: 'sprint', oldValue: sprint, newValue: next }),
+      );
+    const done = (tokenId: string | null) =>
+      change('10:00:00', {
+        tokenId,
+        action: 'sprint.completed',
+        issue: null,
+        newValue: { ...sprint, moved: 2, movedTo: next },
+      });
+    const words = 'completed Sprint 6 and moved 2 issues to Sprint 7';
+    expect(said([done(null), ...left(null)])).toEqual([words]);
+    expect(said([done('a'), ...left('a')])).toEqual([words]);
+    // One issue on its own, and to the backlog.
+    expect(said([left(null)[1]!])).toEqual(['moved MED-1 to Sprint 7']);
+    expect(said([change('10:00:00', { field: 'sprint', oldValue: sprint })])).toEqual([
+      'moved MED-1 to the backlog',
+    ]);
+  });
+
   it('joins what a person changed at once, and nothing else of theirs', () => {
     const groups = groupChanges([
       change('10:00:01', { field: 'title' }),

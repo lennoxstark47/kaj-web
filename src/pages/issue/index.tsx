@@ -203,7 +203,7 @@ function Actions({
           label="Issue actions"
           trigger={<IconButton icon={Ellipsis} label="Issue actions" />}
         >
-          <IssueMenuItems issue={issue} project={project} />
+          <IssueMenuItems issue={issue} sprintId={issue.sprint?.id ?? null} project={project} />
         </Menu>
       )}
     </div>

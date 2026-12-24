@@ -188,7 +188,7 @@ function OwnComment({ comment }: { comment: Extract<Entry, { kind: 'comment' }> 
       {doing === 'edit' && (
         <FormDialog
           open
-          wide
+          width="wide"
           dirty={body !== comment.body}
           title="Edit comment"
           submitLabel="Save comment"
@@ -234,6 +234,7 @@ const fieldNames: Record<string, string> = {
   assignee: 'assignee',
   parent: 'parent',
   labels: 'labels',
+  sprint: 'sprint',
 };
 const actions: Record<string, string> = {
   'issue.created': 'created this issue',
@@ -249,7 +250,7 @@ function describeChange(
 ): { title: string; body: ReactNode } {
   if (action === 'issue.reordered') {
     const up = String(newValue) < String(oldValue);
-    return { title: `moved it ${up ? 'higher' : 'lower'} on the board`, body: null };
+    return { title: `moved it ${up ? 'higher' : 'lower'} in the list`, body: null };
   }
   if (!field) return { title: actions[action] ?? 'changed this issue', body: null };
   const title = `changed the ${fieldNames[field] ?? field}`;
@@ -287,6 +288,9 @@ function describeChange(
 }
 
 function Value({ field, value, project }: { field: string; value: unknown; project: Project }) {
+  if (field === 'sprint') {
+    return <span>{(value as { name: string } | null)?.name ?? 'Backlog'}</span>;
+  }
   if (value === null || value === undefined || (Array.isArray(value) && value.length === 0)) {
     return <span className="text-text-subtlest">None</span>;
   }

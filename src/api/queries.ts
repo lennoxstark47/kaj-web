@@ -37,6 +37,9 @@ export type Card = Column['issues'][number];
 export type Issue = Ok<`${typeof w}/issues/{key}`, 'get'>;
 export type IssueType = Issue['type'];
 export type Priority = Issue['priority'];
+export type Sprint = Ok<`${typeof w}/projects/{key}/sprints`, 'get'>[number];
+export type IssueRow = Ok<`${typeof w}/issues`, 'get'>['issues'][number];
+export type ClaudeChange = Ok<`${typeof w}/claude-changes`, 'get'>[number];
 export type Status = Issue['status'];
 export type ClaudeNote = NonNullable<Card['claude']>;
 export type AccessToken = Ok<`${typeof w}/tokens`, 'get'>[number];
@@ -84,6 +87,10 @@ export const keys = {
   projectMembers: (slug: string, key: string) => ['w', slug, 'project', key, 'members'],
   changes: (slug: string, key: string) => ['w', slug, 'project', key, 'changes'],
   board: (slug: string, key: string) => ['w', slug, 'project', key, 'board'],
+  backlog: (slug: string, key: string) => ['w', slug, 'project', key, 'backlog'],
+  sprints: (slug: string, key: string) => ['w', slug, 'project', key, 'sprints'],
+  lists: (slug: string) => ['w', slug, 'list'],
+  claudeChanges: (slug: string) => ['w', slug, 'claude-changes'],
   issues: (slug: string) => ['w', slug, 'issue'],
   issue: (slug: string, key: string) => ['w', slug, 'issue', key],
   activity: (slug: string, key: string) => ['w', slug, 'issue', key, 'activity'],
@@ -336,7 +343,7 @@ export function useIssueActivity(show: 'all' | 'comments' | 'history', limit: nu
 
 const projectOf = (issueKey: string) => issueKey.split('-')[0]!;
 
-/** After an issue changes: its project's board, labels and epics, the project list, and open issues. */
+/** After an issue changes: everything about its project, every list, and open issues. */
 function useRefreshIssues() {
   const { workspace } = useAddress();
   const client = useQueryClient();
@@ -344,6 +351,8 @@ function useRefreshIssues() {
     client.setQueryData(keys.issue(workspace, issue.key), issue);
     void client.invalidateQueries({ queryKey: keys.project(workspace, issue.project.key) });
     void client.invalidateQueries({ queryKey: keys.projects(workspace) });
+    void client.invalidateQueries({ queryKey: keys.lists(workspace) });
+    void client.invalidateQueries({ queryKey: keys.claudeChanges(workspace) });
     void client.invalidateQueries({
       queryKey: keys.issues(workspace),
       // The answer above is already the newest version of this issue. Its activity is not.
@@ -408,15 +417,18 @@ export function useArchiveIssue() {
   });
 }
 
-/** Moves a card on the board. The card moves at once, and goes back if the server refuses. */
-export function useMoveIssue() {
+/**
+ * Moves an issue to another place on the board or in the backlog. It moves on screen at once, and goes
+ * back if the server refuses. "to" is a status on the board, and a sprint or "backlog" in the backlog.
+ */
+export function useMoveIssue(view: 'board' | 'backlog' = 'board') {
   const { workspace, key: project } = useAddress();
   const client = useQueryClient();
   const refresh = useRefreshIssues();
-  const board = { queryKey: keys.board(workspace, project) };
+  const shown = { queryKey: keys[view](workspace, project) };
   const mutationKey = ['move', workspace, project];
   const find = (key: string) => {
-    for (const [, data] of client.getQueriesData<Board>(board)) {
+    for (const [, data] of client.getQueriesData<Lanes>(shown)) {
       for (const column of data?.columns ?? []) {
         const card = column.issues.find((issue) => issue.key === key);
         if (card) return card;
@@ -427,22 +439,26 @@ export function useMoveIssue() {
   return useMutation({
     mutationKey,
     scope: { id: mutationKey.join() },
-    mutationFn: ({ key, statusId, place }: { key: string; statusId: string; place: Place }) =>
+    mutationFn: ({ key, to, place }: { key: string; to: string; place: Place }) =>
       read(
         api.POST(`${w}/issues/{key}/move`, {
           params: { path: { workspace, key } },
-          body: { version: find(key)?.version ?? 0, statusId, ...place },
+          body: {
+            version: find(key)?.version ?? 0,
+            ...(view === 'board' ? { statusId: to } : { sprintId: to === backlogId ? null : to }),
+            ...place,
+          },
         }),
       ),
-    onMutate: async ({ key, statusId, place }) => {
+    onMutate: async ({ key, to, place }) => {
       // Set before the first wait, so the card never jumps back to where it was.
-      const cancelled = client.cancelQueries(board);
-      client.setQueriesData<Board>(board, (data) => data && moveCard(data, key, statusId, place));
+      const cancelled = client.cancelQueries(shown);
+      client.setQueriesData<Lanes>(shown, (data) => data && moveCard(data, key, to, place));
       await cancelled;
     },
     onSuccess: (issue) =>
-      client.setQueriesData<Board>(
-        board,
+      client.setQueriesData<Lanes>(
+        shown,
         (data) =>
           data && {
             ...data,
@@ -456,22 +472,29 @@ export function useMoveIssue() {
       ),
     onSettled: (issue, error) => {
       const known = issue ?? currentIssue(error);
-      // Later moves are still waiting. Reading the board now would undo them on screen.
+      // Later moves are still waiting. Reading the list now would undo them on screen.
       if (client.isMutating({ mutationKey }) > 1) return;
       if (known) refresh(known);
-      else void client.invalidateQueries(board);
+      else void client.invalidateQueries(shown);
     },
   });
 }
 
-export function moveCard(board: Board, key: string, statusId: string, place: Place): Board {
-  const card = board.columns.flatMap((column) => column.issues).find((issue) => issue.key === key);
-  if (!card) return board;
+type Lanes = { columns: { id: string; issues: { key: string; version: number }[] }[] };
+
+export function moveCard<View extends Lanes>(
+  view: View,
+  key: string,
+  to: string,
+  place: Place,
+): View {
+  const card = view.columns.flatMap((column) => column.issues).find((issue) => issue.key === key);
+  if (!card) return view;
   return {
-    ...board,
-    columns: board.columns.map((column) => {
+    ...view,
+    columns: view.columns.map((column) => {
       const issues = column.issues.filter((issue) => issue.key !== key);
-      if (column.id !== statusId) {
+      if (column.id !== to) {
         return issues.length === column.issues.length ? column : { ...column, issues };
       }
       const beside = issues.findIndex((issue) => issue.key === (place.after ?? place.before));
@@ -479,6 +502,162 @@ export function moveCard(board: Board, key: string, statusId: string, place: Pla
       return { ...column, issues: [...issues.slice(0, index), card, ...issues.slice(index)] };
     }),
   };
+}
+
+// Sprints
+
+/** Stands for issues in no sprint, here and in the address of the Issues screen. */
+export const backlogId = 'backlog';
+
+/** Sprints as sections, with the backlog last, so that moving works as it does on the board. */
+export type Section = {
+  id: string;
+  name: string;
+  sprint: Sprint | null;
+  issues: IssueRow[];
+  /** Can be more than the issues above, because a very long backlog is cut. */
+  total: number;
+  points: { category: Status['category']; points: number }[];
+};
+export function useBacklog(paused: boolean) {
+  const { workspace, key } = useAddress();
+  return useQuery({
+    queryKey: keys.backlog(workspace, key),
+    queryFn: async (): Promise<{ columns: Section[] }> => {
+      const { sprints, backlog } = await read(
+        api.GET(`${w}/projects/{key}/backlog`, { params: { path: { workspace, key } } }),
+      );
+      const sections = sprints.map(({ rows, ...sprint }): Section => {
+        const sum = (category: Status['category']) =>
+          sprint.statuses
+            .filter((status) => status.category === category)
+            .reduce((total, status) => total + status.points, 0);
+        return {
+          id: sprint.id,
+          name: sprint.name,
+          sprint,
+          issues: rows,
+          total: sprint.issues,
+          points: (['todo', 'active', 'done'] as const).map((category) => ({
+            category,
+            points: sum(category),
+          })),
+        };
+      });
+      const rest: Section = {
+        id: backlogId,
+        name: 'Backlog',
+        sprint: null,
+        issues: backlog.rows,
+        total: backlog.issues,
+        points: [{ category: 'todo', points: backlog.points }],
+      };
+      return { columns: [...sections, rest] };
+    },
+    refetchInterval: paused ? false : 10_000,
+    refetchOnWindowFocus: paused ? false : 'always',
+  });
+}
+/** Every sprint of a project: the active one, then planned, then completed. */
+export function useSprints(other?: string) {
+  const address = useAddress();
+  const { workspace } = address;
+  const key = other ?? address.key;
+  return useQuery({
+    enabled: key !== '',
+    queryKey: keys.sprints(workspace, key),
+    queryFn: () =>
+      read(api.GET(`${w}/projects/{key}/sprints`, { params: { path: { workspace, key } } })),
+  });
+}
+
+/**
+ * After a sprint changes, anything that shows issues can be different. This doesn't wait for the new
+ * lists: a completed sprint leaves the screen with them, and its dialog must finish first.
+ */
+function useSprintChange<Input, Output>(run: (input: Input) => Promise<Output>) {
+  const { workspace } = useAddress();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['w', workspace] });
+    },
+  });
+}
+export type SprintFields = {
+  name: string;
+  goal: string | null;
+  startsOn: string | null;
+  endsOn: string | null;
+};
+export function useSaveSprint() {
+  const { workspace, key } = useAddress();
+  return useSprintChange(({ id, ...body }: SprintFields & { id?: string | undefined }) =>
+    read(
+      id
+        ? api.PATCH(`${w}/sprints/{id}`, { params: { path: { workspace, id } }, body })
+        : api.POST(`${w}/projects/{key}/sprints`, { params: { path: { workspace, key } }, body }),
+    ),
+  );
+}
+export function useStartSprint() {
+  const { workspace } = useAddress();
+  return useSprintChange(({ id, ...body }: { id: string; startsOn: string; endsOn: string }) =>
+    read(api.POST(`${w}/sprints/{id}/start`, { params: { path: { workspace, id } }, body })),
+  );
+}
+export function useCompleteSprint() {
+  const { workspace } = useAddress();
+  return useSprintChange(({ id, moveUnfinishedTo }: { id: string; moveUnfinishedTo: string }) =>
+    read(
+      api.POST(`${w}/sprints/{id}/complete`, {
+        params: { path: { workspace, id } },
+        body: { moveUnfinishedTo },
+      }),
+    ),
+  );
+}
+
+// Lists
+
+export type IssueFilters = Omit<
+  NonNullable<paths[`${typeof w}/issues`]['get']['parameters']['query']>,
+  'cursor'
+>;
+/** Issues that match, a page at a time. Uses the same search as Claude. */
+export function useIssueList(filters: IssueFilters, enabled = true) {
+  const { workspace } = useAddress();
+  return useInfiniteQuery({
+    enabled,
+    queryKey: [...keys.lists(workspace), filters],
+    queryFn: ({ pageParam }) =>
+      read(
+        api.GET(`${w}/issues`, {
+          params: {
+            path: { workspace },
+            query: { ...filters, ...(pageParam && { cursor: pageParam }) },
+          },
+        }),
+      ),
+    initialPageParam: '',
+    getNextPageParam: (page) => page.next,
+    placeholderData: keepPreviousData,
+    refetchOnWindowFocus: 'always',
+  });
+}
+/** What Claude did for you, across projects. */
+export function useClaudeChanges() {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: keys.claudeChanges(workspace),
+    queryFn: () =>
+      read(
+        api.GET(`${w}/claude-changes`, { params: { path: { workspace }, query: { limit: 50 } } }),
+      ),
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: 'always',
+  });
 }
 
 function useCommentChange<Input, Output>(run: (input: Input) => Promise<Output>) {

@@ -16,7 +16,8 @@ type Props = {
   /** A problem that isn't about one field. */
   error?: string | undefined;
   children?: ReactNode;
-  wide?: boolean;
+  /** 480 px unless told otherwise. */
+  width?: 'medium' | 'wide';
   /** Something was typed, so a click outside doesn't throw it away. */
   dirty?: boolean;
 };
@@ -39,7 +40,7 @@ export function FormDialog({
   busy,
   error,
   children,
-  wide,
+  width,
   dirty,
 }: Props) {
   const content = useRef<HTMLDivElement>(null);
@@ -70,7 +71,7 @@ export function FormDialog({
           onInteractOutside={(event) => dirty && event.preventDefault()}
           className={clsx(
             'fixed top-1/2 left-1/2 z-40 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-12 bg-bg-raised shadow-modal focus-visible:shadow-modal',
-            wide ? 'max-w-160' : 'max-w-120',
+            width === 'wide' ? 'max-w-160' : width === 'medium' ? 'max-w-130' : 'max-w-120',
           )}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >

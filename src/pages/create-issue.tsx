@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { formErrors } from '../api/errors';
 import {
+  backlogId,
   useAddress,
   useCreateIssue,
   useProject,
   useProjectMembers,
   useProjects,
+  useSprints,
   type IssueType,
   type Priority,
 } from '../api/queries';
@@ -23,6 +25,7 @@ import { useToast } from '../components/toast';
 export type IssueStart = {
   type?: IssueType;
   parent?: { key: string; title: string };
+  sprintId?: string;
 };
 
 const none = 'none';
@@ -56,6 +59,8 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
   const [assignee, setAssignee] = useState(none);
   const [priority, setPriority] = useState<Priority>('medium');
   const [epic, setEpic] = useState(start.parent?.key ?? none);
+  const [sprint, setSprint] = useState(start.sprintId ?? backlogId);
+  const sprints = useSprints(projectKey);
   const [labels, setLabels] = useState('');
   const [points, setPoints] = useState('');
   const [dueOn, setDueOn] = useState('');
@@ -70,6 +75,7 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
     'assigneeId',
     'priority',
     'parent',
+    'sprintId',
     'points',
     'dueOn',
   ]);
@@ -87,6 +93,7 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
         assigneeId: assignee === none ? null : assignee,
         priority,
         parent: type === 'epic' || epic === none ? null : epic,
+        sprintId: isSubtask || type === 'epic' || sprint === backlogId ? null : sprint,
         labels: splitLabels(labels),
         points: pointsWanted,
         dueOn: dueOn || null,
@@ -110,14 +117,14 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
   return (
     <FormDialog
       open
-      wide
+      width="wide"
       dirty={title !== '' || description !== ''}
       title={isSubtask ? 'Add subtask' : 'Create issue'}
       submitLabel={isSubtask ? 'Add subtask' : 'Create issue'}
       onClose={onClose}
       onSubmit={submit}
       busy={create.isPending}
-      error={project.error?.message ?? members.error?.message ?? form}
+      error={project.error?.message ?? members.error?.message ?? sprints.error?.message ?? form}
     >
       {isSubtask ? (
         <p className="text-text-subtle">
@@ -136,9 +143,10 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
                 }))}
                 onChange={(key) => {
                   setProjectKey(key);
-                  // People and epics belong to one project.
+                  // People, epics and sprints belong to one project.
                   setAssignee(none);
                   setEpic(none);
+                  setSprint(backlogId);
                 }}
               />
             )}
@@ -208,6 +216,23 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
                   })),
                 ]}
                 onChange={setEpic}
+              />
+            )}
+          </Field>
+        )}
+        {!isSubtask && type !== 'epic' && (
+          <Field label="Sprint" error={fields.sprintId}>
+            {(control) => (
+              <Select
+                {...control}
+                value={sprint}
+                options={[
+                  { value: backlogId, label: 'Backlog' },
+                  ...(sprints.data ?? [])
+                    .filter((item) => item.state !== 'completed')
+                    .map(({ id, name }) => ({ value: id, label: name })),
+                ]}
+                onChange={setSprint}
               />
             )}
           </Field>

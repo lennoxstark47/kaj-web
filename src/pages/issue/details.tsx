@@ -22,6 +22,7 @@ import {
   statusTone,
   TextLabel,
 } from '../../components/issue';
+import { SprintChoice } from '../../components/issue-menu';
 import { Menu, MenuChoice } from '../../components/menu';
 import { useToast } from '../../components/toast';
 import { calendarDateWithWeekday, dayOf, timeAgo } from '../../time';
@@ -30,7 +31,7 @@ import { pointsHelp, readPoints, splitLabels } from '../create-issue';
 type Props = { issue: Issue; project: Project; canWrite: boolean };
 const none = 'none';
 
-/** Sprint joins in phase 4 and Time in phase 5. */
+/** Time joins in phase 5. */
 export function Details({ issue, project, canWrite }: Props) {
   const [open, setOpen] = useState(true);
   const { workspace } = useAddress();
@@ -151,6 +152,30 @@ export function Details({ issue, project, canWrite }: Props) {
                 >
                   {parent.key} {parent.title}
                 </Link>
+              </Row>
+            )}
+            {issue.type !== 'epic' && (
+              <Row label="Sprint">
+                {canWrite && issue.type !== 'subtask' ? (
+                  <Menu
+                    label="Sprint"
+                    className="max-h-(--radix-dropdown-menu-content-available-height) w-62"
+                    trigger={
+                      <button type="button" className={valueStyle}>
+                        <span className="sr-only">Change sprint: </span>
+                        <span className="truncate">{issue.sprint?.name ?? 'Backlog'}</span>
+                      </button>
+                    }
+                  >
+                    <SprintChoice
+                      project={project.key}
+                      value={issue.sprint?.id ?? null}
+                      onChange={(sprintId) => save({ sprintId })}
+                    />
+                  </Menu>
+                ) : (
+                  <span className="truncate">{issue.sprint?.name ?? 'Backlog'}</span>
+                )}
               </Row>
             )}
             <Row label="Points">

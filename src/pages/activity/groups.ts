@@ -1,7 +1,7 @@
 import type { Change, Status } from '../../api/queries';
 
 /** Changes shown as one entry, newest first. */
-export type Group = { id: string; at: string; changes: Change[] };
+export type Group<T extends Change = Change> = { id: string; at: string; changes: T[] };
 
 /** Keeps the order things first appear in. Map.groupBy is too new for some browsers. */
 export function groupBy<T>(items: T[], name: (item: T) => string): [string, T[]][] {
@@ -21,8 +21,8 @@ const day = (iso: string) => new Date(iso).toDateString();
  * Claude often makes many changes in a row, so those through one token less than 5 minutes apart
  * become one entry. A person's change of several fields at once is one entry too.
  */
-export function groupChanges(changes: Change[]): Group[] {
-  const groups: Group[] = [];
+export function groupChanges<T extends Change>(changes: T[]): Group<T>[] {
+  const groups: Group<T>[] = [];
   for (const change of changes) {
     const group = groups.at(-1);
     const next = group?.changes.at(-1);
@@ -32,7 +32,8 @@ export function groupChanges(changes: Change[]): Group[] {
       next.tokenId === change.tokenId &&
       day(next.at) === day(change.at) &&
       (change.tokenId === null
-        ? next.at === change.at && next.issue?.key === change.issue?.key
+        ? next.at === change.at &&
+          (next.issue?.key === change.issue?.key || group!.changes.some(completes))
         : Date.parse(next.at) - Date.parse(change.at) < gap);
     if (together) group!.changes.push(change);
     else groups.push({ id: change.id, at: change.at, changes: [change] });
@@ -50,17 +51,29 @@ const fieldNames: Record<string, string> = {
   assignee: 'assignee',
   parent: 'parent',
   labels: 'labels',
+  sprint: 'sprint',
+  startsOn: 'start date',
+  endsOn: 'end date',
+  goal: 'goal',
 };
 const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 const listed = (parts: string[]) =>
   parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 type Named = { id: string; name: string } | null;
 
+const completes = ({ action }: Change) => action === 'sprint.completed';
+/** Leaves out issues that moved because their sprint was completed. The sprint's own line counts them. */
+const withoutMoved = (changes: Change[]) => {
+  const times = new Set(changes.filter(completes).map(({ at }) => at));
+  return changes.filter(({ at, field }) => !(field === 'sprint' && times.has(at)));
+};
+
 /** The issue in a sentence, so the screen can make it a link. */
 export type Words = (string | { issue: string })[];
 
 /** What someone did, after their name: "moved MED-35 to In review". */
-export function describeGroup({ changes }: Group): Words {
+export function describeGroup({ changes: all }: Group): Words {
+  const changes = withoutMoved(all);
   const [only] = changes;
   if (changes.length === 1 && only) return describeOne(only);
   const issuesWith = (test: (change: Change) => boolean) =>
@@ -101,7 +114,7 @@ export function describeGroup({ changes }: Group): Words {
 export const flat = (words: Words) =>
   words.map((word) => (typeof word === 'string' ? word : word.issue)).join('');
 
-function describeOne({ action, field, newValue, by, issue, about }: Change): Words {
+function describeOne({ action, field, oldValue, newValue, by, issue, about }: Change): Words {
   if (issue) {
     const it = { issue: issue.key };
     if (action === 'issue.updated' && field === 'status') {
@@ -111,6 +124,9 @@ function describeOne({ action, field, newValue, by, issue, about }: Change): Wor
       const to = newValue as Named;
       if (!to) return ['unassigned ', it];
       return to.id === by.id ? ['picked up ', it] : ['assigned ', it, ` to ${to.name}`];
+    }
+    if (action === 'issue.updated' && field === 'sprint') {
+      return ['moved ', it, ` to ${(newValue as Named)?.name ?? 'the backlog'}`];
     }
     if (action === 'issue.updated') {
       return [`changed the ${fieldNames[field ?? ''] ?? 'details'} of `, it];
@@ -124,6 +140,21 @@ function describeOne({ action, field, newValue, by, issue, about }: Change): Wor
       'comment.deleted': 'deleted a comment on ',
     }[action];
     return [verb ?? 'changed ', it];
+  }
+  if (action.startsWith('sprint.')) {
+    const sprint = newValue as { name: string; moved?: number; movedTo?: Named };
+    if (action === 'sprint.completed' && sprint.moved) {
+      const to = sprint.movedTo?.name ?? 'the backlog';
+      return [`completed ${sprint.name} and moved ${count(sprint.moved, 'issue')} to ${to}`];
+    }
+    if (action === 'sprint.updated' && field === 'name') {
+      return [`renamed ${(oldValue as { name: string }).name} to ${sprint.name}`];
+    }
+    if (action === 'sprint.updated') {
+      return [`changed the ${fieldNames[field ?? ''] ?? 'details'} of ${sprint.name}`];
+    }
+    const verb = { 'sprint.created': 'created', 'sprint.started': 'started' }[action];
+    return [`${verb ?? 'completed'} ${sprint.name}`];
   }
   const who = about?.name ?? 'someone';
   const said: Record<string, string> = {

@@ -85,6 +85,7 @@ const iconSizes = {
   16: 'size-4 rounded-4 text-label',
   20: 'size-5 rounded-6 text-label',
   32: 'size-8 rounded-6 text-body-md-strong',
+  40: 'size-10 rounded-6 text-title-sm',
 };
 
 /** A project or workspace, marked by its first letter. */

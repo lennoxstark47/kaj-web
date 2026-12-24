@@ -84,10 +84,26 @@ export function PriorityIcon({ priority, named = false }: { priority: Priority; 
 }
 
 const tones = {
-  neutral: { label: 'bg-bg-neutral text-text-subtle', button: 'bg-bg-neutral text-text-default' },
-  blue: { label: 'bg-blue-100 text-blue-600', button: 'bg-blue-600 text-bg-surface' },
-  teal: { label: 'bg-teal-100 text-teal-600', button: 'bg-teal-600 text-bg-surface' },
-  green: { label: 'bg-green-100 text-green-600', button: 'bg-green-600 text-bg-surface' },
+  neutral: {
+    label: 'bg-bg-neutral text-text-subtle',
+    button: 'bg-bg-neutral text-text-default',
+    bar: 'bg-bg-neutral',
+  },
+  blue: {
+    label: 'bg-blue-100 text-blue-600',
+    button: 'bg-blue-600 text-bg-surface',
+    bar: 'bg-blue-600',
+  },
+  teal: {
+    label: 'bg-teal-100 text-teal-600',
+    button: 'bg-teal-600 text-bg-surface',
+    bar: 'bg-teal-600',
+  },
+  green: {
+    label: 'bg-green-100 text-green-600',
+    button: 'bg-green-600 text-bg-surface',
+    bar: 'bg-green-600',
+  },
 };
 
 /** The first status for work under way is blue and any after it teal, whatever they are called. */
@@ -100,6 +116,15 @@ export function statusTone(status: Status, all: Status[]) {
 
 const labelStyle = 'inline-flex h-5 min-w-0 shrink-0 items-center rounded-4 px-1.5';
 
+/** An epic, or the issue a subtask belongs to. */
+export function ParentLabel({
+  parent,
+}: {
+  parent: { key: string; title: string; type: IssueType } | null;
+}) {
+  if (!parent) return null;
+  return <EpicLabel>{parent.type === 'epic' ? parent.title : parent.key}</EpicLabel>;
+}
 export function StatusLabel({ status, all }: { status: Status; all: Status[] }) {
   return (
     <span className={clsx(labelStyle, 'text-label', statusTone(status, all).label)}>
@@ -124,9 +149,27 @@ export function TextLabel({ children }: { children: string }) {
     </span>
   );
 }
-export function Count({ children, label }: { children: ReactNode; label?: string }) {
+const countTones = {
+  neutral: 'bg-bg-neutral text-text-subtle',
+  blue: 'bg-blue-100 text-blue-600',
+  green: 'bg-green-100 text-green-600',
+};
+export function Count({
+  children,
+  label,
+  tone = 'neutral',
+}: {
+  children: ReactNode;
+  label?: string;
+  tone?: keyof typeof countTones;
+}) {
   return (
-    <span className="inline-flex h-4.5 min-w-5.5 shrink-0 items-center justify-center rounded-full bg-bg-neutral px-1.5 text-label text-text-subtle tabular-nums">
+    <span
+      className={clsx(
+        'inline-flex h-4.5 min-w-5.5 shrink-0 items-center justify-center rounded-full px-1.5 text-label tabular-nums',
+        countTones[tone],
+      )}
+    >
       {children}
       {label && <span className="sr-only"> {label}</span>}
     </span>

@@ -4,7 +4,7 @@ test('two workspaces each create MED, and neither can reach the other', async ({
   const open = async (workspace: 'north' | 'south') => {
     const page = await (await browser.newContext()).newPage();
     await signIn(page, workspace);
-    await expect(page).toHaveURL(`/w/${workspace}/projects`);
+    await expect(page).toHaveURL(`/w/${workspace}/home`);
     const name = `${workspace} medicine`;
     await page.getByRole('main').getByRole('button', { name: 'Create project' }).click();
     await page.getByLabel('Name').fill(name);

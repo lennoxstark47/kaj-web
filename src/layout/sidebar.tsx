@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { LayoutGrid, Link, Plus, Settings2, type LucideIcon } from 'lucide-react';
+import { House, LayoutGrid, Link, Plus, Settings2, User, type LucideIcon } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { useProjects, type Workspace } from '../api/queries';
 import { Mark } from '../components/identity';
@@ -19,7 +19,6 @@ function NavItem({ to, icon: Icon, children }: { to: string; icon: LucideIcon; c
   );
 }
 
-/** Home and My issues join when their screens exist (phase 4). */
 export function Sidebar({
   workspace,
   onCreateProject,
@@ -34,6 +33,12 @@ export function Sidebar({
       aria-label="Main"
       className="flex w-62 shrink-0 flex-col gap-1 overflow-y-auto border-r border-line bg-bg-surface px-3 py-4"
     >
+      <NavItem to={`${base}/home`} icon={House}>
+        Home
+      </NavItem>
+      <NavItem to={`${base}/my-issues`} icon={User}>
+        My issues
+      </NavItem>
       <NavItem to={`${base}/projects`} icon={LayoutGrid}>
         All projects
       </NavItem>

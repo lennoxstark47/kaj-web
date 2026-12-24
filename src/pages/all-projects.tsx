@@ -6,6 +6,7 @@ import { Button } from '../components/button';
 import { Avatar, ClaudeMark, Mark } from '../components/identity';
 import { LoadProblem, PageNote } from '../components/notes';
 import { Search } from '../components/search';
+import { pointsDone, SprintBar } from '../components/sprint';
 import { rowStyle, Table, Th } from '../components/table';
 import { useLayout } from '../layout/app-layout';
 import { createdOn, timeAgo } from '../time';
@@ -107,8 +108,19 @@ function Row({ project }: { project: ProjectSummary }) {
         </div>
       </td>
       <td className="px-4 tabular-nums">{project.openIssues}</td>
-      {/* Sprints arrive in phase 4. */}
-      <td className="px-4 text-text-subtle">No sprint started</td>
+      <td className="px-4 text-text-subtle">
+        {project.sprint ? (
+          <div className="flex items-center gap-3">
+            <span className="min-w-0 truncate text-text-default" title={project.sprint.name}>
+              {project.sprint.name}
+            </span>
+            <SprintBar sprint={project.sprint} className="w-30 shrink-0" />
+            <span className="shrink-0 text-body-sm tabular-nums">{pointsDone(project.sprint)}</span>
+          </div>
+        ) : (
+          'No sprint started'
+        )}
+      </td>
       <td className="px-4 text-text-subtle">
         <div className="flex items-center gap-3">
           {lastChange.throughClaude && <ClaudeMark size={20} />}

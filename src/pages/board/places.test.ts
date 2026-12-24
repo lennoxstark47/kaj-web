@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { moveCard, type Board, type Card } from '../../api/queries';
 import { matches, type Filters } from './filters';
-import { describeSpot, othersIn, placeAt, spotOf, step } from './places';
+import { describeSpot, othersIn, placeAt, spotOf, step, stepInList } from './places';
 
 const card = (key: string, more: Partial<Card> = {}): Card => ({
   key,
@@ -12,6 +12,7 @@ const card = (key: string, more: Partial<Card> = {}): Card => ({
   dueOn: null,
   assignee: null,
   parent: null,
+  sprintId: null,
   version: 1,
   claude: null,
   comments: 0,
@@ -20,6 +21,7 @@ const card = (key: string, more: Partial<Card> = {}): Card => ({
 });
 const board: Board = {
   hasIssues: true,
+  sprint: null,
   columns: [
     { id: 'todo', name: 'To do', category: 'todo', issues: ['A', 'B', 'C'].map((k) => card(k)) },
     { id: 'doing', name: 'In progress', category: 'active', issues: [card('D')] },
@@ -83,4 +85,23 @@ it('filters by text, assignee, epic and type together', () => {
   expect(matches(mine, { ...all, assignee: ['none'] })).toBe(false);
   expect(matches(card('X'), { ...all, assignee: ['none', 'me'], epic: ['none'] })).toBe(true);
   expect(matches(mine, { ...all, type: ['story'], assignee: ['me'] })).toBe(false);
+});
+
+it('goes through every section of the backlog with up and down', () => {
+  const lane = (id: string, ...keys: string[]) => ({
+    id,
+    name: id,
+    issues: keys.map((key) => ({ key })),
+  });
+  const sections = [lane('six', 'A', 'B'), lane('seven'), lane('backlog', 'C')];
+  const go = (columnId: string, index: number, arrow: string) =>
+    stepInList(sections, 'A', { columnId, index }, arrow);
+  expect(go('six', 0, 'ArrowUp')).toEqual({ columnId: 'six', index: 0 });
+  expect(go('six', 0, 'ArrowDown')).toEqual({ columnId: 'six', index: 1 });
+  expect(go('six', 1, 'ArrowDown')).toEqual({ columnId: 'seven', index: 0 });
+  expect(go('seven', 0, 'ArrowDown')).toEqual({ columnId: 'backlog', index: 0 });
+  expect(go('backlog', 1, 'ArrowDown')).toEqual({ columnId: 'backlog', index: 1 });
+  expect(go('backlog', 0, 'ArrowUp')).toEqual({ columnId: 'seven', index: 0 });
+  expect(go('seven', 0, 'ArrowUp')).toEqual({ columnId: 'six', index: 1 });
+  expect(go('backlog', 1, 'ArrowLeft')).toEqual({ columnId: 'seven', index: 0 });
 });

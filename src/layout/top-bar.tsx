@@ -26,10 +26,10 @@ import { Menu, MenuChoice, MenuDivider, MenuHeading, MenuItem } from '../compone
 import { useToast } from '../components/toast';
 import { workspaceRoleLabel } from '../roles';
 import { useCreateIssueDialog } from './app-layout';
+import { GlobalSearch } from './global-search';
 
 type Props = { workspace: Workspace; sidebarOpen: boolean; onToggleSidebar: () => void };
 
-/** Search joins this bar in phase 4. */
 export function TopBar({ workspace, sidebarOpen, onToggleSidebar }: Props) {
   const navigate = useNavigate();
   const settings = `/w/${workspace.slug}/settings/people`;
@@ -38,8 +38,8 @@ export function TopBar({ workspace, sidebarOpen, onToggleSidebar }: Props) {
   const createIssue = useCreateIssueDialog();
   const managesPeople = workspace.permissions.includes('people.manage');
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-bg-surface pr-4 pl-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="flex h-14 shrink-0 items-center gap-4 border-b border-line bg-bg-surface pr-4 pl-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <IconButton
           icon={PanelLeft}
           label={sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
@@ -47,7 +47,7 @@ export function TopBar({ workspace, sidebarOpen, onToggleSidebar }: Props) {
           onClick={onToggleSidebar}
         />
         <Link
-          to={`/w/${workspace.slug}/projects`}
+          to={`/w/${workspace.slug}/home`}
 
           className="rounded-8"
         >
@@ -56,12 +56,15 @@ export function TopBar({ workspace, sidebarOpen, onToggleSidebar }: Props) {
         <span aria-hidden className="h-5 w-px bg-line" />
         <WorkspaceSwitcher workspace={workspace} settings={managesPeople ? settings : null} />
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex min-w-0 flex-[0_1_500px] items-center gap-2">
+        <GlobalSearch key={workspace.slug} workspace={workspace.slug} />
         {canCreate && (
           <Button icon={Plus} onClick={() => createIssue()}>
             Create
           </Button>
         )}
+      </div>
+      <div className="flex flex-1 shrink-0 items-center justify-end gap-2">
         <ClaudeStatus workspace={workspace} />
         {managesPeople && (
           <IconButton
@@ -126,7 +129,7 @@ function WorkspaceSwitcher({
           className="h-13"
           textValue={item.name}
           aria-current={item.slug === workspace.slug ? 'true' : undefined}
-          onSelect={() => void navigate(`/w/${item.slug}/projects`)}
+          onSelect={() => void navigate(`/w/${item.slug}/home`)}
         >
           <Mark kind="workspace" id={item.slug} name={item.name} />
           <span className="flex min-w-0 flex-1 flex-col">

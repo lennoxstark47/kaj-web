@@ -70,6 +70,7 @@ export function AppLayout() {
           <main
             id="main"
             tabIndex={-1}
+            data-scroll
             className="min-w-0 flex-1 overflow-y-auto focus-visible:shadow-none"
           >
             <Outlet context={{ createProject } satisfies LayoutContext} />

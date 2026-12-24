@@ -5,6 +5,8 @@ import {
   ChevronRight,
   Columns3,
   Ellipsis,
+  Layers,
+  List,
   Pencil,
   Settings2,
   type LucideIcon,
@@ -42,7 +44,7 @@ export function ProjectLayout() {
   );
 }
 
-/** Backlog, Issues, Time and Reports get tabs when their screens exist. */
+/** Time and Reports get tabs when their screens exist. */
 function ProjectHeader({ project }: { project: Project }) {
   const { workspace } = useAddress();
   const [renaming, setRenaming] = useState(false);
@@ -71,6 +73,12 @@ function ProjectHeader({ project }: { project: Project }) {
       <nav aria-label="Project" className="flex gap-5">
         <Tab to={`${base}/board`} icon={Columns3}>
           Board
+        </Tab>
+        <Tab to={`${base}/backlog`} icon={Layers}>
+          Backlog
+        </Tab>
+        <Tab to={`${base}/issues`} icon={List}>
+          Issues
         </Tab>
         <Tab to={`${base}/activity`} icon={Activity}>
           Activity

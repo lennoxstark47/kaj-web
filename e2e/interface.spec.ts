@@ -69,6 +69,9 @@ test('everything works from the keyboard', async ({ page }) => {
   await page.keyboard.type('sample password');
   await press('Enter');
   const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: /^Good .+, Arif$/ })).toBeVisible();
+  await tabTo('All projects', 'link');
+  await press('Enter');
   await expect(main.getByRole('button', { name: 'Create project' })).toBeVisible();
 
   // Create a project
@@ -143,7 +146,7 @@ test('the workspace menu switches workspace', async ({ page }) => {
   await expect(main.getByRole('link', { name: 'Rider app' })).toBeVisible();
   await page.getByRole('button', { name: 'Shebok Health' }).click();
   await page.getByRole('menuitem', { name: 'Karigor Studio' }).click();
-  await expect(page).toHaveURL('/w/karigor/projects');
+  await expect(page).toHaveURL('/w/karigor/home');
   // A member of Karigor who is in none of its projects.
   await expect(main.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Workspace settings' })).toHaveCount(0);
@@ -161,6 +164,23 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
     await check('sign-in');
     await signIn(page, 'priya');
+    await page.goto('/w/shebok/home');
+    await expect(page.getByRole('heading', { name: 'Assigned to me' })).toBeVisible();
+    await expect(
+      page
+        .getByText('Updated 1 issue')
+        .or(page.getByText(/created 2 issues/i))
+        .first(),
+    ).toBeVisible();
+    await check('home');
+    await page.getByRole('combobox', { name: /^Search issues/ }).fill('pr');
+    await expect(page.getByRole('option', { name: /Priya Sen/ })).toBeVisible();
+    await expect(page.getByRole('option', { name: /MED-/ }).first()).toBeVisible();
+    await check('search');
+    await page.keyboard.press('Escape');
+    await page.goto('/w/shebok/my-issues');
+    await expect(page.getByRole('table', { name: 'Issues' })).toBeVisible();
+    await check('my-issues');
     await page.goto('/w/shebok/projects');
     await expect(page.getByRole('table', { name: 'Projects' })).toBeVisible();
     await check('all-projects');
@@ -197,6 +217,27 @@ for (const mode of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`dragging-${mode}.png`) });
     await page.keyboard.press('Escape');
     await page.mouse.up();
+    await page.goto('/w/shebok/MED/issues');
+    await expect(page.getByRole('table', { name: 'Issues' })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await check('issues');
+    await page.setViewportSize({ width: 1440, height: 1240 });
+    await page.goto('/w/shebok/MED/backlog');
+    await expect(page.getByRole('region', { name: 'Sprint 7' })).toBeVisible();
+    await page.mouse.move(0, 0);
+    await check('backlog');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole('button', { name: 'Create sprint' }).click();
+    await expect(page.getByRole('dialog').getByLabel('Name')).toHaveValue('Sprint 8');
+    await check('create-sprint');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Start sprint' }).click();
+    await check('start-sprint');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Complete sprint' }).click();
+    await expect(page.getByLabel('Move unfinished issues to')).toHaveText('Sprint 7');
+    await check('complete-sprint');
+    await page.keyboard.press('Escape');
     await page.goto('/w/shebok/RID/board');
     await expect(page.getByRole('heading', { name: 'Start the Rider app board' })).toBeVisible();
     await check('empty-board');

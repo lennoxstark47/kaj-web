@@ -81,3 +81,32 @@ export function calendarDateWithWeekday(day: string, now = new Date()) {
   });
   return `${weekday} ${calendarDate(day, now)}`;
 }
+
+/** For narrow columns: "12 min ago", "2 h ago", "Yesterday", "21 Dec". */
+export function timeShort(iso: string, now = new Date()) {
+  const date = new Date(iso);
+  const minutes = Math.floor((now.getTime() - date.getTime()) / minute);
+  if (minutes < 60) return timeAgo(iso, now);
+  const days = daysAgo(date, now);
+  if (days === 0) return `${Math.floor(minutes / 60)} h ago`;
+  return days === 1 ? 'Yesterday' : shortDay(date, now);
+}
+
+/** A calendar day some days from another, as the server writes it: "2026-12-29". */
+export function calendarDayFrom(offset: number, from?: string) {
+  const start = from ? new Date(`${from}T00:00`) : new Date();
+  const day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + offset);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
+}
+
+/** "Good morning" until noon, "Good afternoon" until six, then "Good evening". */
+export function greeting(now = new Date()) {
+  const hour = now.getHours();
+  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+}
+/** "Thursday 24 December". */
+export const today = (now = new Date()) =>
+  now
+    .toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+    .replace(',', '');

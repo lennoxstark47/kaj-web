@@ -86,7 +86,7 @@ test('a forgotten password is reset by email', async ({ page }) => {
   await page.getByLabel('Email').fill('rafi@example.com');
   await page.getByLabel('Password').fill('a brand new password');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL('/w/karigor/projects');
+  await expect(page).toHaveURL('/w/karigor/home');
   await page.goto(link);
   await page.reload();
   await expect(page.getByRole('heading', { name: "This link doesn't work" })).toBeVisible();

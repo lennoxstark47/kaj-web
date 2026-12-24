@@ -209,7 +209,12 @@ function QuickActions({
           </button>
         }
       >
-        <IssueMenuItems issue={card} project={project} inBoard={{ statusId }} />
+        <IssueMenuItems
+          issue={card}
+          sprintId={card.sprintId}
+          project={project}
+          inBoard={{ statusId }}
+        />
       </Menu>
     </div>
   );

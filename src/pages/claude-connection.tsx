@@ -5,6 +5,7 @@ import { formErrors } from '../api/errors';
 import {
   useAllowClaude,
   useCreateToken,
+  useProjects,
   useRevokeToken,
   useTokens,
   useWorkspace,
@@ -71,6 +72,8 @@ export function ClaudeConnection() {
 }
 
 function Steps() {
+  const { data: projects } = useProjects();
+  const project = projects?.find(({ sprint }) => sprint);
   return (
     <ol aria-label="How to connect" className="min-w-0 flex-1 rounded-8 border border-line">
       <Step number={1} title="Create an access token">
@@ -82,7 +85,11 @@ function Steps() {
         <CodeBlock what="Command">{command('YOUR_TOKEN')}</CodeBlock>
       </Step>
       <Step number={3} title="Ask Claude something">
-        <CodeBlock what="Prompt">What is assigned to me in Kaj?</CodeBlock>
+        <CodeBlock what="Prompt">
+          {project
+            ? `What is left in the current ${project.name} sprint?`
+            : 'What is assigned to me in Kaj?'}
+        </CodeBlock>
       </Step>
     </ol>
   );
@@ -116,10 +123,10 @@ function Abilities() {
       </h2>
       <ul className="flex flex-col gap-4">
         <Ability icon={Check} tone="text-green-600" title="Read">
-          Projects, issues, comments and history.
+          Projects, issues, sprints, comments and history.
         </Ability>
         <Ability icon={Check} tone="text-green-600" title="Change">
-          Create and update issues, comment, and create projects.
+          Create and update issues, comment, run sprints and create projects.
         </Ability>
         <Ability icon={X} tone="text-red-600" title="Never">
           Delete anything, manage members or create tokens.
@@ -245,7 +252,7 @@ function CreateToken({ onClose }: { onClose: () => void }) {
     return (
       <FormDialog
         open
-        wide
+        width="wide"
         dirty
         title="Token created"
         description="Copy it now. Kaj keeps no copy and can't show it again."

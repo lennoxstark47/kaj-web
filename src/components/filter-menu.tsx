@@ -20,6 +20,8 @@ type Props = {
   onChange: (chosen: string[]) => void;
   /** Names the box that narrows the options. Leave out for a short list. */
   find?: string;
+  /** Names a choice that is there from the start, so it doesn't look like a filter someone added. */
+  usual?: string;
   /** Shown instead of the label while nothing is chosen. */
   face?: ReactNode;
 };
@@ -31,7 +33,7 @@ const itemStyle =
  * Choosing several. Each choice applies at once and the menu stays open. A panel holding a menu,
  * because a menu itself may not contain a box to type in.
  */
-export function FilterMenu({ label, options, chosen, onChange, find, face }: Props) {
+export function FilterMenu({ label, options, chosen, onChange, find, face, usual }: Props) {
   const [search, setSearch] = useState('');
   const panel = useRef<HTMLDivElement>(null);
   const wanted = search.trim().toLocaleLowerCase();
@@ -55,14 +57,16 @@ export function FilterMenu({ label, options, chosen, onChange, find, face }: Pro
       <Radix.Trigger
         className={clsx(
           'flex h-8 shrink-0 items-center gap-1 rounded-6 text-body-md-strong whitespace-nowrap',
-          active
+          active && !usual
             ? 'border border-brand-600 bg-brand-100 pr-2 pl-3 text-brand-700'
             : face
               ? 'px-2 hover:bg-bg-hover data-[state=open]:bg-brand-100'
               : 'border border-line-medium bg-bg-surface pr-2 pl-3 text-text-subtle hover:bg-bg-hover data-[state=open]:bg-brand-100',
         )}
       >
-        {active ? (
+        {usual ? (
+          `${label}: ${usual}`
+        ) : active ? (
           <span>
             {label}: {chosen.length}
             <span className="sr-only"> chosen</span>

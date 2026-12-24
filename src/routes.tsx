@@ -4,10 +4,13 @@ import { RequireSession } from './layout/require-session';
 import { AcceptInvitation } from './pages/accept-invitation';
 import { AllProjects } from './pages/all-projects';
 import { ActivityPage } from './pages/activity/index';
+import { BacklogPage } from './pages/backlog/index';
 import { BoardPage } from './pages/board/index';
 import { ClaudeConnection } from './pages/claude-connection';
 import { ForgotPassword } from './pages/forgot-password';
+import { Home } from './pages/home';
 import { IssuePage } from './pages/issue/index';
+import { AllIssues, IssuesPage, MyIssues } from './pages/issues/index';
 import { Members } from './pages/members';
 import { NotFound } from './pages/not-found';
 import { People } from './pages/people';
@@ -29,17 +32,23 @@ export const routes: RouteObject[] = [
         path: '/w/:workspace',
         element: <AppLayout />,
         children: [
-          { index: true, element: <Navigate to="projects" replace /> },
-          { path: 'projects', element: <AllProjects /> },
-          { path: 'claude', element: <ClaudeConnection /> },
-          { path: 'settings', element: <Navigate to="people" replace /> },
-          { path: 'settings/people', element: <People /> },
+          { index: true, element: <Navigate to="home" replace /> },
+          // Only in small letters, because a project's key can be HOME or ISSUES.
+          { path: 'home', caseSensitive: true, element: <Home /> },
+          { path: 'my-issues', element: <MyIssues /> },
+          { path: 'issues', caseSensitive: true, element: <AllIssues /> },
+          { path: 'projects', caseSensitive: true, element: <AllProjects /> },
+          { path: 'claude', caseSensitive: true, element: <ClaudeConnection /> },
+          { path: 'settings', caseSensitive: true, element: <Navigate to="people" replace /> },
+          { path: 'settings/people', caseSensitive: true, element: <People /> },
           {
             path: ':key',
             element: <ProjectLayout />,
             children: [
               { index: true, element: <Navigate to="board" replace /> },
               { path: 'board', element: <BoardPage /> },
+              { path: 'backlog', element: <BacklogPage /> },
+              { path: 'issues', element: <IssuesPage /> },
               { path: 'activity', element: <ActivityPage /> },
               { path: 'settings', element: <Navigate to="members" replace /> },
               { path: 'settings/members', element: <Members /> },

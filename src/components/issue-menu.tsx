@@ -1,13 +1,15 @@
-import { Archive, Columns3, Link, Terminal, Tags, User } from 'lucide-react';
+import { Archive, Columns3, Layers, Link, Tags, Terminal, User } from 'lucide-react';
 import {
+  backlogId,
+  useAddress,
   useArchiveIssue,
   useMe,
   useMoveIssue,
+  useSprints,
   useUpdateIssue,
   type IssueType,
   type Project,
 } from '../api/queries';
-import { useAddress } from '../api/queries';
 import { issuePath, useCopy, useCopyLink } from './copy';
 import { issueTypes, StatusLabel, TypeIcon } from './issue';
 import { MenuChoice, MenuDivider, MenuItem, SubMenu } from './menu';
@@ -37,13 +39,16 @@ export function useArchiveWithUndo() {
 /** Someone can be given an issue only if they are in its project. An admin outside it can't. */
 export const canBeAssigned = (project: Project) => project.role !== null;
 
-/** What the issue menu holds, on a card and on the Issue screen. Moving to a sprint joins in phase 4. */
+/** What the issue menu holds, on a card and on the Issue screen. */
 export function IssueMenuItems({
   issue,
+  sprintId,
   project,
   inBoard,
 }: {
   issue: { key: string; version: number; type: IssueType; assignee: { id: string } | null };
+  /** The sprint it is in now, or null for the backlog. */
+  sprintId: string | null;
   project: Project;
   /** The status, when this is a card. The Issue screen has its own button for it. */
   inBoard?: { statusId: string };
@@ -85,7 +90,7 @@ export function IssueMenuItems({
               <MenuChoice
                 value={inBoard.statusId}
                 onChange={(statusId) =>
-                  move.mutate({ key: issue.key, statusId, place: {} }, { onError })
+                  move.mutate({ key: issue.key, to: statusId, place: {} }, { onError })
                 }
                 options={project.statuses.map((status) => ({
                   value: status.id,
@@ -114,6 +119,15 @@ export function IssueMenuItems({
               </SubMenu>
             )
           )}
+          {issue.type !== 'epic' && issue.type !== 'subtask' && (
+            <SubMenu icon={Layers} label="Move to sprint">
+              <SprintChoice
+                project={project.key}
+                value={sprintId}
+                onChange={(next) => change({ sprintId: next })}
+              />
+            </SubMenu>
+          )}
           <MenuDivider />
           <MenuItem icon={Archive} danger onSelect={() => void setArchived(issue.key, true)}>
             Archive issue
@@ -121,5 +135,41 @@ export function IssueMenuItems({
         </>
       )}
     </>
+  );
+}
+
+/** The sprints an issue can go to, and the backlog. */
+export function SprintChoice({
+  project,
+  value,
+  onChange,
+}: {
+  project: string;
+  value: string | null;
+  onChange: (sprintId: string | null) => void;
+}) {
+  const { data = [] } = useSprints(project);
+  return (
+    <MenuChoice
+      value={value ?? backlogId}
+      onChange={(next) => onChange(next === backlogId ? null : next)}
+      options={[
+        ...data
+          .filter((sprint) => sprint.state !== 'completed')
+          .map(({ id, name, state }) => ({
+            value: id,
+            label: name,
+            show: (
+              <>
+                <span className="truncate">{name}</span>
+                {state === 'active' && (
+                  <span className="shrink-0 text-body-sm text-text-subtle">Active</span>
+                )}
+              </>
+            ),
+          })),
+        { value: backlogId, label: 'Backlog' },
+      ]}
+    />
   );
 }

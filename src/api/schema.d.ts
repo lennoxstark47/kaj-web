@@ -1288,6 +1288,40 @@ export interface paths {
               createdAt: string;
               permissions: string[];
               openIssues: number;
+              myOpenIssues: number;
+              statuses: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+              }[];
+              sprint: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                goal: string | null;
+                /** @enum {string} */
+                state: 'planned' | 'active' | 'completed';
+                startsOn: string | null;
+                endsOn: string | null;
+                completedAt: string | null;
+                daysLeft: number | null;
+                issues: number;
+                points: {
+                  total: number;
+                  done: number;
+                };
+                statuses: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                  issues: number;
+                  points: number;
+                }[];
+              } | null;
               lastChange: {
                 /** Format: date-time */
                 at: string;
@@ -1730,6 +1764,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/w/{workspace}/claude-changes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What Claude changed for you, newest first */
+    get: {
+      parameters: {
+        query?: {
+          limit?: number;
+        };
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              /** Format: date-time */
+              at: string;
+              by: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              throughClaude: boolean;
+              tokenId: string | null;
+              action: string;
+              field: string | null;
+              oldValue: unknown;
+              newValue: unknown;
+              issue: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+              } | null;
+              about: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              } | null;
+              project: string;
+            }[];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/w/{workspace}/projects/{key}/activity': {
     parameters: {
       query?: never;
@@ -1822,19 +1941,17 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/w/{workspace}/projects/{key}/board': {
+  '/api/v1/w/{workspace}/projects/{key}/backlog': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** Open issues by status, with those finished in the last 14 days */
+    /** Active and planned sprints with their issues, and open issues in no sprint */
     get: {
       parameters: {
-        query?: {
-          types?: string;
-        };
+        query?: never;
         header?: never;
         path: {
           workspace: string;
@@ -1851,18 +1968,43 @@ export interface paths {
           };
           content: {
             'application/json': {
-              hasIssues: boolean;
-              columns: {
+              sprints: {
                 /** Format: uuid */
                 id: string;
                 name: string;
+                goal: string | null;
                 /** @enum {string} */
-                category: 'todo' | 'active' | 'done';
-                issues: {
+                state: 'planned' | 'active' | 'completed';
+                startsOn: string | null;
+                endsOn: string | null;
+                completedAt: string | null;
+                daysLeft: number | null;
+                issues: number;
+                points: {
+                  total: number;
+                  done: number;
+                };
+                statuses: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                  issues: number;
+                  points: number;
+                }[];
+                rows: {
                   key: string;
                   /** @enum {string} */
                   type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
                   title: string;
+                  status: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    category: 'todo' | 'active' | 'done';
+                  };
                   /** @enum {string} */
                   priority: 'urgent' | 'high' | 'medium' | 'low';
                   points: number | null;
@@ -1875,13 +2017,17 @@ export interface paths {
                   parent: {
                     key: string;
                     title: string;
+                    /** @enum {string} */
+                    type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                  } | null;
+                  sprint: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
                   } | null;
                   version: number;
-                  comments: number;
-                  subtasks: {
-                    done: number;
-                    total: number;
-                  };
+                  /** Format: date-time */
+                  updatedAt: string;
                   claude: {
                     /** @enum {string} */
                     action: 'created' | 'moved' | 'updated' | 'restored';
@@ -1891,6 +2037,53 @@ export interface paths {
                   } | null;
                 }[];
               }[];
+              backlog: {
+                issues: number;
+                points: number;
+                rows: {
+                  key: string;
+                  /** @enum {string} */
+                  type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                  title: string;
+                  status: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    /** @enum {string} */
+                    category: 'todo' | 'active' | 'done';
+                  };
+                  /** @enum {string} */
+                  priority: 'urgent' | 'high' | 'medium' | 'low';
+                  points: number | null;
+                  dueOn: string | null;
+                  assignee: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                  } | null;
+                  parent: {
+                    key: string;
+                    title: string;
+                    /** @enum {string} */
+                    type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                  } | null;
+                  sprint: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                  } | null;
+                  version: number;
+                  /** Format: date-time */
+                  updatedAt: string;
+                  claude: {
+                    /** @enum {string} */
+                    action: 'created' | 'moved' | 'updated' | 'restored';
+                    /** Format: date-time */
+                    at: string;
+                    by: string;
+                  } | null;
+                }[];
+              };
             };
           };
         };
@@ -1921,7 +2114,162 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/api/v1/w/{workspace}/issues': {
+  '/api/v1/w/{workspace}/projects/{key}/sprints': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List sprints: the active one, then planned, then completed */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              goal: string | null;
+              /** @enum {string} */
+              state: 'planned' | 'active' | 'completed';
+              startsOn: string | null;
+              endsOn: string | null;
+              completedAt: string | null;
+              daysLeft: number | null;
+              issues: number;
+              points: {
+                total: number;
+                done: number;
+              };
+              statuses: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+                issues: number;
+                points: number;
+              }[];
+            }[];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Plan a sprint */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name: string;
+            goal?: string | null;
+            startsOn?: string | null;
+            endsOn?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              goal: string | null;
+              /** @enum {string} */
+              state: 'planned' | 'active' | 'completed';
+              startsOn: string | null;
+              endsOn: string | null;
+              completedAt: string | null;
+              daysLeft: number | null;
+              issues: number;
+              points: {
+                total: number;
+                done: number;
+              };
+              statuses: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+                issues: number;
+                points: number;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/sprints/{id}': {
     parameters: {
       query?: never;
       header?: never;
@@ -1929,6 +2277,387 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change the name, goal or dates of a sprint that is not completed */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name?: string;
+            goal?: string | null;
+            startsOn?: string | null;
+            endsOn?: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              goal: string | null;
+              /** @enum {string} */
+              state: 'planned' | 'active' | 'completed';
+              startsOn: string | null;
+              endsOn: string | null;
+              completedAt: string | null;
+              daysLeft: number | null;
+              issues: number;
+              points: {
+                total: number;
+                done: number;
+              };
+              statuses: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+                issues: number;
+                points: number;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/sprints/{id}/start': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start a planned sprint. 409 if another is active */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: date */
+            startsOn?: string;
+            /** Format: date */
+            endsOn?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              goal: string | null;
+              /** @enum {string} */
+              state: 'planned' | 'active' | 'completed';
+              startsOn: string | null;
+              endsOn: string | null;
+              completedAt: string | null;
+              daysLeft: number | null;
+              issues: number;
+              points: {
+                total: number;
+                done: number;
+              };
+              statuses: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+                issues: number;
+                points: number;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/sprints/{id}/complete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Complete the active sprint, and move its unfinished issues */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            moveUnfinishedTo: 'backlog' | string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              sprint: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                goal: string | null;
+                /** @enum {string} */
+                state: 'planned' | 'active' | 'completed';
+                startsOn: string | null;
+                endsOn: string | null;
+                completedAt: string | null;
+                daysLeft: number | null;
+                issues: number;
+                points: {
+                  total: number;
+                  done: number;
+                };
+                statuses: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                  issues: number;
+                  points: number;
+                }[];
+              };
+              finished: number;
+              moved: number;
+              movedTo: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              } | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Search and filter, in one project or every project you can open */
+    get: {
+      parameters: {
+        query?: {
+          query?: string;
+          project?: string;
+          status?: string[] | string;
+          category?: ('todo' | 'active' | 'done')[] | ('todo' | 'active' | 'done');
+          assignee?: string[] | string;
+          type?:
+            | ('epic' | 'story' | 'task' | 'bug' | 'subtask')[]
+            | ('epic' | 'story' | 'task' | 'bug' | 'subtask');
+          priority?:
+            ('urgent' | 'high' | 'medium' | 'low')[] | ('urgent' | 'high' | 'medium' | 'low');
+          epic?: string[] | string;
+          sprint?: string[] | string;
+          sort?: 'relevance' | 'board' | 'updated' | 'created' | 'priority' | 'due';
+          limit?: number;
+          cursor?: string;
+        };
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              issues: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                status: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                };
+                /** @enum {string} */
+                priority: 'urgent' | 'high' | 'medium' | 'low';
+                points: number | null;
+                dueOn: string | null;
+                assignee: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+                parent: {
+                  key: string;
+                  title: string;
+                  /** @enum {string} */
+                  type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                } | null;
+                sprint: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+                version: number;
+                /** Format: date-time */
+                updatedAt: string;
+                claude: {
+                  /** @enum {string} */
+                  action: 'created' | 'moved' | 'updated' | 'restored';
+                  /** Format: date-time */
+                  at: string;
+                  by: string;
+                } | null;
+              }[];
+              total: number;
+              next: string | null;
+              people: {
+                id: string | null;
+                issues: number;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
     put?: never;
     /** Create an issue */
     post: {
@@ -1955,6 +2684,7 @@ export interface paths {
             dueOn?: string | null;
             assigneeId?: string | null;
             parent?: string | null;
+            sprintId?: string | null;
             labels?: string[];
             project: string;
           };
@@ -2005,6 +2735,13 @@ export interface paths {
                 title: string;
                 /** @enum {string} */
                 type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              sprint: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                state: 'planned' | 'active' | 'completed';
               } | null;
               labels: string[];
               children: {
@@ -2076,6 +2813,132 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/w/{workspace}/projects/{key}/board': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The active sprint by status, or open issues with those finished in the last 14 days */
+    get: {
+      parameters: {
+        query?: {
+          types?: string;
+        };
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              hasIssues: boolean;
+              sprint: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                goal: string | null;
+                /** @enum {string} */
+                state: 'planned' | 'active' | 'completed';
+                startsOn: string | null;
+                endsOn: string | null;
+                completedAt: string | null;
+                daysLeft: number | null;
+                issues: number;
+                points: {
+                  total: number;
+                  done: number;
+                };
+                statuses: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                  issues: number;
+                  points: number;
+                }[];
+              } | null;
+              columns: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+                issues: {
+                  key: string;
+                  /** @enum {string} */
+                  type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                  title: string;
+                  /** @enum {string} */
+                  priority: 'urgent' | 'high' | 'medium' | 'low';
+                  points: number | null;
+                  dueOn: string | null;
+                  assignee: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                  } | null;
+                  parent: {
+                    key: string;
+                    title: string;
+                  } | null;
+                  sprintId: string | null;
+                  version: number;
+                  comments: number;
+                  subtasks: {
+                    done: number;
+                    total: number;
+                  };
+                  claude: {
+                    /** @enum {string} */
+                    action: 'created' | 'moved' | 'updated' | 'restored';
+                    /** Format: date-time */
+                    at: string;
+                    by: string;
+                  } | null;
+                }[];
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/w/{workspace}/issues/{key}': {
     parameters: {
       query?: never;
@@ -2140,6 +3003,13 @@ export interface paths {
                 title: string;
                 /** @enum {string} */
                 type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              sprint: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                state: 'planned' | 'active' | 'completed';
               } | null;
               labels: string[];
               children: {
@@ -2236,6 +3106,7 @@ export interface paths {
             dueOn?: string | null;
             assigneeId?: string | null;
             parent?: string | null;
+            sprintId?: string | null;
             labels?: string[];
             version: number;
           };
@@ -2286,6 +3157,13 @@ export interface paths {
                 title: string;
                 /** @enum {string} */
                 type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              sprint: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                state: 'planned' | 'active' | 'completed';
               } | null;
               labels: string[];
               children: {
@@ -2362,7 +3240,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Change status and order in one step */
+    /** Change status, sprint and order in one step */
     post: {
       parameters: {
         query?: never;
@@ -2378,7 +3256,8 @@ export interface paths {
           'application/json': {
             version: number;
             /** Format: uuid */
-            statusId: string;
+            statusId?: string;
+            sprintId?: string | null;
             after?: string;
             before?: string;
           };
@@ -2429,6 +3308,13 @@ export interface paths {
                 title: string;
                 /** @enum {string} */
                 type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              sprint: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                state: 'planned' | 'active' | 'completed';
               } | null;
               labels: string[];
               children: {
@@ -2567,6 +3453,13 @@ export interface paths {
                 /** @enum {string} */
                 type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
               } | null;
+              sprint: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                state: 'planned' | 'active' | 'completed';
+              } | null;
               labels: string[];
               children: {
                 key: string;
@@ -2703,6 +3596,13 @@ export interface paths {
                 title: string;
                 /** @enum {string} */
                 type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              sprint: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                state: 'planned' | 'active' | 'completed';
               } | null;
               labels: string[];
               children: {

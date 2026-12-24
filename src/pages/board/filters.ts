@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
-import type { Card, IssueType } from '../../api/queries';
+import type { IssueType } from '../../api/queries';
 
 export type Filters = { search: string; assignee: string[]; epic: string[]; type: IssueType[] };
 /** Stands for "Unassigned" and "No epic". */
@@ -38,7 +38,14 @@ export function useFilters() {
   return { filters, set, active: active || filters.search !== '' };
 }
 
-export function matches(card: Card, { search, assignee, epic, type }: Filters) {
+type Matched = {
+  key: string;
+  title: string;
+  type: IssueType;
+  assignee: { id: string } | null;
+  parent: { key: string } | null;
+};
+export function matches(card: Matched, { search, assignee, epic, type }: Filters) {
   const wanted = search.trim().toLocaleLowerCase();
   // A subtask's parent is an issue, not an epic.
   const epicKey = card.type === 'subtask' ? none : (card.parent?.key ?? none);
