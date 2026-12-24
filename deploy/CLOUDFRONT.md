@@ -2,19 +2,19 @@
 
 The web app is plain React files. S3 stores them, and CloudFront serves them. CloudFront also passes `/api/*` and `/mcp` to Kaj's server, so the browser sees one address. Sign-in depends on that: **a CloudFront distribution with only the S3 origin will show the sign-in page, but nobody can sign in.**
 
-Do the server first. Its instructions are in `kaj-api/deploy/DEPLOY.md`.
+Do the server first. Its instructions are in `kaj-api`, in `deploy/DEPLOY-DEV.md` and `deploy/DEPLOY-PROD.md`.
 
 Production and development are the same steps done twice, with nothing shared except the certificate:
 
-|                                                              | Production               | Development             |
-| ------------------------------------------------------------ | ------------------------ | ----------------------- |
-| Address                                                      | `www.kaaj.space`         | `dev.kaaj.space`        |
-| Branch of `kaj-web`                                          | `prod`                   | `dev`                   |
-| Server origin                                                | `api.kaaj.space`         | `dev-api.kaaj.space`    |
-| Secret, from `/opt/kaj/prod/deploy/nginx/.env` on the server | `KAJ_PROD_ORIGIN_SECRET` | `KAJ_DEV_ORIGIN_SECRET` |
-| S3 bucket and CloudFront distribution                        | Its own                  | Its own                 |
+|                                              | Production                                  | Development                               |
+| -------------------------------------------- | ------------------------------------------- | ----------------------------------------- |
+| Address                                      | `www.kaaj.space`                            | `dev.kaaj.space`                          |
+| Branch of `kaj-web`                          | `prod`                                      | `dev`                                     |
+| Server origin                                | `api.kaaj.space`                            | `dev-api.kaaj.space`                      |
+| Command that shows the secret, on the server | `grep PROD /opt/kaj/prod/deploy/nginx/.env` | `grep DEV /opt/kaj/dev/deploy/nginx/.env` |
+| S3 bucket and CloudFront distribution        | Its own                                     | Its own                                   |
 
-Set up development first. A mistake there costs nothing.
+Set up development first. A mistake there costs nothing. The secret is the part after `=`. Once production is set up, its folder holds both secrets, so development's command becomes `grep DEV /opt/kaj/prod/deploy/nginx/.env`.
 
 ## 1. Build and upload
 
