@@ -46,6 +46,23 @@ export function Button({
   );
 }
 
+/** A file to download, looking like a secondary button. */
+export function ButtonLink({ className, children, ...rest }: ComponentProps<'a'>) {
+  return (
+    <a
+      download
+      className={clsx(
+        'inline-flex h-8 shrink-0 items-center justify-center rounded-6 px-3 text-body-md-strong whitespace-nowrap',
+        kinds.secondary,
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </a>
+  );
+}
+
 type IconButtonProps = Omit<ComponentProps<'button'>, 'children'> & {
   icon: LucideIcon;
   /** Read by screen readers and shown on hover. */

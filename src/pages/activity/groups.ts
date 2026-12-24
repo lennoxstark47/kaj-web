@@ -1,4 +1,6 @@
 import type { Change, Status } from '../../api/queries';
+import { sayHours } from '../../duration';
+import { weekName } from '../time/week';
 
 /** Changes shown as one entry, newest first. */
 export type Group<T extends Change = Change> = { id: string; at: string; changes: T[] };
@@ -52,6 +54,7 @@ const fieldNames: Record<string, string> = {
   parent: 'parent',
   labels: 'labels',
   sprint: 'sprint',
+  estimateMinutes: 'estimate',
   startsOn: 'start date',
   endsOn: 'end date',
   goal: 'goal',
@@ -97,13 +100,17 @@ export function describeGroup({ changes: all }: Group): Words {
     'issue.restored',
     'comment.added',
   ]);
+  const logged = issuesWith((change) => change.action === 'time.logged');
   const others = changes
-    .filter((change) => !counted.has(change.action))
+    .filter((change) => !counted.has(change.action) && !change.action.startsWith('time.'))
     .map((change) => flat(describeOne(change)));
   const parts = [
     ...new Set(others),
     created.size > 0 && `created ${count(created.size, 'issue')}`,
     updated.size > 0 && `updated ${count(updated.size, 'issue')}`,
+    logged.size > 0 && `logged time on ${count(logged.size, 'issue')}`,
+    changes.some(({ action }) => /^time\.(changed|removed|restored)$/.test(action)) &&
+      'corrected time',
     comments > 0 && (comments === 1 ? 'added a comment' : `added ${comments} comments`),
     archived.size > 0 && `archived ${count(archived.size, 'issue')}`,
     restored.size > 0 && `restored ${count(restored.size, 'issue')}`,
@@ -117,6 +124,14 @@ export const flat = (words: Words) =>
 function describeOne({ action, field, oldValue, newValue, by, issue, about }: Change): Words {
   if (issue) {
     const it = { issue: issue.key };
+    if (action.startsWith('time.')) {
+      const whose = about && about.id !== by.id ? ` for ${about.name}` : '';
+      const minutes = ((newValue ?? oldValue) as { minutes?: number } | null)?.minutes ?? 0;
+      if (action === 'time.logged') return [`logged ${sayHours(minutes)} on `, it];
+      if (action === 'time.removed') return [`removed ${sayHours(minutes)} from `, it, whose];
+      if (action === 'time.restored') return [`brought back ${sayHours(minutes)} on `, it, whose];
+      return ['corrected time on ', it, whose];
+    }
     if (action === 'issue.updated' && field === 'status') {
       return ['moved ', it, ` to ${(newValue as Status).name}`];
     }
@@ -155,6 +170,19 @@ function describeOne({ action, field, oldValue, newValue, by, issue, about }: Ch
     }
     const verb = { 'sprint.created': 'created', 'sprint.started': 'started' }[action];
     return [`${verb ?? 'completed'} ${sprint.name}`];
+  }
+  if (action.startsWith('timesheet.')) {
+    const { week } = newValue as { week: string };
+    const verb = action.slice('timesheet.'.length);
+    const whose = about && about.id !== by.id ? `${about.name}’s week` : 'their week';
+    return [`${verb === 'withdrawn' ? 'withdrew' : verb} ${whose}, ${weekName(week)}`];
+  }
+  if (action === 'project.time_settings') {
+    const on = newValue === true;
+    if (field === 'timeShared') {
+      return [on ? 'let everyone who can log time see new entries' : 'made time entries private'];
+    }
+    return [`turned timesheet approval ${on ? 'on' : 'off'}`];
   }
   const who = about?.name ?? 'someone';
   const said: Record<string, string> = {
@@ -195,7 +223,13 @@ export function rowsOf({ changes }: Group): Row[] {
           : [],
       ),
     );
+    const logged = all
+      .filter((change) => change.action === 'time.logged')
+      .reduce((sum, { newValue }) => sum + (newValue as { minutes: number }).minutes, 0);
+    const corrected = all.some(({ action }) => /^time\.(changed|removed|restored)$/.test(action));
     const notes = [
+      logged > 0 && `logged ${sayHours(logged)}`,
+      corrected && 'corrected time',
       has('issue.created') && 'created',
       fields.size > 0 && !has('issue.created') && `changed ${listed([...fields].reverse())}`,
       has('comment.added') && 'commented',

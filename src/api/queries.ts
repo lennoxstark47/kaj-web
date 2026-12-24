@@ -45,6 +45,10 @@ export type ClaudeNote = NonNullable<Card['claude']>;
 export type AccessToken = Ok<`${typeof w}/tokens`, 'get'>[number];
 export type Change = Ok<`${typeof w}/projects/{key}/activity`, 'get'>['changes'][number];
 export type Entry = Ok<`${typeof w}/issues/{key}/activity`, 'get'>['entries'][number];
+export type TimeWeek = Ok<`${typeof w}/projects/{key}/time`, 'get'>;
+export type TimeEntry = TimeWeek['entries'][number];
+export type WeekStatus = TimeWeek['ownWeeks'][number]['status'];
+export type Report = Ok<`${typeof w}/projects/{key}/reports/{sprint}`, 'get'>;
 type Body<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends {
   requestBody: { content: { 'application/json': infer T } };
 }
@@ -89,6 +93,8 @@ export const keys = {
   board: (slug: string, key: string) => ['w', slug, 'project', key, 'board'],
   backlog: (slug: string, key: string) => ['w', slug, 'project', key, 'backlog'],
   sprints: (slug: string, key: string) => ['w', slug, 'project', key, 'sprints'],
+  time: (slug: string, key: string) => ['w', slug, 'project', key, 'time'],
+  reports: (slug: string, key: string) => ['w', slug, 'project', key, 'reports'],
   lists: (slug: string) => ['w', slug, 'list'],
   claudeChanges: (slug: string) => ['w', slug, 'claude-changes'],
   issues: (slug: string) => ['w', slug, 'issue'],
@@ -190,7 +196,7 @@ export function useCreateProject() {
 export function useUpdateProject() {
   const { workspace, key } = useAddress();
   return useChange(
-    (body: { name?: string; archived?: boolean }) =>
+    (body: Body<`${typeof w}/projects/{key}`, 'patch'>) =>
       read(api.PATCH(`${w}/projects/{key}`, { params: { path: { workspace, key } }, body })),
     [keys.projects(workspace), keys.project(workspace, key)],
   );
@@ -273,7 +279,7 @@ export function useAllowClaude() {
 
 export type ChangeFilters = {
   by: 'everyone' | 'people' | 'claude';
-  change: 'any' | 'created' | 'status' | 'details' | 'comments' | 'archived';
+  change: 'any' | 'created' | 'status' | 'details' | 'comments' | 'time' | 'archived';
   days: number | undefined;
 };
 /** What changed in the project, newest first. */
@@ -315,9 +321,12 @@ export function useBoard(types: IssueType[], paused: boolean) {
     refetchOnWindowFocus: paused ? false : 'always',
   });
 }
-export function useIssue() {
-  const { workspace, issue: key } = useAddress();
+export function useIssue(other?: string) {
+  const address = useAddress();
+  const { workspace } = address;
+  const key = other ?? address.issue;
   return useQuery({
+    enabled: key !== '',
     queryKey: keys.issue(workspace, key),
     queryFn: () => read(api.GET(`${w}/issues/{key}`, { params: { path: { workspace, key } } })),
     // Claude or a teammate may be working on it right now.
@@ -689,4 +698,109 @@ export function useDeleteComment() {
   return useCommentChange((id: string) =>
     read(api.DELETE(`${w}/comments/{id}`, { params: { path: { workspace, id } } })),
   );
+}
+
+// Time
+
+/** One week of a project's time, as much of it as this person may see. Any day of the week will do. */
+export function useTimeWeek(week: string | undefined, enabled = true) {
+  const { workspace, key } = useAddress();
+  return useQuery({
+    enabled,
+    queryKey: [...keys.time(workspace, key), week ?? 'now'],
+    queryFn: () =>
+      read(
+        api.GET(`${w}/projects/{key}/time`, {
+          params: { path: { workspace, key }, query: week ? { week } : {} },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: 'always',
+  });
+}
+
+/** Time shows in the week, on the issue, in history and in reports. */
+function useTimeChange<Input, Output>(run: (input: Input) => Promise<Output>) {
+  const { workspace } = useAddress();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['w', workspace, 'project'] }),
+        client.invalidateQueries({ queryKey: keys.issues(workspace) }),
+      ]),
+  });
+}
+export type TimeFields = { minutes: number; workedOn: string; note: string };
+export function useLogTime() {
+  const { workspace } = useAddress();
+  return useTimeChange(({ issue, ...body }: TimeFields & { issue: string }) =>
+    read(api.POST(`${w}/issues/{key}/time`, { params: { path: { workspace, key: issue } }, body })),
+  );
+}
+export function useUpdateTime() {
+  const { workspace } = useAddress();
+  return useTimeChange(({ id, ...body }: TimeFields & { id: string }) =>
+    read(api.PATCH(`${w}/time/{id}`, { params: { path: { workspace, id } }, body })),
+  );
+}
+export function useRemoveTime() {
+  const { workspace } = useAddress();
+  return useTimeChange((id: string) =>
+    read(api.DELETE(`${w}/time/{id}`, { params: { path: { workspace, id } } })),
+  );
+}
+
+export type SheetChange =
+  | { what: 'submit'; week: string }
+  | { what: 'withdraw'; week: string }
+  | { what: 'approve'; week: string; user: string }
+  | { what: 'return'; week: string; user: string; reason: string }
+  | { what: 'reopen'; week: string; user: string; reason: string };
+/** Submits or withdraws your own week, or decides about someone else's. */
+export function useChangeSheet() {
+  const { workspace, key } = useAddress();
+  const sheet = `${w}/projects/{key}/timesheets/{week}` as const;
+  return useTimeChange((change: SheetChange) => {
+    const own = { path: { workspace, key, week: change.week } };
+    if (change.what === 'submit') return read(api.POST(`${sheet}/submit`, { params: own }));
+    if (change.what === 'withdraw') return read(api.POST(`${sheet}/withdraw`, { params: own }));
+    const params = { path: { ...own.path, user: change.user } };
+    if (change.what === 'approve') return read(api.POST(`${sheet}/{user}/approve`, { params }));
+    const body = { reason: change.reason };
+    return change.what === 'return'
+      ? read(api.POST(`${sheet}/{user}/return`, { params, body }))
+      : read(api.POST(`${sheet}/{user}/reopen`, { params, body }));
+  });
+}
+
+/** The address of a CSV file. The browser downloads it with the person's own session. */
+export function useCsvAddress() {
+  const { workspace, key } = useAddress();
+  return (file: 'time.csv' | 'report.csv', query: Record<string, string | undefined>) => {
+    const given = Object.entries(query).filter((pair): pair is [string, string] => !!pair[1]);
+    return `/api/v1/w/${workspace}/projects/${key}/${file}?${new URLSearchParams(given).toString()}`;
+  };
+}
+
+// Reports
+
+export type ReportFilters = { person?: string; epic?: string };
+export function useReport(sprint: string, filters: ReportFilters, enabled = true) {
+  const { workspace, key } = useAddress();
+  return useQuery({
+    enabled,
+    queryKey: [...keys.reports(workspace, key), sprint, filters],
+    queryFn: () =>
+      read(
+        api.GET(`${w}/projects/{key}/reports/{sprint}`, {
+          params: { path: { workspace, key, sprint }, query: filters },
+        }),
+      ),
+    placeholderData: keepPreviousData,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: 'always',
+  });
 }

@@ -11,6 +11,7 @@ import {
   type Priority,
   type Project,
 } from '../../api/queries';
+import { Button } from '../../components/button';
 import { issuePath } from '../../components/copy';
 import { Avatar, Unassigned } from '../../components/identity';
 import {
@@ -24,14 +25,16 @@ import {
 } from '../../components/issue';
 import { SprintChoice } from '../../components/issue-menu';
 import { Menu, MenuChoice } from '../../components/menu';
+import { TimeBar } from '../../components/time-bar';
 import { useToast } from '../../components/toast';
+import { durationProblem, readDuration, sayHours, writeDuration } from '../../duration';
 import { calendarDateWithWeekday, dayOf, timeAgo } from '../../time';
 import { pointsHelp, readPoints, splitLabels } from '../create-issue';
+import { EntryDialog } from '../time/entry-dialog';
 
 type Props = { issue: Issue; project: Project; canWrite: boolean };
 const none = 'none';
 
-/** Time joins in phase 5. */
 export function Details({ issue, project, canWrite }: Props) {
   const [open, setOpen] = useState(true);
   const { workspace } = useAddress();
@@ -193,6 +196,27 @@ export function Details({ issue, project, canWrite }: Props) {
                 {issue.points === null ? <None /> : <Count>{issue.points}</Count>}
               </Typed>
             </Row>
+            <Row label="Estimate">
+              <Typed
+                label="Estimate"
+                canWrite={canWrite}
+                value={issue.estimateMinutes === null ? '' : writeDuration(issue.estimateMinutes)}
+                placeholder="12h or 1h 30m"
+                onSave={(text) => {
+                  const estimateMinutes = text.trim() ? readDuration(text) : null;
+                  if (estimateMinutes !== undefined && estimateMinutes !== 0) {
+                    return save({ estimateMinutes });
+                  }
+                  toast({
+                    problem: true,
+                    title: "Estimate didn't change",
+                    detail: durationProblem(text),
+                  });
+                }}
+              >
+                {issue.estimateMinutes === null ? <None /> : sayHours(issue.estimateMinutes)}
+              </Typed>
+            </Row>
             <Row label="Due">
               <Typed
                 label="Due date"
@@ -233,6 +257,7 @@ export function Details({ issue, project, canWrite }: Props) {
           </dl>
         )}
       </div>
+      {issue.time && <TimePanel issue={issue} time={issue.time} project={project} />}
       <p className="text-body-sm text-text-subtle">
         Created {dayOf(issue.createdAt)} by {issue.reporter.name}
       </p>
@@ -242,6 +267,77 @@ export function Details({ issue, project, canWrite }: Props) {
         {lastChange.by.name}
       </p>
     </aside>
+  );
+}
+
+/** The total, and the people whose time this person may see. */
+function TimePanel({
+  issue,
+  time,
+  project,
+}: {
+  issue: Issue;
+  time: NonNullable<Issue['time']>;
+  project: Project;
+}) {
+  const [logging, setLogging] = useState(false);
+  const estimate = issue.estimateMinutes;
+  const canLog =
+    project.permissions.includes('time.log_own') && !issue.archived && !project.archived;
+  return (
+    <section aria-label="Time" className="overflow-hidden rounded-8 border border-line">
+      <div className="flex h-11.5 items-center border-b border-line pr-1 pl-4">
+        <h2 className="flex-1 text-body-md-strong">Time</h2>
+        {canLog && (
+          <Button kind="subtle" onClick={() => setLogging(true)}>
+            Log time
+          </Button>
+        )}
+      </div>
+      <div className="flex flex-col gap-3 p-4 tabular-nums">
+        <p className="flex items-center gap-2">
+          <span className="flex-1 text-body-md-strong">{sayHours(time.minutes)} logged</span>
+          <span className="text-body-sm text-text-subtle">
+            {estimate === null
+              ? 'No estimate'
+              : time.minutes > estimate
+                ? `${sayHours(time.minutes - estimate)} over ${sayHours(estimate)} estimated`
+                : `${sayHours(estimate)} estimated`}
+          </span>
+        </p>
+        <TimeBar logged={time.minutes} estimate={estimate} />
+        {time.people.length > 0 && (
+          <ul className="flex flex-col gap-3">
+            {time.people.map((person) => (
+              <li key={person.id} className="flex items-center gap-2">
+                <Avatar id={person.id} name={person.name} />
+                <span className="flex-1 truncate">{person.name}</span>
+                <span className="text-body-md-strong">{sayHours(person.minutes)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {time.onSubtasks > 0 && (
+          <p className="text-body-sm text-text-subtle">
+            {sayHours(time.onSubtasks)} of this is on subtasks.
+          </p>
+        )}
+        {time.others > 0 && (
+          <p className="text-body-sm text-text-subtle">
+            {time.people.length > 0
+              ? `Who logged the other ${sayHours(time.others)} is private.`
+              : 'Who logged it is private.'}
+          </p>
+        )}
+      </div>
+      {logging && (
+        <EntryDialog
+          project={project.key}
+          issue={{ key: issue.key, title: issue.title }}
+          onClose={() => setLogging(false)}
+        />
+      )}
+    </section>
   );
 }
 

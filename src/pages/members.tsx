@@ -14,13 +14,15 @@ import { FormDialog } from '../components/dialog';
 import { Field } from '../components/field';
 import { Avatar } from '../components/identity';
 import { Menu, MenuItem } from '../components/menu';
-import { LoadProblem, PageNote } from '../components/notes';
+import { LoadProblem } from '../components/notes';
+import { RoleNeeded } from '../components/role-needed';
 import { Select } from '../components/select';
 import { rowStyle, Table, Th } from '../components/table';
 import { useToast } from '../components/toast';
 import { projectRoles } from '../roles';
 import { useTitle } from '../use-title';
 import { useCurrentProject } from './project';
+import { SettingsSegments } from './time-settings';
 
 export function Members() {
   const project = useCurrentProject();
@@ -33,24 +35,11 @@ export function Members() {
   }
   if (!members.data) return null;
   if (!project.permissions.includes('project.members')) {
-    const managers = members.data.filter((member) => member.role === 'manager');
-    return (
-      <PageNote title="You need the project manager role to open Settings">
-        {managers.map((member) => member.name).join(' or ')} or a workspace admin can change your
-        role.
-      </PageNote>
-    );
+    return <RoleNeeded role="project manager" page="Settings" />;
   }
   return (
     <div className="flex flex-col gap-6 px-8 pt-6 pb-8">
-      <div className="flex">
-        <span
-          aria-current="page"
-          className="flex h-7 items-center rounded-4 bg-brand-100 px-3 text-body-sm-strong text-brand-700"
-        >
-          Members
-        </span>
-      </div>
+      <SettingsSegments />
       <div className="flex items-center gap-4">
         <div className="flex flex-1 flex-col gap-1">
           <h2 className="text-title-md">Members</h2>

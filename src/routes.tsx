@@ -17,7 +17,11 @@ import { People } from './pages/people';
 import { ProjectLayout } from './pages/project';
 import { ResetPassword } from './pages/reset-password';
 import { SignIn } from './pages/sign-in';
+import { ReportsPage } from './pages/reports/index';
 import { Start } from './pages/start';
+import { TimeSettings } from './pages/time-settings';
+import { Approvals } from './pages/time/approvals';
+import { TimePage } from './pages/time/index';
 
 export const routes: RouteObject[] = [
   { path: '/sign-in', element: <SignIn /> },
@@ -49,9 +53,13 @@ export const routes: RouteObject[] = [
               { path: 'board', element: <BoardPage /> },
               { path: 'backlog', element: <BacklogPage /> },
               { path: 'issues', element: <IssuesPage /> },
+              { path: 'time', element: <TimePage /> },
+              { path: 'time/approvals', element: <Approvals /> },
+              { path: 'reports', element: <ReportsPage /> },
               { path: 'activity', element: <ActivityPage /> },
               { path: 'settings', element: <Navigate to="members" replace /> },
               { path: 'settings/members', element: <Members /> },
+              { path: 'settings/time', element: <TimeSettings /> },
             ],
           },
           { path: ':key/issues/:issue', element: <IssuePage /> },

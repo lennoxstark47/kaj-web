@@ -25,6 +25,7 @@ import { MarkdownField } from '../../components/markdown-field';
 import { Menu, MenuItem } from '../../components/menu';
 import { ErrorNote } from '../../components/notes';
 import { useToast } from '../../components/toast';
+import { sayHours } from '../../duration';
 import { calendarDateWithWeekday, timeWithClock } from '../../time';
 
 const views = [
@@ -235,6 +236,7 @@ const fieldNames: Record<string, string> = {
   parent: 'parent',
   labels: 'labels',
   sprint: 'sprint',
+  estimateMinutes: 'estimate',
 };
 const actions: Record<string, string> = {
   'issue.created': 'created this issue',
@@ -252,6 +254,7 @@ function describeChange(
     const up = String(newValue) < String(oldValue);
     return { title: `moved it ${up ? 'higher' : 'lower'} in the list`, body: null };
   }
+  if (action.startsWith('time.')) return describeTime(action, field, oldValue, newValue);
   if (!field) return { title: actions[action] ?? 'changed this issue', body: null };
   const title = `changed the ${fieldNames[field] ?? field}`;
   if (field === 'description') {
@@ -287,6 +290,42 @@ function describeChange(
   };
 }
 
+type LoggedValue = { minutes: number; workedOn: string };
+const dayAndHours = ({ minutes, workedOn }: LoggedValue) =>
+  `${sayHours(minutes)} on ${calendarDateWithWeekday(workedOn)}`;
+
+/** Only shown to people who may see the entry. The server leaves out the rest. */
+function describeTime(
+  action: string,
+  field: string | null,
+  oldValue: unknown,
+  newValue: unknown,
+): { title: string; body: ReactNode } {
+  if (action !== 'time.changed') {
+    const title =
+      { 'time.logged': 'logged time', 'time.removed': 'removed time' }[action] ??
+      'brought back time';
+    const value = (newValue ?? oldValue) as LoggedValue | null;
+    return { title, body: value && <span>{dayAndHours(value)}</span> };
+  }
+  const say = (value: unknown) => {
+    const text = (value as { value: string | number } | null)?.value;
+    if (typeof text === 'number') return sayHours(text);
+    return field === 'workedOn' && text ? calendarDateWithWeekday(text) : text || 'None';
+  };
+  const what = { minutes: 'time', workedOn: 'day', note: 'note' }[field ?? ''] ?? 'details';
+  return {
+    title: `changed the ${what} of logged time`,
+    body: (
+      <div className="flex min-w-0 flex-wrap items-center gap-2 wrap-anywhere">
+        <span>{say(oldValue)}</span>
+        <ArrowRight size={16} role="img" aria-label="to" className="shrink-0 text-text-subtle" />
+        <span>{say(newValue)}</span>
+      </div>
+    ),
+  };
+}
+
 function Value({ field, value, project }: { field: string; value: unknown; project: Project }) {
   if (field === 'sprint') {
     return <span>{(value as { name: string } | null)?.name ?? 'Backlog'}</span>;
@@ -302,6 +341,7 @@ function Value({ field, value, project }: { field: string; value: unknown; proje
   if (field === 'assignee') return <span>{(value as { name: string }).name}</span>;
   if (field === 'type') return <span>{issueTypes[value as IssueType]}</span>;
   if (field === 'priority') return <span>{priorities[value as Priority]}</span>;
+  if (field === 'estimateMinutes') return <span>{sayHours(value as number)}</span>;
   if (field === 'dueOn') return <span>{calendarDateWithWeekday(value as string)}</span>;
   if (Array.isArray(value)) return <span className="wrap-anywhere">{value.join(', ')}</span>;
   if (typeof value !== 'string' && typeof value !== 'number') return null;

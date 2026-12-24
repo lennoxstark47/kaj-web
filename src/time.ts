@@ -100,6 +100,12 @@ export function calendarDayFrom(offset: number, from?: string) {
   return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
 }
 
+/** The calendar day of a moment, here. */
+export function calendarDayOf(iso: string) {
+  const days = daysAgo(new Date(iso), new Date());
+  return calendarDayFrom(-days);
+}
+
 /** "Good morning" until noon, "Good afternoon" until six, then "Good evening". */
 export function greeting(now = new Date()) {
   const hour = now.getHours();

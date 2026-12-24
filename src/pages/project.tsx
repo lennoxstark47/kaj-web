@@ -2,7 +2,9 @@ import clsx from 'clsx';
 import {
   Activity,
   Archive,
+  ChartColumn,
   ChevronRight,
+  Clock,
   Columns3,
   Ellipsis,
   Layers,
@@ -22,6 +24,7 @@ import { TextField } from '../components/field';
 import { Mark } from '../components/identity';
 import { Menu, MenuItem } from '../components/menu';
 import { LoadProblem } from '../components/notes';
+import { TimeNotice } from '../components/time-notice';
 import { useToast } from '../components/toast';
 import { NotFound } from './not-found';
 
@@ -39,12 +42,12 @@ export function ProjectLayout() {
   return (
     <div className="flex h-full flex-col">
       <ProjectHeader project={project.data} />
+      <TimeNotice key={project.data.key} project={project.data} />
       <Outlet context={project.data} />
     </div>
   );
 }
 
-/** Time and Reports get tabs when their screens exist. */
 function ProjectHeader({ project }: { project: Project }) {
   const { workspace } = useAddress();
   const [renaming, setRenaming] = useState(false);
@@ -80,6 +83,16 @@ function ProjectHeader({ project }: { project: Project }) {
         <Tab to={`${base}/issues`} icon={List}>
           Issues
         </Tab>
+        {project.permissions.includes('time.log_own') && (
+          <Tab to={`${base}/time`} icon={Clock}>
+            Time
+          </Tab>
+        )}
+        {project.permissions.includes('report.view') && (
+          <Tab to={`${base}/reports`} icon={ChartColumn}>
+            Reports
+          </Tab>
+        )}
         <Tab to={`${base}/activity`} icon={Activity}>
           Activity
         </Tab>

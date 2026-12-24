@@ -20,6 +20,8 @@ type Props = {
   width?: 'medium' | 'wide';
   /** Something was typed, so a click outside doesn't throw it away. */
   dirty?: boolean;
+  /** On the left of the buttons, such as Remove. */
+  extra?: ReactNode;
 };
 
 /** The button to return to. A menu item is gone by then, so use the button that opened its menu. */
@@ -42,6 +44,7 @@ export function FormDialog({
   children,
   width,
   dirty,
+  extra,
 }: Props) {
   const content = useRef<HTMLDivElement>(null);
   const openedFrom = useRef<HTMLElement | null>(null);
@@ -93,6 +96,7 @@ export function FormDialog({
               {error && <ErrorNote>{error}</ErrorNote>}
             </div>
             <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
+              {extra && <div className="mr-auto">{extra}</div>}
               <Button kind="subtle" onClick={onClose}>
                 Cancel
               </Button>

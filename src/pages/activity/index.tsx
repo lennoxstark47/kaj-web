@@ -26,6 +26,7 @@ const kinds: { value: ChangeFilters['change']; label: string }[] = [
   { value: 'status', label: 'Status' },
   { value: 'details', label: 'Details and people' },
   { value: 'comments', label: 'Comments' },
+  { value: 'time', label: 'Time' },
   { value: 'archived', label: 'Archived' },
 ];
 const periods = [

@@ -164,3 +164,35 @@ describe('rows', () => {
     expect(rowsOf(group!)[0]!.status).toBeNull();
   });
 });
+
+it('puts time and timesheets in words', () => {
+  const arif = { id: 'a', name: 'Arif Hossain' };
+  const logged = { minutes: 90, workedOn: '2026-12-24' };
+  const say = (more: Partial<Change>) => said([change('10:00:00', more)])[0];
+  expect(say({ action: 'time.logged', about: priya, newValue: logged })).toBe(
+    'logged 1.5 h on MED-1',
+  );
+  expect(say({ action: 'time.removed', about: arif, oldValue: logged })).toBe(
+    'removed 1.5 h from MED-1 for Arif Hossain',
+  );
+  expect(say({ action: 'time.changed', field: 'note', about: arif })).toBe(
+    'corrected time on MED-1 for Arif Hossain',
+  );
+  const week = { issue: null, newValue: { week: '2026-12-14' } };
+  expect(say({ ...week, action: 'timesheet.submitted', about: priya })).toBe(
+    'submitted their week, 14 to 18 December',
+  );
+  expect(say({ ...week, action: 'timesheet.returned', about: arif })).toBe(
+    'returned Arif Hossain’s week, 14 to 18 December',
+  );
+  expect(
+    say({ issue: null, action: 'project.time_settings', field: 'approval', newValue: true }),
+  ).toBe('turned timesheet approval on');
+  // Several at once through Claude
+  expect(
+    said([
+      change('10:00:02', { tokenId: 't', action: 'time.logged', newValue: logged }),
+      change('10:00:01', { tokenId: 't', action: 'time.logged', on: 'MED-2', newValue: logged }),
+    ]),
+  ).toEqual(['logged time on 2 issues']);
+});
