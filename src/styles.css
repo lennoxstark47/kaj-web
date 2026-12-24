@@ -1,0 +1,186 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/anek-bangla';
+
+/*
+ * The tokens in docs/04-design.md, with the names used in Figma. Tailwind's own colours, sizes and
+ * shadows are removed, so only these can be used.
+ */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --shadow-*: initial;
+  --radius-*: initial;
+  --font-*: initial;
+
+  --font-sans: 'Inter Variable', 'Anek Bangla Variable', sans-serif;
+  --font-logo: 'Anek Bangla Variable', sans-serif;
+
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-12: 12px;
+
+  --text-title-lg: 24px;
+  --text-title-lg--line-height: 28px;
+  --text-title-lg--font-weight: 600;
+  --text-title-lg--letter-spacing: -0.016em;
+  --text-title-md: 20px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--font-weight: 600;
+  --text-title-md--letter-spacing: -0.012em;
+  --text-title-sm: 16px;
+  --text-title-sm--line-height: 20px;
+  --text-title-sm--font-weight: 600;
+  --text-title-sm--letter-spacing: -0.006em;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--font-weight: 400;
+  --text-body-md--letter-spacing: -0.003em;
+  --text-body-md-strong: 14px;
+  --text-body-md-strong--line-height: 20px;
+  --text-body-md-strong--font-weight: 500;
+  --text-body-md-strong--letter-spacing: -0.003em;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 16px;
+  --text-body-sm--font-weight: 400;
+  --text-body-sm-strong: 12px;
+  --text-body-sm-strong--line-height: 16px;
+  --text-body-sm-strong--font-weight: 500;
+  --text-label: 11px;
+  --text-label--line-height: 16px;
+  --text-label--font-weight: 600;
+
+  --shadow-raised: 0 0 1px var(--color-shadow-edge), 0 1px 2px rgb(26 33 56 / 12%);
+  --shadow-overlay:
+    0 0 1px var(--color-shadow-edge), 0 8px 16px rgb(26 33 56 / 14%), 0 2px 4px rgb(26 33 56 / 6%);
+  --shadow-modal:
+    0 0 1px var(--color-shadow-edge), 0 24px 56px -8px rgb(26 33 56 / 26%),
+    0 8px 16px rgb(26 33 56 / 10%);
+  --shadow-focus: 0 0 0 2px var(--color-bg-surface), 0 0 0 4px var(--color-brand-600);
+
+  --color-bg-surface: #ffffff;
+  --color-bg-sunken: #f3f4f8;
+  --color-bg-neutral: #e6e9f0;
+  --color-bg-raised: #ffffff;
+  --color-bg-hover: #f3f4f8;
+  --color-bg-scrim: #1a2238;
+  --color-bg-code: #1a2238;
+  --color-line: #dde1ea;
+  --color-line-medium: #c4cad9;
+  --color-line-strong: #8088a0;
+  --color-text-default: #1a2238;
+  --color-text-subtle: #48526a;
+  --color-text-subtlest: #5f6880;
+  --color-text-on-code: #ffffff;
+  --color-text-on-claude: #573900;
+  --color-brand-600: #3d4ed8;
+  --color-brand-700: #2b389f;
+  --color-brand-800: #1f2978;
+  --color-brand-100: #e3e7fd;
+  --color-brand-50: #f1f3ff;
+  --color-claude-500: #f0ae1d;
+  --color-claude-100: #ffefc4;
+  --color-claude-50: #fff9e8;
+  --color-claude-800: #573900;
+  --color-blue-600: #1a58b5;
+  --color-blue-100: #dfebff;
+  --color-teal-600: #0f6b75;
+  --color-teal-100: #d8f3f4;
+  --color-green-600: #1a6e45;
+  --color-green-100: #d9f4e4;
+  --color-plum-600: #7438ae;
+  --color-plum-100: #f0e5fb;
+  --color-red-600: #c02b33;
+  --color-red-100: #fde6e5;
+  --color-orange-600: #c2540a;
+  --color-chart-main: #3d4ed8;
+  --color-chart-over: #c02b33;
+  --color-shadow-edge: rgb(26 34 56 / 32%);
+}
+
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg-surface: #161a26;
+  --color-bg-sunken: #0f121b;
+  --color-bg-neutral: #2b3244;
+  --color-bg-raised: #202636;
+  --color-bg-hover: #2f374c;
+  --color-bg-scrim: #05070c;
+  --color-bg-code: #0a0c13;
+  --color-line: #2c3447;
+  --color-line-medium: #465069;
+  --color-line-strong: #77819b;
+  --color-text-default: #e6e9f2;
+  --color-text-subtle: #aeb6ca;
+  --color-text-subtlest: #939cb3;
+  --color-text-on-code: #e6e9f2;
+  --color-text-on-claude: #573900;
+  --color-brand-600: #8e9cff;
+  --color-brand-700: #aeb8ff;
+  --color-brand-800: #cbd2ff;
+  --color-brand-100: #303a73;
+  --color-brand-50: #262d52;
+  --color-claude-500: #f0ae1d;
+  --color-claude-100: #5a4514;
+  --color-claude-50: #2d2514;
+  --color-claude-800: #f7d27e;
+  --color-blue-600: #85b2ff;
+  --color-blue-100: #1b2e52;
+  --color-teal-600: #5cc8d2;
+  --color-teal-100: #153a40;
+  --color-green-600: #62c793;
+  --color-green-100: #173b2a;
+  --color-plum-600: #c79bf2;
+  --color-plum-100: #3a2756;
+  --color-red-600: #ff8b8b;
+  --color-red-100: #4a2126;
+  --color-orange-600: #f79a56;
+  --color-chart-main: #7484f5;
+  --color-chart-over: #e0555c;
+  --color-shadow-edge: rgb(255 255 255 / 14%);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-bg-surface font-sans text-body-md text-text-default antialiased;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  /* Keyboard focus. Fields and rows draw their own edge instead. */
+  :focus-visible {
+    @apply shadow-focus outline-none;
+  }
+  input::placeholder {
+    @apply text-text-subtlest;
+    opacity: 1;
+  }
+}
+
+/* Forced colours, such as Windows high contrast, remove shadows. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

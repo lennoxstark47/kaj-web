@@ -1,0 +1,177 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, signIn, test } from './helpers';
+
+const background = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const white = 'rgb(255, 255, 255)';
+const dark = 'rgb(22, 26, 38)';
+
+test('the theme is saved with the person and never flashes the wrong mode', async ({
+  page,
+  browser,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await signIn(page, 'farah');
+  expect(await background(page)).toBe(white);
+  await page.getByRole('button', { name: /^Profile/ }).click();
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH');
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click();
+  expect((await saved).status()).toBe(200);
+  expect(await background(page)).toBe(dark);
+
+  // Hold the app's own script back: the page is already dark before any of it runs.
+  await page.route('**/assets/*.js', (route) => route.abort());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(() => background(page)).toBe(dark);
+  await page.unroute('**/assets/*.js');
+
+  // Another computer, set to light. The saved choice wins as soon as they sign in.
+  const other = await (await browser.newContext({ colorScheme: 'light' })).newPage();
+  await signIn(other, 'farah');
+  expect(await background(other)).toBe(dark);
+});
+
+test('System follows the computer', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/sign-in');
+  expect(await background(page)).toBe(dark);
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect.poll(() => background(page)).toBe(white);
+});
+
+test('everything works from the keyboard', async ({ page }) => {
+  const press = (key: string) => page.keyboard.press(key);
+  const tabTo = async (
+    name: string | RegExp,
+    role: 'button' | 'link' | 'combobox' = 'button',
+    within = page.locator('body'),
+  ) => {
+    const target = within.getByRole(role, { name }).first();
+    for (let i = 0; i < 40; i += 1) {
+      if (await target.evaluate((el) => el === document.activeElement)) {
+        // Focus must show: on the control, or on the row around it.
+        const shows = await target.evaluate((el) => {
+          const shadow = (e: Element | null) => (e ? getComputedStyle(e).boxShadow : 'none');
+          return shadow(el) !== 'none' || shadow(el.closest('tr')) !== 'none';
+        });
+        expect(shows, `focus shows on ${String(name)}`).toBe(true);
+        return;
+      }
+      await press('Tab');
+    }
+    throw new Error(`Tab never reached ${String(name)}`);
+  };
+
+  await page.goto('/sign-in');
+  await page.keyboard.type('arif@example.com');
+  await press('Tab');
+  await page.keyboard.type('sample password');
+  await press('Enter');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('button', { name: 'Create project' })).toBeVisible();
+
+  // Create a project
+  await tabTo('Create project', 'button', main);
+  await press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await press('Escape');
+  await expect(main.getByRole('button', { name: 'Create project' })).toBeFocused();
+  await press('Enter');
+  await page.keyboard.type('Keyboard project');
+  await press('Tab');
+  await expect(page.getByLabel('Key')).toHaveValue('KEY');
+  await press('Enter');
+  await expect(page.getByRole('heading', { name: 'Keyboard project', level: 1 })).toBeVisible();
+
+  // Rename it from the menu. Focus comes back to the menu's button.
+  await tabTo('Project actions', 'button', main);
+  await press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Rename project' })).toBeFocused();
+  await press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
+  await press('Escape');
+  await expect(page.getByRole('button', { name: 'Project actions' })).toBeFocused();
+
+  // Add a person and change their role
+  await tabTo('Add person', 'button', main);
+  await press('Enter');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByLabel('Person', { exact: true })).toBeFocused();
+  await press('Enter');
+  // The list moves its highlight just after each key, so wait for it as a person would.
+  await expect(page.getByRole('option').first()).toBeFocused();
+  await page.keyboard.type('Tom');
+  await expect(page.getByRole('option', { name: 'Tom Becker' })).toBeFocused();
+  await press('Enter');
+  await expect(page.getByLabel('Person', { exact: true })).toHaveText('Tom Becker');
+  await tabTo('Add person', 'button', page.getByRole('dialog'));
+  await press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  const role = page.getByRole('combobox', { name: 'Role for Tom Becker' });
+  await expect(role).toHaveText('Developer');
+  await tabTo('Role for Tom Becker', 'combobox', main);
+  await press('Enter');
+  await expect(page.getByRole('option', { name: 'Developer' })).toBeFocused();
+  await press('ArrowDown');
+  await expect(page.getByRole('option', { name: 'Viewer' })).toBeFocused();
+  await press('Enter');
+  await expect(role).toHaveText('Viewer');
+
+  // Archive from the menu
+  await page.getByRole('button', { name: 'Project actions' }).focus();
+  await press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Rename project' })).toBeFocused();
+  await press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Archive project' })).toBeFocused();
+  await press('Enter');
+  await expect(page).toHaveURL('/w/shebok/projects');
+  await expect(main.getByRole('link', { name: 'Keyboard project' })).toHaveCount(0);
+});
+
+test('the workspace menu switches workspace', async ({ page }) => {
+  await signIn(page, 'priya');
+  const main = page.getByRole('main');
+  await page.goto('/w/shebok/projects');
+  await expect(main.getByRole('link', { name: 'Rider app' })).toBeVisible();
+  await page.getByRole('button', { name: 'Shebok Health' }).click();
+  await page.getByRole('menuitem', { name: 'Karigor Studio' }).click();
+  await expect(page).toHaveURL('/w/karigor/projects');
+  // A member of Karigor who is in none of its projects.
+  await expect(main.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Workspace settings' })).toHaveCount(0);
+});
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`screens in ${mode} mode have no accessibility problems`, async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: mode });
+    const check = async (name: string, skip: string[] = []) => {
+      const { violations } = await new AxeBuilder({ page }).disableRules(skip).analyze();
+      expect.soft(violations.map((v) => `${name}: ${v.id} ${v.nodes[0]?.html}`)).toEqual([]);
+      await page.screenshot({ path: info.outputPath(`${name}-${mode}.png`) });
+    };
+    await page.goto('/sign-in');
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await check('sign-in');
+    await signIn(page, 'priya');
+    await page.goto('/w/shebok/projects');
+    await expect(page.getByRole('table', { name: 'Projects' })).toBeVisible();
+    await check('all-projects');
+    await page.getByRole('button', { name: 'Shebok Health' }).click();
+    await page.getByRole('menuitem', { name: 'Karigor Studio' }).hover();
+    // An open menu sits outside the page's landmarks on purpose.
+    await check('workspace-menu', ['region']);
+    await page.keyboard.press('Escape');
+    await page.getByRole('main').getByRole('button', { name: 'Create project' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('Lab results');
+    await check('create-project');
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1440, height: 1040 });
+    await page.goto('/w/shebok/MED/settings/members');
+    await expect(page.getByRole('table', { name: 'Members' })).toBeVisible();
+    await check('members');
+    await page.goto('/w/shebok/settings/people');
+    await expect(page.getByRole('table', { name: 'People' })).toBeVisible();
+    await check('people');
+  });
+}

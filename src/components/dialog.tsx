@@ -1,0 +1,98 @@
+import { X } from 'lucide-react';
+import { Dialog as Radix } from 'radix-ui';
+import { useRef, type FormEvent, type ReactNode } from 'react';
+import { Button } from './button';
+import { ErrorNote } from './notes';
+
+type Props = {
+  title: string;
+  description?: ReactNode;
+  open: boolean;
+  onClose: () => void;
+  onSubmit: () => void;
+  submitLabel: string;
+  busy?: boolean;
+  /** A problem that isn't about one field. */
+  error?: string | undefined;
+  children?: ReactNode;
+};
+
+/** The button to return to. A menu item is gone by then, so use the button that opened its menu. */
+function controlBehind(element: Element | null): HTMLElement | null {
+  const menu = element?.closest('[role="menu"]');
+  const button = menu ? document.querySelector(`[aria-controls="${menu.id}"]`) : element;
+  return button instanceof HTMLElement ? button : null;
+}
+
+/** A dialog with a form in it. Enter submits, Escape closes, and focus returns to the button. */
+export function FormDialog({
+  title,
+  description,
+  open,
+  onClose,
+  onSubmit,
+  submitLabel,
+  busy,
+  error,
+  children,
+}: Props) {
+  const content = useRef<HTMLDivElement>(null);
+  const openedFrom = useRef<HTMLElement | null>(null);
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!busy) onSubmit();
+  };
+  return (
+    <Radix.Root open={open} onOpenChange={(next) => !next && onClose()}>
+      <Radix.Portal>
+        <Radix.Overlay className="fixed inset-0 z-40 bg-bg-scrim/50" />
+        <Radix.Content
+          ref={content}
+          onOpenAutoFocus={(event) => {
+            openedFrom.current = controlBehind(document.activeElement);
+            // Start in the first field, not on the Close button.
+            const first = content.current?.querySelector<HTMLElement>(
+              'form :is(input, [role="combobox"])',
+            );
+            if (!first) return;
+            event.preventDefault();
+            first.focus();
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            openedFrom.current?.focus();
+          }}
+          className="fixed top-1/2 left-1/2 z-40 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-120 -translate-x-1/2 -translate-y-1/2 flex-col rounded-12 bg-bg-raised shadow-modal focus-visible:shadow-modal"
+          {...(description ? {} : { 'aria-describedby': undefined })}
+        >
+          <div className="flex items-center px-6 py-5">
+            <Radix.Title className="flex-1 text-title-md">{title}</Radix.Title>
+            <Radix.Close
+              aria-label="Close"
+              className="-m-1 rounded-4 p-1 text-text-subtle hover:bg-bg-neutral"
+            >
+              <X size={16} aria-hidden />
+            </Radix.Close>
+          </div>
+          <form onSubmit={submit} noValidate className="flex min-h-0 flex-col">
+            <div className="flex flex-col gap-4 overflow-y-auto px-6 pt-1 pb-6">
+              {description && (
+                <Radix.Description className="text-text-subtle">{description}</Radix.Description>
+              )}
+              {children}
+              {error && <ErrorNote>{error}</ErrorNote>}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
+              <Button kind="subtle" onClick={onClose}>
+                Cancel
+              </Button>
+              <Button type="submit" busy={busy ?? false}>
+                {submitLabel}
+              </Button>
+            </div>
+          </form>
+        </Radix.Content>
+      </Radix.Portal>
+    </Radix.Root>
+  );
+}
