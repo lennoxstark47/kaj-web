@@ -4,30 +4,45 @@ The web app is plain React files. S3 stores them, and CloudFront serves them. Cl
 
 Do the server first. Its instructions are in `kaj-api/deploy/DEPLOY.md`.
 
+Production and development are the same steps done twice, with nothing shared except the certificate:
+
+|                                                              | Production               | Development             |
+| ------------------------------------------------------------ | ------------------------ | ----------------------- |
+| Address                                                      | `www.kaaj.space`         | `dev.kaaj.space`        |
+| Branch of `kaj-web`                                          | `prod`                   | `dev`                   |
+| Server origin                                                | `api.kaaj.space`         | `dev-api.kaaj.space`    |
+| Secret, from `/opt/kaj/prod/deploy/nginx/.env` on the server | `KAJ_PROD_ORIGIN_SECRET` | `KAJ_DEV_ORIGIN_SECRET` |
+| S3 bucket and CloudFront distribution                        | Its own                  | Its own                 |
+
+Set up development first. A mistake there costs nothing.
+
 ## 1. Build and upload
 
-You need Node 22 or later. There are no settings to fill in.
+You need Node 22 or later. There are no settings to fill in: the same build works for both. Put in the bucket of the environment.
 
 ```sh
+git switch dev          # or prod
 npm ci && npm run build
 aws s3 sync dist/assets s3://BUCKET/assets --cache-control "public,max-age=31536000,immutable"
 aws s3 sync dist s3://BUCKET --exclude "assets/*" --cache-control "no-cache"
 ```
 
-Keep this order, so the new page never asks for a file that isn't there yet. The bucket stays private: leave "Block all public access" on, and don't turn on static website hosting.
+Keep this order, so the new page never asks for a file that isn't there yet. The buckets stay private: leave "Block all public access" on, and don't turn on static website hosting.
 
 ## 2. Create the distribution
 
-**Certificate:** make one in AWS Certificate Manager for the address people will type, in the region **us-east-1**. CloudFront only accepts certificates from there. Add that address as an alternate domain name, and point its DNS at the distribution.
+**Certificate:** make one in AWS Certificate Manager for `kaaj.space` and `*.kaaj.space`, in the region **us-east-1**. CloudFront only accepts certificates from there. Route 53 can add the records that prove the domain is yours. Both distributions use it.
+
+**Name:** add `www.kaaj.space` or `dev.kaaj.space` as the alternate domain name. In Route 53, add an `A` and an `AAAA` record for it, as an alias to the distribution. `kaaj.space` without `www` opens nothing until you also send it to `www`.
 
 **Origins:**
 
-|                  | S3                                                              | Server                                                                              |
-| ---------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Domain           | The bucket                                                      | `API_DOMAIN`, such as `kaj-api.example.com`                                         |
-| Access           | Origin access control. Copy the bucket policy it offers into S3 | HTTPS only, at least TLS 1.2                                                        |
-| Custom header    | None                                                            | `X-Origin-Secret` with the value of `ORIGIN_SECRET` from the server's `deploy/.env` |
-| Response timeout | Default                                                         | 60 seconds                                                                          |
+|                  | S3                                                              | Server                                           |
+| ---------------- | --------------------------------------------------------------- | ------------------------------------------------ |
+| Domain           | The bucket                                                      | `api.kaaj.space` or `dev-api.kaaj.space`         |
+| Access           | Origin access control. Copy the bucket policy it offers into S3 | HTTPS only, at least TLS 1.2                     |
+| Custom header    | None                                                            | `X-Origin-Secret` with this environment's secret |
+| Response timeout | Default                                                         | 60 seconds                                       |
 
 **Behaviours:**
 
@@ -59,15 +74,19 @@ Keep this order, so the new page never asks for a file that isn't there yet. The
 
 ## 3. Check
 
+For production. For development, use `dev.kaaj.space`.
+
 ```sh
-curl -s https://KAJ_URL/api/v1/health                                      # {"ok":true}
-curl -s -o /dev/null -w '%{http_code}\n' https://KAJ_URL/api/v1/me         # 401
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://KAJ_URL/mcp       # 401
-curl -s -o /dev/null -w '%{http_code}\n' https://KAJ_URL/w/x/projects      # 200
+curl -s https://www.kaaj.space/api/v1/health                                      # {"ok":true}
+curl -s -o /dev/null -w '%{http_code}\n' https://www.kaaj.space/api/v1/me         # 401
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://www.kaaj.space/mcp       # 401
+curl -s -o /dev/null -w '%{http_code}\n' https://www.kaaj.space/w/x/projects      # 200
 ```
 
-A 403 on the second or third means the `X-Origin-Secret` header is missing or wrong. Then sign in, open a project, and reload the page.
+A 403 on the second or third means the `X-Origin-Secret` header is missing, wrong, or belongs to the other environment. Then sign in, open a project, and reload the page.
+
+If you connect Claude Code to both, give development another name, so they don't get mixed up: change `kaj` to `kaj-dev` in the command that the Claude connection screen shows.
 
 ## Later
 
-To update, repeat step 1, then `aws cloudfront create-invalidation --distribution-id ID --paths "/index.html" "/theme.js" "/logo.svg"`. If the server also changed, update the server first.
+To update, upload to development first. When it works, merge `dev` into `prod` and upload that. Each time, repeat step 1, then `aws cloudfront create-invalidation --distribution-id ID --paths "/index.html" "/theme.js" "/logo.svg"`. If the server also changed, update the server first.
