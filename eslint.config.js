@@ -6,7 +6,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'test-results/', 'playwright-report/', 'src/api/schema.d.ts'] },
+  { ignores: ['deploy/', 'dist/', 'test-results/', 'playwright-report/', 'src/api/schema.d.ts'] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   hooks.configs.flat['recommended-latest'],

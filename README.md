@@ -34,4 +34,4 @@ Open http://localhost:5173 and sign in as `priya@example.com` with `sample passw
 
 Hide or show things by the `permissions` the server sends, never by a role's name. The server checks again either way.
 
-In production, serve `dist` and `/api` from the same address. Fonts are included, and nothing loads from another server.
+In production, serve `dist` and `/api` from the same address. [deploy/CLOUDFRONT.md](deploy/CLOUDFRONT.md) does this with S3 and CloudFront. Fonts are included, and nothing loads from another server.
