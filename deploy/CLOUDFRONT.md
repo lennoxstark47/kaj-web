@@ -6,13 +6,13 @@ Do the server first. Its instructions are in `kaj-api`, in `deploy/DEPLOY-DEV.md
 
 Production and development are the same steps done twice, with nothing shared except the certificate:
 
-|                                              | Production                                  | Development                               |
-| -------------------------------------------- | ------------------------------------------- | ----------------------------------------- |
-| Address                                      | `www.kaaj.space`                            | `dev.kaaj.space`                          |
-| Branch of `kaj-web`                          | `prod`                                      | `dev`                                     |
-| Server origin                                | `api.kaaj.space`                            | `dev-api.kaaj.space`                      |
-| Command that shows the secret, on the server | `grep PROD /opt/kaj/prod/deploy/nginx/.env` | `grep DEV /opt/kaj/dev/deploy/nginx/.env` |
-| S3 bucket and CloudFront distribution        | Its own                                     | Its own                                   |
+|                                              | Production                                  | Development                                |
+| -------------------------------------------- | ------------------------------------------- | ------------------------------------------ |
+| Address                                      | `www.kaaj.space`                            | `dev.kaaj.space`                           |
+| Branch of `kaj-web`                          | `prod`                                      | `dev`                                      |
+| Server origin                                | `api.kaaj.space`                            | `dev-api.kaaj.space`                       |
+| Command that shows the secret, on the server | `grep PROD /opt/kaj/prod/deploy/nginx/.env` | `grep DEV /root/kaj-api/deploy/nginx/.env` |
+| S3 bucket and CloudFront distribution        | Its own                                     | Its own                                    |
 
 Set up development first. A mistake there costs nothing. The secret is the part after `=`. Once production is set up, its folder holds both secrets, so development's command becomes `grep DEV /opt/kaj/prod/deploy/nginx/.env`.
 
