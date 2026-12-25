@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, signIn, test } from './helpers';
+import { expect, restingBox, signIn, test } from './helpers';
 
 /** Each test uses its own project, because they run at the same time. */
 async function newProject(page: Page, key: string, titles: string[]) {
@@ -20,7 +20,7 @@ const card = (page: Page, key: string) => page.locator(`[data-card="${key}"]`);
 const said = (page: Page) => page.locator('[data-board-status]');
 
 async function drag(page: Page, from: Locator, x: number, y: number, release = true) {
-  const box = (await from.boundingBox())!;
+  const box = await restingBox(from);
   await page.mouse.move(box.x + box.width / 2, box.y + 14);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 10, box.y + 24, { steps: 3 });
@@ -67,7 +67,7 @@ test('a card moves by mouse, and a second browser shows it within 10 seconds', a
   expect(slid.sort()).toEqual(['MSE-2', 'MSE-3']);
 
   // Order inside a column: the last card to the top.
-  const first = (await card(page, 'MSE-1').boundingBox())!;
+  const first = await restingBox(card(page, 'MSE-1'));
   const saved = page.waitForResponse((r) => r.url().endsWith('/MSE-3/move'));
   await drag(page, card(page, 'MSE-3'), first.x + 100, first.y + 4);
   await expect.poll(() => keysIn(page, 'To do')).toEqual(['MSE-3', 'MSE-1']);

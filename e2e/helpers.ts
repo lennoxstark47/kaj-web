@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 export { expect };
 export const password = 'sample password';
@@ -48,4 +48,15 @@ export async function linkEmailedTo(address: string) {
     expect(link).not.toBe('');
   }).toPass({ timeout: 5000 });
   return link;
+}
+
+/**
+ * Where a card or row is once it rests. When something changes above it, it slides to its new place
+ * for a moment, and a mouse sent to where it was would miss it.
+ */
+export async function restingBox(card: Locator) {
+  await card.evaluate((element) =>
+    Promise.allSettled(element.getAnimations().map((animation) => animation.finished)),
+  );
+  return (await card.boundingBox())!;
 }

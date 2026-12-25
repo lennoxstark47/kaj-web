@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, signIn, test } from './helpers';
+import { expect, restingBox, signIn, test } from './helpers';
 
 const headers = { 'x-kaj-request': '1' };
 /** Each test uses its own project, because they run at the same time. */
@@ -25,7 +25,7 @@ const moved = (page: Page, key: string) =>
   page.waitForResponse((r) => r.url().endsWith(`/${key}/move`));
 
 async function drag(page: Page, from: Locator, x: number, y: number) {
-  const box = (await from.boundingBox())!;
+  const box = await restingBox(from);
   await page.mouse.move(box.x + 300, box.y + 20);
   await page.mouse.down();
   await page.mouse.move(box.x + 310, box.y + 30, { steps: 3 });
@@ -64,7 +64,7 @@ test('a sprint is planned, started and completed', async ({ page }) => {
   await page.mouse.up();
   expect((await saved).status()).toBe(200);
   await expect(section(page, 'Sprint 1')).toContainText('Not started, 1 issue');
-  target = (await row(page, 'SPR-1').boundingBox())!;
+  target = await restingBox(row(page, 'SPR-1'));
   saved = moved(page, 'SPR-2');
   await drag(page, row(page, 'SPR-2'), target.x + 300, target.y + 4);
   await page.mouse.up();
