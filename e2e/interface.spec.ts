@@ -154,6 +154,8 @@ test('the workspace menu switches workspace', async ({ page }) => {
 
 for (const mode of ['light', 'dark'] as const) {
   test(`screens in ${mode} mode have no accessibility problems`, async ({ page }, info) => {
+    // About 35 screens in one test: 20 seconds on a fast computer, and longer on GitHub's.
+    test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: mode });
     const check = async (name: string, skip: string[] = []) => {
       const { violations } = await new AxeBuilder({ page }).disableRules(skip).analyze();
