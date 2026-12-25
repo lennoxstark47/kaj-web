@@ -48,6 +48,8 @@ export type Entry = Ok<`${typeof w}/issues/{key}/activity`, 'get'>['entries'][nu
 export type TimeWeek = Ok<`${typeof w}/projects/{key}/time`, 'get'>;
 export type TimeEntry = TimeWeek['entries'][number];
 export type WeekStatus = TimeWeek['ownWeeks'][number]['status'];
+export type Github = Ok<`${typeof w}/github`, 'get'>;
+export type PullRequest = NonNullable<Issue['pullRequests']>[number];
 export type Report = Ok<`${typeof w}/projects/{key}/reports/{sprint}`, 'get'>;
 type Body<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends {
   requestBody: { content: { 'application/json': infer T } };
@@ -86,6 +88,7 @@ export const keys = {
   members: (slug: string) => ['w', slug, 'members'],
   invitations: (slug: string) => ['w', slug, 'invitations'],
   tokens: (slug: string) => ['w', slug, 'tokens'],
+  github: (slug: string) => ['w', slug, 'github'],
   projects: (slug: string) => ['w', slug, 'projects'],
   project: (slug: string, key: string) => ['w', slug, 'project', key],
   projectMembers: (slug: string, key: string) => ['w', slug, 'project', key, 'members'],
@@ -278,7 +281,7 @@ export function useAllowClaude() {
 }
 
 export type ChangeFilters = {
-  by: 'everyone' | 'people' | 'claude';
+  by: 'everyone' | 'people' | 'claude' | 'github';
   change: 'any' | 'created' | 'status' | 'details' | 'comments' | 'time' | 'archived';
   days: number | undefined;
 };
@@ -697,6 +700,111 @@ export function useDeleteComment() {
   const { workspace } = useAddress();
   return useCommentChange((id: string) =>
     read(api.DELETE(`${w}/comments/{id}`, { params: { path: { workspace, id } } })),
+  );
+}
+
+// GitHub
+
+/** The accounts that are connected, for workspace admins. */
+export function useGithub() {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: keys.github(workspace),
+    queryFn: () => read(api.GET(`${w}/github`, { params: { path: { workspace } } })),
+    // Repositories can be added or removed on GitHub at any time.
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: 'always',
+  });
+}
+/** Answers with the page on GitHub to continue on. */
+export function useConnectGithub() {
+  const { workspace } = useAddress();
+  return useMutation({
+    mutationFn: () => read(api.POST(`${w}/github/connect`, { params: { path: { workspace } } })),
+  });
+}
+export function useDisconnectGithub() {
+  const { workspace } = useAddress();
+  return useChange(
+    (id: string) => read(api.DELETE(`${w}/github/{id}`, { params: { path: { workspace, id } } })),
+    [['w', workspace]],
+  );
+}
+export function useChooseRepositories() {
+  const { workspace } = useAddress();
+  return useChange(
+    ({ key, repositories }: { key: string; repositories: string[] }) =>
+      read(
+        api.PUT(`${w}/projects/{key}/repositories`, {
+          params: { path: { workspace, key } },
+          body: { repositories },
+        }),
+      ),
+    [keys.github(workspace), ['w', workspace, 'project'], keys.issues(workspace)],
+  );
+}
+
+/** What GitHub sent the person back with works only once, so these ask once and never again. */
+const once = {
+  staleTime: Infinity,
+  retry: false,
+  retryOnMount: false,
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const;
+/** After choosing repositories. The address of these pages doesn't name the workspace. */
+export const useGithubSignIn = (
+  workspace: string,
+  body: Body<`${typeof w}/github/sign-in`, 'post'>,
+) =>
+  useQuery({
+    ...once,
+    queryKey: ['w', workspace, 'github-sign-in', body],
+    queryFn: () => read(api.POST(`${w}/github/sign-in`, { params: { path: { workspace } }, body })),
+  });
+/** After signing in at GitHub. */
+export const useGithubConfirm = (
+  workspace: string,
+  body: Body<`${typeof w}/github/confirm`, 'post'>,
+) => {
+  const client = useQueryClient();
+  return useQuery({
+    ...once,
+    queryKey: ['w', workspace, 'github-confirm', body],
+    queryFn: async () => {
+      const github = await read(
+        api.POST(`${w}/github/confirm`, { params: { path: { workspace } }, body }),
+      );
+      client.setQueryData(keys.github(workspace), github);
+      return github;
+    },
+  });
+};
+
+export function useLinkPullRequest(key: string) {
+  const { workspace } = useAddress();
+  const refresh = useRefreshIssues();
+  return useMutation({
+    mutationFn: (url: string) =>
+      read(
+        api.POST(`${w}/issues/{key}/pull-requests`, {
+          params: { path: { workspace, key } },
+          body: { url },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+export function useUnlinkPullRequest(key: string) {
+  const { workspace } = useAddress();
+  return useChange(
+    (id: string) =>
+      read(
+        api.DELETE(`${w}/issues/{key}/pull-requests/{id}`, {
+          params: { path: { workspace, key, id } },
+        }),
+      ),
+    [keys.issue(workspace, key), keys.project(workspace, projectOf(key))],
   );
 }
 

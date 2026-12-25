@@ -1,6 +1,6 @@
 import clsx from 'clsx';
-import { Check, Plus, Terminal, X, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Plus, Terminal } from 'lucide-react';
+import { useState } from 'react';
 import { formErrors } from '../api/errors';
 import {
   useAllowClaude,
@@ -17,6 +17,7 @@ import { agoInText, useMinute } from '../components/claude-note';
 import { CodeBlock } from '../components/code-block';
 import { FormDialog } from '../components/dialog';
 import { Field, TextField } from '../components/field';
+import { Abilities, Ability, Step, Steps } from '../components/guide';
 import { LoadProblem } from '../components/notes';
 import { Select } from '../components/select';
 import { useToast } from '../components/toast';
@@ -61,8 +62,8 @@ export function ClaudeConnection() {
         </p>
       )}
       <div className="flex flex-col items-stretch gap-6 lg:flex-row lg:items-start">
-        <Steps />
-        <Abilities />
+        <ClaudeSteps />
+        <ClaudeAbilities />
       </div>
       <Tokens tokens={tokens.data} />
       {isAdmin && <Allow workspace={workspace} />}
@@ -71,11 +72,11 @@ export function ClaudeConnection() {
   );
 }
 
-function Steps() {
+function ClaudeSteps() {
   const { data: projects } = useProjects();
   const project = projects?.find(({ sprint }) => sprint);
   return (
-    <ol aria-label="How to connect" className="min-w-0 flex-1 rounded-8 border border-line">
+    <Steps>
       <Step number={1} title="Create an access token">
         <p className="text-text-subtle">
           Kaj shows the token once. Choose read only if Claude should not change anything.
@@ -91,71 +92,21 @@ function Steps() {
             : 'What is assigned to me in Kaj?'}
         </CodeBlock>
       </Step>
-    </ol>
+    </Steps>
   );
 }
 
-function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+function ClaudeAbilities() {
   return (
-    <li className="flex gap-4 border-b border-line p-5 last:border-b-0">
-      <span
-        aria-hidden
-        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-100 text-body-md-strong text-brand-700"
-      >
-        {number}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-1">
-        <h2 className="text-body-md-strong">{title}</h2>
-        {children}
-      </div>
-    </li>
-  );
-}
-
-function Abilities() {
-  return (
-    <section
-      aria-labelledby="abilities"
-      className="flex flex-col gap-4 rounded-8 bg-bg-sunken p-5 lg:w-85 lg:shrink-0"
-    >
-      <h2 id="abilities" className="text-title-sm">
-        What Claude can do
-      </h2>
-      <ul className="flex flex-col gap-4">
-        <Ability icon={Check} tone="text-green-600" title="Read">
-          Projects, issues, sprints, comments and history.
-        </Ability>
-        <Ability icon={Check} tone="text-green-600" title="Change">
-          Create and update issues, comment, run sprints and create projects.
-        </Ability>
-        <Ability icon={X} tone="text-red-600" title="Never">
-          Delete anything, manage members or create tokens.
-        </Ability>
-      </ul>
-      <p className="text-body-sm text-text-subtle">Issues Claude reads are sent to Anthropic.</p>
-    </section>
-  );
-}
-
-function Ability({
-  icon: Icon,
-  tone,
-  title,
-  children,
-}: {
-  icon: LucideIcon;
-  tone: string;
-  title: string;
-  children: string;
-}) {
-  return (
-    <li className="flex gap-3">
-      <Icon size={16} aria-hidden className={clsx('mt-0.5 shrink-0', tone)} />
-      <div className="flex flex-col gap-1">
-        <span className="text-body-md-strong">{title}</span>
-        <span className="text-text-subtle">{children}</span>
-      </div>
-    </li>
+    <Abilities title="What Claude can do" note="Issues Claude reads are sent to Anthropic.">
+      <Ability title="Read">Projects, issues, sprints, comments and history.</Ability>
+      <Ability title="Change">
+        Create and update issues, comment, run sprints and create projects.
+      </Ability>
+      <Ability never title="Never">
+        Delete anything, manage members or create tokens.
+      </Ability>
+    </Abilities>
   );
 }
 

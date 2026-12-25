@@ -98,7 +98,7 @@ export function ReportsPage() {
           Updated {timeAgo(new Date(query.dataUpdatedAt).toISOString()).toLowerCase()}
         </span>
         {report.sprint && (
-          <ButtonLink href={csv('report.csv', { sprint: report.sprint.id, person, epic })}>
+          <ButtonLink download href={csv('report.csv', { sprint: report.sprint.id, person, epic })}>
             Export CSV
           </ButtonLink>
         )}

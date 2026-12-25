@@ -4,6 +4,8 @@ import { test as base, expect, type Page } from '@playwright/test';
 
 export { expect };
 export const password = 'sample password';
+/** Played by the test server. */
+export const github = process.env.GITHUB_URL!;
 
 /** Every test also checks that nothing is loaded from another server and nothing fails quietly. */
 export const test = base.extend({
@@ -12,7 +14,10 @@ export const test = base.extend({
     const errors: string[] = [];
     page.on('request', (request) => {
       const address = request.url();
-      if (/^https?:/.test(address) && !address.startsWith(baseURL!)) outside.push(address);
+      const isPage = request.isNavigationRequest() && address.startsWith(github);
+      if (/^https?:/.test(address) && !address.startsWith(baseURL!) && !isPage) {
+        outside.push(address);
+      }
     });
     page.on('pageerror', (error) => errors.push(error.message));
     await run(page);

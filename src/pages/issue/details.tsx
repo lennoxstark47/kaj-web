@@ -31,6 +31,7 @@ import { durationProblem, readDuration, sayHours, writeDuration } from '../../du
 import { calendarDateWithWeekday, dayOf, timeAgo } from '../../time';
 import { pointsHelp, readPoints, splitLabels } from '../create-issue';
 import { EntryDialog } from '../time/entry-dialog';
+import { Development } from './development';
 
 type Props = { issue: Issue; project: Project; canWrite: boolean };
 const none = 'none';
@@ -257,6 +258,7 @@ export function Details({ issue, project, canWrite }: Props) {
           </dl>
         )}
       </div>
+      <Development issue={issue} canWrite={canWrite} />
       {issue.time && <TimePanel issue={issue} time={issue.time} project={project} />}
       <p className="text-body-sm text-text-subtle">
         Created {dayOf(issue.createdAt)} by {issue.reporter.name}

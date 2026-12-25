@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { formErrors } from '../api/errors';
 import {
   useInvitations,
+  useAddress,
   useInvite,
   useMembers,
   useUpdateMember,
@@ -17,22 +18,33 @@ import { FormDialog } from '../components/dialog';
 import { controlStyle, Field, TextField } from '../components/field';
 import { Avatar } from '../components/identity';
 import { Menu, MenuItem } from '../components/menu';
-import { LoadProblem, PageNote } from '../components/notes';
+import { LoadProblem } from '../components/notes';
+import { AdminNeeded } from '../components/role-needed';
+import { Segments } from '../components/segments';
 import { Select } from '../components/select';
 import { rowStyle, Table, Th } from '../components/table';
 import { useToast } from '../components/toast';
 import { workspaceRoleLabel, workspaceRoles } from '../roles';
 import { useTitle } from '../use-title';
 
+export function WorkspaceSegments() {
+  const base = `/w/${useAddress().workspace}/settings`;
+  return (
+    <Segments
+      label="Workspace settings"
+      options={[
+        { to: `${base}/people`, label: 'People' },
+        { to: `${base}/github`, label: 'GitHub' },
+      ]}
+    />
+  );
+}
+
 export function People() {
   const { data: workspace } = useWorkspace();
   useTitle('People', workspace?.name);
   if (!workspace?.permissions.includes('people.manage')) {
-    return (
-      <PageNote title="You need to be a workspace admin to open this page">
-        Any admin of {workspace?.name} can change your role.
-      </PageNote>
-    );
+    return <AdminNeeded workspace={workspace} />;
   }
   return <PeopleLists workspaceName={workspace.name} />;
 }
@@ -47,6 +59,7 @@ function PeopleLists({ workspaceName }: { workspaceName: string }) {
   if (!members.data || !invitations.data) return null;
   return (
     <div className="flex flex-col gap-6 p-8">
+      <WorkspaceSegments />
       <div className="flex items-center gap-4">
         <div className="flex flex-1 flex-col gap-1">
           <h1 className="text-title-lg">People</h1>

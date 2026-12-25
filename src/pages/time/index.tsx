@@ -186,6 +186,7 @@ function Week({
           )}
           {data.sees === 'all' && (
             <ButtonLink
+              download
               href={csv('time.csv', {
                 from: data.week,
                 to: calendarDayFrom(6, data.week),

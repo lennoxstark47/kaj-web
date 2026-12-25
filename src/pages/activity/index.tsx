@@ -9,6 +9,7 @@ import { issuePath } from '../../components/copy';
 import { Avatar, ClaudeMark } from '../../components/identity';
 import { StatusLabel, TypeIcon } from '../../components/issue';
 import { LoadProblem } from '../../components/notes';
+import { GithubMark } from '../../components/pull-request';
 import { Select } from '../../components/select';
 import { dayHeading, timeInDay, timeWithClock } from '../../time';
 import { useTitle } from '../../use-title';
@@ -19,6 +20,7 @@ const makers = [
   ['everyone', 'Everyone'],
   ['people', 'People'],
   ['claude', 'Claude'],
+  ['github', 'GitHub'],
 ] as const;
 const kinds: { value: ChangeFilters['change']; label: string }[] = [
   { value: 'any', label: 'Any change' },
@@ -43,6 +45,9 @@ export function ActivityPage() {
   const [by, setBy] = useState<ChangeFilters['by']>('everyone');
   const [change, setChange] = useState<ChangeFilters['change']>('any');
   const [period, setPeriod] = useState<(typeof periods)[number]['value']>('7');
+  const shownMakers = makers.filter(
+    ([value]) => value !== 'github' || project.permissions.includes('development.view'),
+  );
   const query = useChanges({ by, change, days: period === 'all' ? undefined : Number(period) });
   const days = useMemo(() => {
     const groups = groupChanges(query.data?.pages.flatMap((page) => page.changes) ?? []);
@@ -55,7 +60,7 @@ export function ActivityPage() {
     <div className="flex flex-col gap-6 px-8 pt-4 pb-8">
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Changed by" className="flex gap-2 pr-4">
-          {makers.map(([value, label]) => (
+          {shownMakers.map(([value, label]) => (
             <button
               key={value}
               type="button"
@@ -122,11 +127,13 @@ export function ActivityPage() {
 
 function GroupView({ group, project }: { group: Group; project: Project }) {
   const { workspace } = useAddress();
-  const { by, throughClaude } = group.changes[0]!;
+  const { by, throughClaude, throughGithub } = group.changes[0]!;
   const rows = throughClaude ? rowsOf(group) : [];
   return (
     <div className="flex items-start gap-3">
-      {throughClaude ? (
+      {throughGithub ? (
+        <GithubMark />
+      ) : throughClaude ? (
         <ClaudeMark size={32} named={false} />
       ) : (
         <Avatar id={by.id} name={by.name} size={32} />
@@ -135,8 +142,10 @@ function GroupView({ group, project }: { group: Group; project: Project }) {
         <div className="flex items-baseline gap-4">
           <p className="min-w-0 flex-1 text-text-subtle">
             <span className="text-body-md-strong text-text-default">
+              {throughGithub && 'GitHub, connected by '}
               {throughClaude && 'Claude for '}
               {by.name}
+              {throughGithub && ','}
             </span>{' '}
             {describeGroup(group).map((word, index) =>
               typeof word === 'string' ? (

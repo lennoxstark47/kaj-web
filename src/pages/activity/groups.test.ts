@@ -197,3 +197,51 @@ it('puts time and timesheets in words', () => {
     ]),
   ).toEqual(['logged time on 2 issues']);
 });
+
+describe('GitHub', () => {
+  const pullRequest = { repository: 'shebok-health/order-service', number: 218, title: 'Pick one' };
+  const github = { throughGithub: true, newValue: { pullRequest } };
+
+  it.each([
+    ['development.linked', 'linked order-service #218 to MED-1'],
+    ['development.merged', 'merged order-service #218 for MED-1'],
+    ['development.closed', 'closed order-service #218 for MED-1'],
+    ['development.reopened', 'reopened order-service #218 for MED-1'],
+  ])('%s', (action, words) => {
+    expect(said([change('10:00:00', { ...github, action })])).toEqual([words]);
+  });
+
+  it('says what was unlinked, from the old value', () => {
+    const action = 'development.unlinked';
+    expect(said([change('10:00:00', { action, oldValue: { pullRequest } })])).toEqual([
+      'unlinked order-service #218 from MED-1',
+    ]);
+  });
+
+  it('is never one entry with the person who connected it', () => {
+    const at = '10:00:00';
+    expect(
+      groupChanges([
+        change(at, { ...github, action: 'development.merged' }),
+        change(at, { action: 'issue.updated', ...moved }),
+      ]),
+    ).toHaveLength(2);
+  });
+
+  it.each([
+    [[], 'stopped using GitHub repositories'],
+    [['shebok-health/web-shop'], 'chose the GitHub repository web-shop'],
+    [
+      ['shebok-health/order-service', 'shebok-health/web-shop'],
+      'chose the GitHub repositories order-service and web-shop',
+    ],
+  ])('says which repositories a project uses now: %o', (repositories, words) => {
+    const one = change('10:00:00', {
+      action: 'development.repositories',
+      issue: null,
+      oldValue: { repositories: ['a/b'] },
+      newValue: { repositories },
+    });
+    expect(said([one])).toEqual([words]);
+  });
+});

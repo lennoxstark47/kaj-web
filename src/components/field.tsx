@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { Check } from 'lucide-react';
 import { useId, type ComponentProps, type ReactNode } from 'react';
 
 type FieldProps = {
@@ -60,5 +61,25 @@ export function TextField({
         <input {...control} {...input} className={clsx(controlStyle, inputClassName)} />
       )}
     </Field>
+  );
+}
+
+/** For a list to choose from. It goes inside its label. */
+export function Checkbox({ checked, onChange }: { checked: boolean; onChange: () => void }) {
+  return (
+    <span className="relative flex size-4 shrink-0">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={onChange}
+        className="peer size-4 cursor-pointer appearance-none rounded-4 border border-line-strong bg-bg-surface checked:border-transparent checked:bg-brand-600"
+      />
+      <Check
+        size={12}
+        strokeWidth={3}
+        aria-hidden
+        className="pointer-events-none absolute top-0.5 left-0.5 hidden text-bg-surface peer-checked:block"
+      />
+    </span>
   );
 }

@@ -12,7 +12,8 @@ const itemStyle = ({ isActive }: { isActive: boolean }) =>
 
 function NavItem({ to, icon: Icon, children }: { to: string; icon: LucideIcon; children: string }) {
   return (
-    <NavLink to={to} className={(state) => clsx(itemStyle(state), 'gap-3 pl-2')}>
+    // Only in small letters, because a project's key can be SETTINGS.
+    <NavLink to={to} caseSensitive className={(state) => clsx(itemStyle(state), 'gap-3 pl-2')}>
       <Icon size={16} aria-hidden />
       {children}
     </NavLink>
@@ -71,7 +72,7 @@ export function Sidebar({
         Claude connection
       </NavItem>
       {workspace.permissions.includes('people.manage') && (
-        <NavItem to={`${base}/settings/people`} icon={Settings2}>
+        <NavItem to={`${base}/settings`} icon={Settings2}>
           Workspace settings
         </NavItem>
       )}

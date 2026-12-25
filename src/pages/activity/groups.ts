@@ -1,4 +1,5 @@
 import type { Change, Status } from '../../api/queries';
+import { pullRequestIn, pullRequestVerbs, shortRepository } from '../../components/pull-request';
 import { sayHours } from '../../duration';
 import { weekName } from '../time/week';
 
@@ -32,6 +33,7 @@ export function groupChanges<T extends Change>(changes: T[]): Group<T>[] {
       next !== undefined &&
       next.by.id === change.by.id &&
       next.tokenId === change.tokenId &&
+      next.throughGithub === change.throughGithub &&
       day(next.at) === day(change.at) &&
       (change.tokenId === null
         ? next.at === change.at &&
@@ -132,6 +134,12 @@ function describeOne({ action, field, oldValue, newValue, by, issue, about }: Ch
       if (action === 'time.restored') return [`brought back ${sayHours(minutes)} on `, it, whose];
       return ['corrected time on ', it, whose];
     }
+    if (action.startsWith('development.')) {
+      const { repository, number } = pullRequestIn(newValue ?? oldValue);
+      const to = { 'development.linked': 'to', 'development.unlinked': 'from' }[action] ?? 'for';
+      const verb = pullRequestVerbs[action] ?? 'changed';
+      return [`${verb} ${shortRepository(repository)} #${number} ${to} `, it];
+    }
     if (action === 'issue.updated' && field === 'status') {
       return ['moved ', it, ` to ${(newValue as Status).name}`];
     }
@@ -176,6 +184,14 @@ function describeOne({ action, field, oldValue, newValue, by, issue, about }: Ch
     const verb = action.slice('timesheet.'.length);
     const whose = about && about.id !== by.id ? `${about.name}’s week` : 'their week';
     return [`${verb === 'withdrawn' ? 'withdrew' : verb} ${whose}, ${weekName(week)}`];
+  }
+  if (action === 'development.repositories') {
+    const { repositories } = newValue as { repositories: string[] };
+    return [
+      repositories.length === 0
+        ? 'stopped using GitHub repositories'
+        : `chose the GitHub ${repositories.length === 1 ? 'repository' : 'repositories'} ${listed(repositories.map(shortRepository))}`,
+    ];
   }
   if (action === 'project.time_settings') {
     const on = newValue === true;

@@ -1,4 +1,4 @@
-import { Archive, Columns3, Layers, Link, Tags, Terminal, User } from 'lucide-react';
+import { Archive, Columns3, GitBranch, Layers, Link, Tags, Terminal, User } from 'lucide-react';
 import {
   backlogId,
   useAddress,
@@ -13,6 +13,7 @@ import {
 import { issuePath, useCopy, useCopyLink } from './copy';
 import { issueTypes, StatusLabel, TypeIcon } from './issue';
 import { MenuChoice, MenuDivider, MenuItem, SubMenu } from './menu';
+import { branchName } from './pull-request';
 import { useToast } from './toast';
 
 /** Archives with a message that offers Undo, so it needs no question first. */
@@ -46,7 +47,13 @@ export function IssueMenuItems({
   project,
   inBoard,
 }: {
-  issue: { key: string; version: number; type: IssueType; assignee: { id: string } | null };
+  issue: {
+    key: string;
+    title: string;
+    version: number;
+    type: IssueType;
+    assignee: { id: string } | null;
+  };
   /** The sprint it is in now, or null for the backlog. */
   sprintId: string | null;
   project: Project;
@@ -71,6 +78,14 @@ export function IssueMenuItems({
       <MenuItem icon={Link} onSelect={() => void copyLink(issuePath(workspace, issue.key))}>
         Copy link
       </MenuItem>
+      {project.permissions.includes('development.view') && (
+        <MenuItem
+          icon={GitBranch}
+          onSelect={() => void copy(branchName(issue.key, issue.title), 'Branch name')}
+        >
+          Copy branch name
+        </MenuItem>
+      )}
       <MenuItem
         icon={Terminal}
         onSelect={() => void copy(`Work on ${issue.key} in Kaj.`, 'Prompt')}

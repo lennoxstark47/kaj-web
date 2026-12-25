@@ -1,6 +1,6 @@
 import { useDraggable } from '@dnd-kit/core';
 import clsx from 'clsx';
-import { Calendar, Copy, Ellipsis, MessageSquare, Workflow } from 'lucide-react';
+import { Calendar, Copy, Ellipsis, GitPullRequest, MessageSquare, Workflow } from 'lucide-react';
 import { memo, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Card as CardData, Project } from '../../api/queries';
@@ -11,6 +11,7 @@ import { Avatar, ClaudeMark, Unassigned } from '../../components/identity';
 import { Count, EpicLabel, PriorityIcon, TypeIcon } from '../../components/issue';
 import { IssueMenuItems } from '../../components/issue-menu';
 import { Menu } from '../../components/menu';
+import { describeMark } from '../../components/pull-request';
 import { calendarDate } from '../../time';
 
 const chip = 'flex items-center gap-1 text-body-sm text-text-subtle tabular-nums';
@@ -23,14 +24,14 @@ export const CardFace = memo(function CardFace({
   card: CardData;
   title?: ReactNode;
 }) {
-  const { assignee, comments, dueOn, parent, points, subtasks } = card;
+  const { assignee, comments, dueOn, parent, points, pullRequests, subtasks } = card;
   return (
     <>
       <div className="flex flex-col items-start gap-2 p-3">
         <div className="w-full wrap-anywhere">{title ?? card.title}</div>
         {parent && <EpicLabel>{card.type === 'subtask' ? parent.key : parent.title}</EpicLabel>}
-        {(dueOn ?? (subtasks.total || comments)) ? (
-          <div className="flex items-center gap-3">
+        {dueOn || subtasks.total > 0 || comments > 0 || pullRequests ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {dueOn && (
               <span className={chip}>
                 <Calendar size={14} role="img" aria-label="Due" />
@@ -47,6 +48,12 @@ export const CardFace = memo(function CardFace({
               <span className={chip}>
                 <MessageSquare size={14} role="img" aria-label="Comments" />
                 {comments}
+              </span>
+            )}
+            {pullRequests && (
+              <span className={chip}>
+                <GitPullRequest size={14} role="img" aria-label="Pull requests" />
+                {describeMark(pullRequests)}
               </span>
             )}
           </div>

@@ -24,6 +24,12 @@ import { Prose } from '../../components/markdown';
 import { MarkdownField } from '../../components/markdown-field';
 import { Menu, MenuItem } from '../../components/menu';
 import { ErrorNote } from '../../components/notes';
+import {
+  GithubMark,
+  pullRequestIn,
+  pullRequestVerbs,
+  shortRepository,
+} from '../../components/pull-request';
 import { useToast } from '../../components/toast';
 import { sayHours } from '../../duration';
 import { calendarDateWithWeekday, timeWithClock } from '../../time';
@@ -131,14 +137,20 @@ function NewComment() {
   );
 }
 
-const nameOf = (entry: Entry) => (entry.throughClaude ? 'Claude for ' : '') + entry.by.name;
+const fromGithub = (entry: Entry) => entry.kind === 'change' && entry.throughGithub;
+const nameOf = (entry: Entry) => {
+  if (fromGithub(entry)) return `GitHub, connected by ${entry.by.name},`;
+  return (entry.throughClaude ? 'Claude for ' : '') + entry.by.name;
+};
 
 function EntryView({ entry, project }: { entry: Entry; project: Project }) {
   const { title, body } =
     entry.kind === 'comment' ? { title: '', body: null } : describeChange(entry, project);
   return (
     <div className="flex items-start gap-3">
-      {entry.throughClaude ? (
+      {fromGithub(entry) ? (
+        <GithubMark />
+      ) : entry.throughClaude ? (
         <ClaudeMark size={32} />
       ) : (
         <Avatar id={entry.by.id} name={entry.by.name} size={32} />
@@ -253,6 +265,17 @@ function describeChange(
   if (action === 'issue.reordered') {
     const up = String(newValue) < String(oldValue);
     return { title: `moved it ${up ? 'higher' : 'lower'} in the list`, body: null };
+  }
+  if (action.startsWith('development.')) {
+    const { repository, number, title } = pullRequestIn(newValue ?? oldValue);
+    return {
+      title: `${pullRequestVerbs[action] ?? 'changed'} a pull request`,
+      body: (
+        <span className="wrap-anywhere">
+          {shortRepository(repository)} #{number} {title}
+        </span>
+      ),
+    };
   }
   if (action.startsWith('time.')) return describeTime(action, field, oldValue, newValue);
   if (!field) return { title: actions[action] ?? 'changed this issue', body: null };

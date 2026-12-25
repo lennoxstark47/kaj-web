@@ -46,14 +46,18 @@ export function Button({
   );
 }
 
-/** A file to download, looking like a secondary button. */
-export function ButtonLink({ className, children, ...rest }: ComponentProps<'a'>) {
+/** A link that looks like a button, such as a file to download. */
+export function ButtonLink({
+  kind = 'secondary',
+  className,
+  children,
+  ...rest
+}: ComponentProps<'a'> & { kind?: keyof typeof kinds }) {
   return (
     <a
-      download
       className={clsx(
         'inline-flex h-8 shrink-0 items-center justify-center rounded-6 px-3 text-body-md-strong whitespace-nowrap',
-        kinds.secondary,
+        kinds[kind],
         className,
       )}
       {...rest}

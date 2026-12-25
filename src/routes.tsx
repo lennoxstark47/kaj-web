@@ -8,6 +8,8 @@ import { BacklogPage } from './pages/backlog/index';
 import { BoardPage } from './pages/board/index';
 import { ClaudeConnection } from './pages/claude-connection';
 import { ForgotPassword } from './pages/forgot-password';
+import { GithubSettings } from './pages/github/index';
+import { GithubCallback, GithubInstalled } from './pages/github/return';
 import { Home } from './pages/home';
 import { IssuePage } from './pages/issue/index';
 import { AllIssues, IssuesPage, MyIssues } from './pages/issues/index';
@@ -32,6 +34,8 @@ export const routes: RouteObject[] = [
     element: <RequireSession />,
     children: [
       { path: '/', element: <Start /> },
+      { path: '/github/installed', element: <GithubInstalled /> },
+      { path: '/github/callback', element: <GithubCallback /> },
       {
         path: '/w/:workspace',
         element: <AppLayout />,
@@ -45,6 +49,7 @@ export const routes: RouteObject[] = [
           { path: 'claude', caseSensitive: true, element: <ClaudeConnection /> },
           { path: 'settings', caseSensitive: true, element: <Navigate to="people" replace /> },
           { path: 'settings/people', caseSensitive: true, element: <People /> },
+          { path: 'settings/github', caseSensitive: true, element: <GithubSettings /> },
           {
             path: ':key',
             element: <ProjectLayout />,

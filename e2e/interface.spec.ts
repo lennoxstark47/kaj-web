@@ -154,7 +154,7 @@ test('the workspace menu switches workspace', async ({ page }) => {
 
 for (const mode of ['light', 'dark'] as const) {
   test(`screens in ${mode} mode have no accessibility problems`, async ({ page }, info) => {
-    // About 35 screens in one test: 20 seconds on a fast computer, and longer on GitHub's.
+    // About 40 screens in one test: 20 seconds on a fast computer, and longer on GitHub's.
     test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: mode });
     const check = async (name: string, skip: string[] = []) => {
@@ -248,10 +248,11 @@ for (const mode of ['light', 'dark'] as const) {
     await page.getByRole('dialog').getByLabel('Title').fill('Remind customers');
     await check('create-issue');
     await page.keyboard.press('Escape');
-    await page.setViewportSize({ width: 1440, height: 1040 });
+    await page.setViewportSize({ width: 1440, height: 1300 });
     await split.click();
     await expect(page.getByText('1 of 3 done')).toBeVisible();
     await expect(page.getByText('Pharmacy matching is merged')).toBeVisible();
+    await page.getByRole('button', { name: '3 commits' }).click();
     await page.mouse.move(0, 0);
     await check('issue');
     await page.getByRole('button', { name: /^Status/ }).click();
@@ -288,6 +289,20 @@ for (const mode of ['light', 'dark'] as const) {
     await page.goto('/w/shebok/settings/people');
     await expect(page.getByRole('table', { name: 'People' })).toBeVisible();
     await check('people');
+    await page.goto('/w/shebok/settings/github');
+    await expect(page.getByText('Paused on GitHub')).toBeVisible();
+    await check('github');
+    await page.getByRole('button', { name: 'Choose repositories for Medicine delivery' }).click();
+    await expect(page.getByRole('dialog').getByRole('checkbox', { checked: true })).toHaveCount(2);
+    await check('choose-repositories');
+    await page.keyboard.press('Escape');
+    // As it is before anyone connects.
+    await page.route('**/api/v1/w/shebok/github', (route) =>
+      route.fulfill({ json: { available: true, accounts: [], repositories: [] } }),
+    );
+    await page.goto('/w/shebok/settings/github');
+    await expect(page.getByRole('list', { name: 'How to connect' })).toBeVisible();
+    await check('github-before');
     await page.goto('/w/shebok/claude');
     await expect(page.getByRole('heading', { name: 'Your tokens' })).toBeVisible();
     await check('claude-connection');
@@ -301,5 +316,8 @@ for (const mode of ['light', 'dark'] as const) {
     await page.goto('/w/shebok/MED/activity');
     await expect(page.getByRole('region', { name: 'Today' })).toBeVisible();
     await check('activity');
+    await page.getByRole('button', { name: 'GitHub', exact: true }).click();
+    await expect(page.getByText('GitHub, connected by Priya Sen').first()).toBeVisible();
+    await check('activity-github');
   });
 }
