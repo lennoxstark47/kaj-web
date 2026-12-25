@@ -41,6 +41,8 @@ export type Sprint = Ok<`${typeof w}/projects/{key}/sprints`, 'get'>[number];
 export type IssueRow = Ok<`${typeof w}/issues`, 'get'>['issues'][number];
 export type ClaudeChange = Ok<`${typeof w}/claude-changes`, 'get'>[number];
 export type Status = Issue['status'];
+export type StatusCategory = Status['category'];
+export type BoardSettings = Ok<`${typeof w}/projects/{key}/board-settings`, 'get'>;
 export type ClaudeNote = NonNullable<Card['claude']>;
 export type AccessToken = Ok<`${typeof w}/tokens`, 'get'>[number];
 export type Change = Ok<`${typeof w}/projects/{key}/activity`, 'get'>['changes'][number];
@@ -94,6 +96,7 @@ export const keys = {
   projectMembers: (slug: string, key: string) => ['w', slug, 'project', key, 'members'],
   changes: (slug: string, key: string) => ['w', slug, 'project', key, 'changes'],
   board: (slug: string, key: string) => ['w', slug, 'project', key, 'board'],
+  boardSettings: (slug: string, key: string) => ['w', slug, 'project', key, 'board-settings'],
   backlog: (slug: string, key: string) => ['w', slug, 'project', key, 'backlog'],
   sprints: (slug: string, key: string) => ['w', slug, 'project', key, 'sprints'],
   time: (slug: string, key: string) => ['w', slug, 'project', key, 'time'],
@@ -202,6 +205,35 @@ export function useUpdateProject() {
     (body: Body<`${typeof w}/projects/{key}`, 'patch'>) =>
       read(api.PATCH(`${w}/projects/{key}`, { params: { path: { workspace, key } }, body })),
     [keys.projects(workspace), keys.project(workspace, key)],
+  );
+}
+export function useBoardSettings() {
+  const { workspace, key } = useAddress();
+  return useQuery({
+    queryKey: keys.boardSettings(workspace, key),
+    queryFn: () =>
+      read(api.GET(`${w}/projects/{key}/board-settings`, { params: { path: { workspace, key } } })),
+  });
+}
+/** Statuses and columns are saved together, so the board is never half changed. */
+export function useSaveBoardSettings() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    (body: Body<`${typeof w}/projects/{key}/board-settings`, 'put'>) =>
+      read(
+        api.PUT(`${w}/projects/{key}/board-settings`, {
+          params: { path: { workspace, key } },
+          body,
+        }),
+      ),
+    // Statuses show on nearly every screen of a project.
+    [
+      keys.boardSettings(workspace, key),
+      keys.project(workspace, key),
+      keys.board(workspace, key),
+      keys.backlog(workspace, key),
+      keys.lists(workspace),
+    ],
   );
 }
 export function useSetProjectMember() {
@@ -492,8 +524,16 @@ export function useMoveIssue(view: 'board' | 'backlog' = 'board') {
   });
 }
 
-type Lanes = { columns: { id: string; issues: { key: string; version: number }[] }[] };
+type Lanes = {
+  columns: {
+    id: string;
+    /** On the board. A card lands in one of these; the column only shows them together. */
+    statuses?: { id: string }[];
+    issues: { key: string; version: number; statusId?: string }[];
+  }[];
+};
 
+/** Where a card goes on screen before the server answers. "to" is a status, or a sprint section. */
 export function moveCard<View extends Lanes>(
   view: View,
   key: string,
@@ -502,16 +542,19 @@ export function moveCard<View extends Lanes>(
 ): View {
   const card = view.columns.flatMap((column) => column.issues).find((issue) => issue.key === key);
   if (!card) return view;
+  const holds = (column: Lanes['columns'][number]) =>
+    column.id === to || (column.statuses ?? []).some((status) => status.id === to);
+  const moved = card.statusId === undefined ? card : { ...card, statusId: to };
   return {
     ...view,
     columns: view.columns.map((column) => {
       const issues = column.issues.filter((issue) => issue.key !== key);
-      if (column.id !== to) {
+      if (!holds(column)) {
         return issues.length === column.issues.length ? column : { ...column, issues };
       }
       const beside = issues.findIndex((issue) => issue.key === (place.after ?? place.before));
       const index = beside < 0 ? issues.length : place.after ? beside + 1 : beside;
-      return { ...column, issues: [...issues.slice(0, index), card, ...issues.slice(index)] };
+      return { ...column, issues: [...issues.slice(0, index), moved, ...issues.slice(index)] };
     }),
   };
 }

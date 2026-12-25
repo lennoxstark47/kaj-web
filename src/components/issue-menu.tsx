@@ -110,7 +110,7 @@ export function IssueMenuItems({
                 options={project.statuses.map((status) => ({
                   value: status.id,
                   label: status.name,
-                  show: <StatusLabel status={status} all={project.statuses} />,
+                  show: <StatusLabel status={status} />,
                 }))}
               />
             </SubMenu>

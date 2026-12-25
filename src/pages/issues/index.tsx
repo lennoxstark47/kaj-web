@@ -409,7 +409,7 @@ function Row({ issue, scope }: { issue: IssueRow; scope: Scope }) {
       </td>
       <td className={cell}>
         <div className="flex">
-          <StatusLabel status={issue.status} all={its?.statuses ?? [issue.status]} />
+          <StatusLabel status={issue.status} />
         </div>
       </td>
       <td className={cell}>

@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { ArrowRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { useAddress, useChanges, type ChangeFilters, type Project } from '../../api/queries';
+import { useAddress, useChanges, type ChangeFilters } from '../../api/queries';
 import { Button } from '../../components/button';
 import { useMinute } from '../../components/claude-note';
 import { issuePath } from '../../components/copy';
@@ -98,7 +98,7 @@ export function ActivityPage() {
           <ol className="flex flex-col gap-4">
             {groups.map((group) => (
               <li key={group.id}>
-                <GroupView group={group} project={project} />
+                <GroupView group={group} />
               </li>
             ))}
           </ol>
@@ -125,7 +125,7 @@ export function ActivityPage() {
   );
 }
 
-function GroupView({ group, project }: { group: Group; project: Project }) {
+function GroupView({ group }: { group: Group }) {
   const { workspace } = useAddress();
   const { by, throughClaude, throughGithub } = group.changes[0]!;
   const rows = throughClaude ? rowsOf(group) : [];
@@ -189,9 +189,9 @@ function GroupView({ group, project }: { group: Group; project: Project }) {
                 {note && <span className="shrink-0 text-body-sm text-text-subtle">{note}</span>}
                 {status && (
                   <span className="flex shrink-0 items-center gap-2">
-                    <StatusLabel status={status.from} all={project.statuses} />
+                    <StatusLabel status={status.from} />
                     <ArrowRight size={16} role="img" aria-label="to" className="text-text-subtle" />
-                    <StatusLabel status={status.to} all={project.statuses} />
+                    <StatusLabel status={status.to} />
                   </span>
                 )}
               </li>

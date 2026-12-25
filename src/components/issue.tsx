@@ -94,11 +94,6 @@ const tones = {
     button: 'bg-blue-600 text-bg-surface',
     bar: 'bg-blue-600',
   },
-  teal: {
-    label: 'bg-teal-100 text-teal-600',
-    button: 'bg-teal-600 text-bg-surface',
-    bar: 'bg-teal-600',
-  },
   green: {
     label: 'bg-green-100 text-green-600',
     button: 'bg-green-600 text-bg-surface',
@@ -106,12 +101,11 @@ const tones = {
   },
 };
 
-/** The first status for work under way is blue and any after it teal, whatever they are called. */
-export function statusTone(status: Status, all: Status[]) {
+/** A status takes its colour from its category, so a project can add statuses without choosing one. */
+export function statusTone(status: Status) {
   if (status.category === 'todo') return tones.neutral;
   if (status.category === 'done') return tones.green;
-  const active = all.filter((item) => item.category === 'active');
-  return active.findIndex((item) => item.id === status.id) > 0 ? tones.teal : tones.blue;
+  return tones.blue;
 }
 
 const labelStyle = 'inline-flex h-5 min-w-0 shrink-0 items-center rounded-4 px-1.5';
@@ -125,11 +119,9 @@ export function ParentLabel({
   if (!parent) return null;
   return <EpicLabel>{parent.type === 'epic' ? parent.title : parent.key}</EpicLabel>;
 }
-export function StatusLabel({ status, all }: { status: Status; all: Status[] }) {
+export function StatusLabel({ status }: { status: Status }) {
   return (
-    <span className={clsx(labelStyle, 'text-label', statusTone(status, all).label)}>
-      {status.name}
-    </span>
+    <span className={clsx(labelStyle, 'text-label', statusTone(status).label)}>{status.name}</span>
   );
 }
 export function EpicLabel({ children }: { children: string }) {

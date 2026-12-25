@@ -202,7 +202,7 @@ function MyIssue({ issue, projects }: { issue: IssueRow; projects: ProjectSummar
           {issue.key} in {project?.name ?? key}
         </span>
       </div>
-      <StatusLabel status={issue.status} all={project?.statuses ?? [issue.status]} />
+      <StatusLabel status={issue.status} />
       <PriorityIcon priority={issue.priority} named />
     </li>
   );

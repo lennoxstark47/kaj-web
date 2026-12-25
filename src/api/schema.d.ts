@@ -2033,6 +2033,167 @@ export interface paths {
     };
     trace?: never;
   };
+  '/api/v1/w/{workspace}/projects/{key}/board-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The statuses and columns of a project’s board, with the issues in each status */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              settingsVersion: number;
+              statuses: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+                columnId: string | null;
+                issues: number;
+              }[];
+              columns: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                minCards: number | null;
+                maxCards: number | null;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    /** Save statuses and columns together. 409 if someone else saved while you were working */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            settingsVersion: number;
+            statuses: {
+              /** @default null */
+              id?: string | null;
+              name: string;
+              /** @enum {string} */
+              category: 'todo' | 'active' | 'done';
+            }[];
+            columns: {
+              /** @default null */
+              id?: string | null;
+              name: string;
+              /** @default null */
+              minCards?: number | null;
+              /** @default null */
+              maxCards?: number | null;
+              statuses: number[];
+            }[];
+            /** @default [] */
+            removed?: {
+              /** Format: uuid */
+              id: string;
+              moveTo: number;
+            }[];
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              settingsVersion: number;
+              statuses: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+                columnId: string | null;
+                issues: number;
+              }[];
+              columns: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                minCards: number | null;
+                maxCards: number | null;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/w/{workspace}/projects/{key}/members': {
     parameters: {
       query?: never;
@@ -3365,10 +3526,20 @@ export interface paths {
                 /** Format: uuid */
                 id: string;
                 name: string;
-                /** @enum {string} */
-                category: 'todo' | 'active' | 'done';
+                statuses: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                }[];
+                minCards: number | null;
+                maxCards: number | null;
+                cards: number;
                 issues: {
                   key: string;
+                  /** Format: uuid */
+                  statusId: string;
                   /** @enum {string} */
                   type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
                   title: string;
@@ -3406,6 +3577,7 @@ export interface paths {
                   };
                 }[];
               }[];
+              offBoard: number;
             };
           };
         };

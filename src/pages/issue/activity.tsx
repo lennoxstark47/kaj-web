@@ -73,7 +73,7 @@ export function Activity({ issue, project }: { issue: Issue; project: Project })
       <ol className="flex flex-col gap-4">
         {activity.data?.entries.map((entry) => (
           <li key={entry.id}>
-            <EntryView entry={entry} project={project} />
+            <EntryView entry={entry} />
           </li>
         ))}
       </ol>
@@ -143,9 +143,9 @@ const nameOf = (entry: Entry) => {
   return (entry.throughClaude ? 'Claude for ' : '') + entry.by.name;
 };
 
-function EntryView({ entry, project }: { entry: Entry; project: Project }) {
+function EntryView({ entry }: { entry: Entry }) {
   const { title, body } =
-    entry.kind === 'comment' ? { title: '', body: null } : describeChange(entry, project);
+    entry.kind === 'comment' ? { title: '', body: null } : describeChange(entry);
   return (
     <div className="flex items-start gap-3">
       {fromGithub(entry) ? (
@@ -258,10 +258,12 @@ const actions: Record<string, string> = {
 };
 
 /** A change in words, with the old and new value. */
-function describeChange(
-  { action, field, oldValue, newValue }: Extract<Entry, { kind: 'change' }>,
-  project: Project,
-): { title: string; body: ReactNode } {
+function describeChange({
+  action,
+  field,
+  oldValue,
+  newValue,
+}: Extract<Entry, { kind: 'change' }>): { title: string; body: ReactNode } {
   if (action === 'issue.reordered') {
     const up = String(newValue) < String(oldValue);
     return { title: `moved it ${up ? 'higher' : 'lower'} in the list`, body: null };
@@ -305,9 +307,9 @@ function describeChange(
     title,
     body: (
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Value field={field} value={oldValue} project={project} />
+        <Value field={field} value={oldValue} />
         <ArrowRight size={16} role="img" aria-label="to" className="shrink-0 text-text-subtle" />
-        <Value field={field} value={newValue} project={project} />
+        <Value field={field} value={newValue} />
       </div>
     ),
   };
@@ -349,14 +351,14 @@ function describeTime(
   };
 }
 
-function Value({ field, value, project }: { field: string; value: unknown; project: Project }) {
+function Value({ field, value }: { field: string; value: unknown }) {
   if (field === 'sprint') {
     return <span>{(value as { name: string } | null)?.name ?? 'Backlog'}</span>;
   }
   if (value === null || value === undefined || (Array.isArray(value) && value.length === 0)) {
     return <span className="text-text-subtlest">None</span>;
   }
-  if (field === 'status') return <StatusLabel status={value as Status} all={project.statuses} />;
+  if (field === 'status') return <StatusLabel status={value as Status} />;
   if (field === 'parent') {
     const { key, title } = value as { key: string; title: string };
     return <EpicLabel>{`${key} ${title}`}</EpicLabel>;

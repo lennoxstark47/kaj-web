@@ -286,6 +286,18 @@ for (const mode of ['light', 'dark'] as const) {
     await page.goto('/w/shebok/MED/settings/members');
     await expect(page.getByRole('table', { name: 'Members' })).toBeVisible();
     await check('members');
+    await page.goto('/w/shebok/MED/settings/board');
+    await expect(page.getByRole('table', { name: 'Statuses' })).toBeVisible();
+    await check('board-settings');
+    await page
+      .getByRole('region', { name: 'In review', exact: true })
+      .getByRole('button', { name: 'Actions for In review' })
+      .last()
+      .click();
+    await page.getByRole('menuitem', { name: 'Remove status' }).click();
+    await expect(page.getByRole('dialog', { name: 'Remove In review?' })).toBeVisible();
+    await check('remove-status');
+    await page.keyboard.press('Escape');
     await page.goto('/w/shebok/settings/people');
     await expect(page.getByRole('table', { name: 'People' })).toBeVisible();
     await check('people');

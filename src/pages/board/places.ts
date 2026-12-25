@@ -1,8 +1,30 @@
-import type { Place } from '../../api/queries';
+import type { Card, Column, Place } from '../../api/queries';
 
 type Keyed = { key: string };
 /** A column on the board, or a section of the backlog. */
 export type Lane<T extends Keyed = Keyed> = { id: string; name: string; issues: T[] };
+
+/** A status on the board. A card lands in one of these, not in the column that shows it. */
+export type BoardLane = Lane<Card> & { columnId: string; statusName: string };
+
+/** What a move is called out loud: the column, and the status too when it shows several. */
+export const laneName = (column: { name: string }, status: { name: string }, several: boolean) =>
+  several ? `${column.name}, ${status.name}` : column.name;
+
+/**
+ * One lane for each status, in board order. A column with several statuses keeps its cards in one
+ * order, so each lane holds the cards of its own status in the order they sit in the column.
+ */
+export const lanesOf = (columns: Column[]): BoardLane[] =>
+  columns.flatMap((column) =>
+    column.statuses.map((status) => ({
+      id: status.id,
+      columnId: column.id,
+      statusName: status.name,
+      name: laneName(column, status, column.statuses.length > 1),
+      issues: column.issues.filter((card) => card.statusId === status.id),
+    })),
+  );
 /** A place in one. index counts its issues without the one being moved. */
 export type Spot = { columnId: string; index: number };
 

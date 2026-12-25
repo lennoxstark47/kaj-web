@@ -167,6 +167,13 @@ export function useMover<T extends Item>({
       root.current?.querySelector('[data-line]')?.scrollIntoView({ block: 'nearest' });
     }
   }, [moving]);
+  // Picking a card up can draw the lanes around it again, which leaves its link a new element and
+  // the focus nowhere. Removing an element fires no blur, so the move is still on: follow it.
+  useEffect(() => {
+    if (moving?.by !== 'keys') return;
+    const link = root.current?.querySelector<HTMLElement>(`[data-issue="${moving.card.key}"]`);
+    if (link && document.activeElement !== link) link.focus();
+  }, [moving, lanes]);
 
   return {
     root,

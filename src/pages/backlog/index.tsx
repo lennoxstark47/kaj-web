@@ -85,7 +85,7 @@ export function BacklogPage() {
           pointing &&
           moving && (
             <div className="flex h-10 cursor-grabbing items-center gap-3 rounded-6 bg-bg-raised px-3 shadow-overlay">
-              <RowFace issue={moving.card} project={project} />
+              <RowFace issue={moving.card} />
             </div>
           )
         }
@@ -242,7 +242,6 @@ function SectionView({
                     {showLine && <DropLine />}
                     <Row
                       issue={issue}
-                      project={project}
                       canMove={canMove}
                       state={state}
                       onKeyDown={mover.onKeyDown}
@@ -281,7 +280,6 @@ function SectionView({
 
 type RowProps = {
   issue: IssueRow;
-  project: Project;
   canMove: boolean;
   /** "lifted" while its place is being chosen from the keyboard. */
   state: 'resting' | 'dragged' | 'lifted';
@@ -289,7 +287,7 @@ type RowProps = {
   onBlur: () => void;
 };
 
-const Row = memo(function Row({ issue, project, canMove, state, onKeyDown, onBlur }: RowProps) {
+const Row = memo(function Row({ issue, canMove, state, onKeyDown, onBlur }: RowProps) {
   const { workspace } = useAddress();
   const { setNodeRef, listeners } = useDraggable({ id: issue.key, disabled: !canMove });
   if (state === 'dragged') {
@@ -312,7 +310,6 @@ const Row = memo(function Row({ issue, project, canMove, state, onKeyDown, onBlu
     >
       <RowFace
         issue={issue}
-        project={project}
         title={
           <Link
             to={issuePath(workspace, issue.key)}
@@ -332,15 +329,7 @@ const Row = memo(function Row({ issue, project, canMove, state, onKeyDown, onBlu
   );
 });
 
-function RowFace({
-  issue,
-  project,
-  title,
-}: {
-  issue: IssueRow;
-  project: Project;
-  title?: ReactNode;
-}) {
+function RowFace({ issue, title }: { issue: IssueRow; title?: ReactNode }) {
   const { assignee, points } = issue;
   return (
     <>
@@ -354,7 +343,7 @@ function RowFace({
         <ParentLabel parent={issue.parent} />
       </span>
       <span className="flex w-21 shrink-0">
-        <StatusLabel status={issue.status} all={project.statuses} />
+        <StatusLabel status={issue.status} />
       </span>
       <span className="flex w-7 shrink-0 justify-end">
         {points !== null && <Count label={points === 1 ? 'point' : 'points'}>{points}</Count>}

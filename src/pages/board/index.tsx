@@ -1,7 +1,9 @@
 import clsx from 'clsx';
 import { Check, Plus } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import {
+  useAddress,
   useBoard,
   useMoveIssue,
   type Card,
@@ -23,7 +25,7 @@ import { useTitle } from '../../use-title';
 import { useCurrentProject } from '../project';
 import { BoardCard, CardFace } from './card';
 import { boardTypes, matches, useFilters } from './filters';
-import { step } from './places';
+import { lanesOf, step, type BoardLane } from './places';
 import { Toolbar } from './toolbar';
 import { DropLine, MovingArea, useMover, type Moving } from './use-mover';
 
@@ -69,6 +71,9 @@ export function BoardPage() {
       >
         {board.data.sprint && <CurrentSprint sprint={board.data.sprint} project={project} />}
       </Toolbar>
+      {board.data.offBoard > 0 && (
+        <OffBoard issues={board.data.offBoard} project={project} columns={board.data.columns} />
+      )}
       <Columns
         project={project}
         sprint={board.data.sprint}
@@ -80,6 +85,33 @@ export function BoardPage() {
         arrival={board.dataUpdatedAt}
       />
     </div>
+  );
+}
+
+/** Issues in statuses that no column shows. They are still in the backlog, lists and search. */
+function OffBoard({
+  issues,
+  project,
+  columns,
+}: {
+  issues: number;
+  project: Project;
+  columns: Column[];
+}) {
+  const { workspace } = useAddress();
+  const onBoard = new Set(columns.flatMap((column) => column.statuses.map((status) => status.id)));
+  const away = project.statuses.filter((status) => !onBoard.has(status.id));
+  const search = new URLSearchParams(away.map((status) => ['status', status.name]));
+  return (
+    <p className="text-body-sm text-text-subtle">
+      {issues === 1 ? '1 issue is' : `${issues} issues are`} in statuses that aren’t on this board.{' '}
+      <Link
+        to={`/w/${workspace}/${project.key}/issues?${search.toString()}`}
+        className="rounded-4 text-brand-600 hover:underline"
+      >
+        View {issues === 1 ? 'it' : 'them'}
+      </Link>
+    </p>
   );
 }
 
@@ -119,8 +151,10 @@ function Columns({
 }) {
   const canMove = project.permissions.includes('issue.write');
   const createIssue = useCreateIssueDialog();
+  // A lane is a status. A column with several shows one area for each while a card is moving.
+  const lanes = useMemo(() => lanesOf(columns), [columns]);
   const mover = useMover({
-    lanes: columns,
+    lanes,
     moving,
     setMoving,
     canMove,
@@ -129,7 +163,21 @@ function Columns({
     arrival,
   });
   const { root, pointing } = mover;
-  const firstTodo = columns.find((column) => column.category === 'todo') ?? columns[0];
+  const splitting = moving !== null;
+  const firstTodo = columns.find((column) =>
+    column.statuses.some((status) => status.category === 'todo'),
+  );
+  const cardOf = (card: Card) => (
+    <BoardCard
+      key={card.key}
+      card={card}
+      project={project}
+      canMove={canMove}
+      state={mover.stateOf(card.key)}
+      onKeyDown={mover.onKeyDown}
+      onBlur={mover.onBlur}
+    />
+  );
   return (
     <MovingArea
       mover={mover}
@@ -150,60 +198,59 @@ function Columns({
         )}
       >
         {columns.map((column) => {
-          const line = mover.lineIn(column.id);
-          let position = 0;
+          const mine = lanes.filter((lane) => lane.columnId === column.id);
+          const lit = splitting && mine.some((lane) => mover.lineIn(lane.id) !== null);
           return (
             <section
               key={column.id}
-              data-column={column.id}
               aria-label={column.name}
               className={clsx(
                 'flex min-w-60 flex-1 basis-0 flex-col rounded-8 p-2',
-                line !== null ? 'bg-brand-50 inset-ring-2 inset-ring-brand-600' : 'bg-bg-sunken',
+                lit ? 'bg-brand-50' : 'bg-bg-sunken',
               )}
             >
               <ColumnHeader column={column} />
               <div
                 data-scroll
-                className="-mx-2 -mb-2 min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-2 pb-2"
+                className="-mx-2 -mb-2 flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-2 pb-2"
               >
-                <ul aria-label={column.name} className="flex flex-col gap-2 pt-2">
-                  {column.issues.map((card) => {
-                    const isMoving = card.key === moving?.card.key;
-                    const showLine = !isMoving && position === line;
-                    if (!isMoving) position += 1;
-                    return (
-                      <Fragment key={card.key}>
-                        {showLine && <DropLine />}
-                        <BoardCard
-                          card={card}
-                          project={project}
-                          statusId={column.id}
-                          canMove={canMove}
-                          state={mover.stateOf(card.key)}
-                          onKeyDown={mover.onKeyDown}
-                          onBlur={mover.onBlur}
-                        />
-                      </Fragment>
-                    );
-                  })}
-                  {position === line && <DropLine />}
-                </ul>
+                {splitting ? (
+                  // The areas share the column's free space, so a card dropped below the last one
+                  // still lands in a status instead of nowhere.
+                  <div className="flex flex-1 flex-col">
+                    {mine.map((lane) => (
+                      <StatusArea
+                        key={lane.id}
+                        lane={lane}
+                        several={mine.length > 1}
+                        line={mover.lineIn(lane.id)}
+                        moving={moving}
+                        cardOf={cardOf}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <ul aria-label={column.name} className="flex shrink-0 flex-col gap-2 pt-2">
+                    {column.issues.map(cardOf)}
+                  </ul>
+                )}
                 {canMove && column.id === firstTodo?.id && (
                   <button
                     type="button"
                     onClick={() => createIssue(sprint ? { sprintId: sprint.id } : {})}
-                    className="mt-2 flex w-full items-center gap-2 rounded-6 px-1 py-1.5 text-body-md-strong text-text-subtle hover:bg-bg-neutral"
+                    className="mt-2 flex w-full shrink-0 items-center gap-2 rounded-6 px-1 py-1.5 text-body-md-strong text-text-subtle hover:bg-bg-neutral"
                   >
                     <Plus size={16} aria-hidden />
                     Create issue
                   </button>
                 )}
                 {column.issues.length === 0 && filtered && (
-                  <p className="px-1 py-1.5 text-body-sm text-text-subtlest">Nothing matches</p>
+                  <p className="shrink-0 px-1 py-1.5 text-body-sm text-text-subtlest">
+                    Nothing matches
+                  </p>
                 )}
-                {column.category === 'done' && !sprint && (
-                  <p className="px-1 py-2 text-body-sm text-text-subtlest">
+                {isDone(column) && !sprint && (
+                  <p className="shrink-0 px-1 py-2 text-body-sm text-text-subtlest">
                     Finished in the last 14 days
                   </p>
                 )}
@@ -216,14 +263,83 @@ function Columns({
   );
 }
 
+const isDone = (column: Column) =>
+  column.statuses.length > 0 && column.statuses.every((status) => status.category === 'done');
+
+/** One status inside a column, while a card is being moved. The one it will land in is lit. */
+function StatusArea({
+  lane,
+  several,
+  line,
+  moving,
+  cardOf,
+}: {
+  lane: BoardLane;
+  several: boolean;
+  line: number | null;
+  moving: Moving<Card> | null;
+  cardOf: (card: Card) => React.ReactNode;
+}) {
+  // Where each card sits with the one being moved left out, so the line lands where it is shown.
+  const rows = lane.issues.map((card, place) => ({
+    card,
+    isMoving: card.key === moving?.card.key,
+    at: lane.issues.slice(0, place).filter((other) => other.key !== moving?.card.key).length,
+  }));
+  const resting = rows.filter((row) => !row.isMoving).length;
+  return (
+    <div
+      data-column={lane.id}
+      className={clsx(
+        'mt-2 shrink-0 grow rounded-6',
+        several && 'px-1 pb-1',
+        line !== null && 'bg-brand-50 inset-ring-2 inset-ring-brand-600',
+      )}
+    >
+      {several && (
+        <p
+          aria-hidden
+          className={clsx(
+            'px-1 pt-1 pb-0.5 text-body-sm',
+            line !== null ? 'text-brand-600' : 'text-text-subtlest',
+          )}
+        >
+          {lane.statusName}
+        </p>
+      )}
+      <ul aria-label={lane.name} className="flex min-h-5 flex-col gap-2">
+        {rows.map(({ card, isMoving, at }) => (
+          <Fragment key={card.key}>
+            {!isMoving && at === line && <DropLine />}
+            {cardOf(card)}
+          </Fragment>
+        ))}
+        {resting === line && <DropLine />}
+      </ul>
+    </div>
+  );
+}
+
 function ColumnHeader({ column }: { column: Column }) {
+  const limit = limitWords(column);
   return (
     <div className="flex shrink-0 items-center gap-2 p-1">
       <h2 className="truncate text-body-sm-strong text-text-subtle">{column.name}</h2>
       <Count label={column.issues.length === 1 ? 'issue' : 'issues'}>{column.issues.length}</Count>
-      {column.category === 'done' && <Check size={16} aria-hidden className="text-green-600" />}
+      {isDone(column) && <Check size={16} aria-hidden className="text-green-600" />}
+      {limit && (
+        <span className="ml-auto truncate text-body-sm text-text-subtle tabular-nums">{limit}</span>
+      )}
     </div>
   );
+}
+
+/** A column outside its limits says so in words. The limit never stops a move. */
+export function limitWords({ cards, minCards, maxCards }: Column) {
+  const counted = `${cards} ${cards === 1 ? 'card' : 'cards'}`;
+  if (maxCards !== null && cards > maxCards) return `${counted}, limit ${maxCards}`;
+  if (minCards !== null && cards < minCards) return `${counted}, at least ${minCards}`;
+  return null;
 }
 
 function EmptyBoard({ project, columns }: { project: Project; columns: Column[] }) {

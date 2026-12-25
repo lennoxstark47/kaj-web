@@ -352,7 +352,7 @@ function StatusButton({
   if (!canWrite) {
     return (
       <div className="flex h-8 items-center">
-        <StatusLabel status={issue.status} all={project.statuses} />
+        <StatusLabel status={issue.status} />
       </div>
     );
   }
@@ -365,7 +365,7 @@ function StatusButton({
             type="button"
             className={clsx(
               'flex h-8 max-w-full items-center gap-1.5 rounded-6 px-3 text-body-md-strong',
-              statusTone(issue.status, project.statuses).button,
+              statusTone(issue.status).button,
             )}
           >
             <span className="sr-only">Status: </span>
@@ -380,7 +380,7 @@ function StatusButton({
           options={project.statuses.map((status) => ({
             value: status.id,
             label: status.name,
-            show: <StatusLabel status={status} all={project.statuses} />,
+            show: <StatusLabel status={status} />,
           }))}
         />
       </Menu>

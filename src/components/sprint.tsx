@@ -28,7 +28,7 @@ export function SprintBar({ sprint, className }: { sprint: Sprint; className?: s
         <div
           key={status.id}
           title={`${status.name}: ${count(status.points, 'point')}`}
-          className={statusTone(status, sprint.statuses).bar}
+          className={statusTone(status).bar}
           style={{ flex: status.points }}
         />
       ))}

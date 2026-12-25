@@ -86,7 +86,7 @@ function IssueView({ issue, project }: { issue: Issue; project: Project }) {
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           <Actions issue={issue} project={project} canWrite={canWrite} />
           <Description issue={issue} canWrite={canWrite} />
-          <Children issue={issue} project={project} />
+          <Children issue={issue} />
           <Activity issue={issue} project={project} />
         </div>
         <Details issue={issue} project={project} canWrite={canWrite} />
@@ -296,7 +296,7 @@ function Description({ issue, canWrite }: { issue: Issue; canWrite: boolean }) {
 const barTones = { done: 'bg-green-600', active: 'bg-blue-600', todo: 'bg-bg-neutral' };
 
 /** The subtasks of an issue, or the issues in an epic. */
-function Children({ issue, project }: { issue: Issue; project: Project }) {
+function Children({ issue }: { issue: Issue }) {
   const { workspace } = useAddress();
   const { children } = issue;
   if (children.length === 0) return null;
@@ -339,7 +339,7 @@ function Children({ issue, project }: { issue: Issue; project: Project }) {
                 <ClaudeMark size={20} />
               </span>
             )}
-            <StatusLabel status={child.status} all={project.statuses} />
+            <StatusLabel status={child.status} />
             <span title={child.assignee?.name ?? 'Unassigned'} className="flex">
               {child.assignee ? (
                 <Avatar id={child.assignee.id} name={child.assignee.name} />

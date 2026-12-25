@@ -82,7 +82,6 @@ export const CardFace = memo(function CardFace({
 type Props = {
   card: CardData;
   project: Project;
-  statusId: string;
   canMove: boolean;
   /** "lifted" while its place is being chosen from the keyboard. */
   state: 'resting' | 'dragged' | 'lifted';
@@ -93,7 +92,6 @@ type Props = {
 export const BoardCard = memo(function BoardCard({
   card,
   project,
-  statusId,
   canMove,
   state,
   onKeyDown,
@@ -150,13 +148,7 @@ export const BoardCard = memo(function BoardCard({
         }
       />
       {state === 'resting' && (
-        <QuickActions
-          card={card}
-          project={project}
-          statusId={statusId}
-          shown={near || menuOpen}
-          onMenu={setMenuOpen}
-        />
+        <QuickActions card={card} project={project} shown={near || menuOpen} onMenu={setMenuOpen} />
       )}
     </li>
   );
@@ -167,13 +159,11 @@ const touch = window.matchMedia?.('(hover: none)').matches ?? false;
 function QuickActions({
   card,
   project,
-  statusId,
   shown,
   onMenu,
 }: {
   card: CardData;
   project: Project;
-  statusId: string;
   shown: boolean;
   onMenu: (open: boolean) => void;
 }) {
@@ -220,7 +210,7 @@ function QuickActions({
           issue={card}
           sprintId={card.sprintId}
           project={project}
-          inBoard={{ statusId }}
+          inBoard={{ statusId: card.statusId }}
         />
       </Menu>
     </div>

@@ -238,7 +238,7 @@ export function IssuesByStatus({ report }: { report: Report }) {
             className="relative flex h-10 items-center rounded-4"
           >
             <span className="w-25 shrink-0 truncate pr-2">
-              <StatusLabel status={item} all={status} />
+              <StatusLabel status={item} />
             </span>
             <span className="flex flex-1 items-center gap-3 pr-10">
               <span
