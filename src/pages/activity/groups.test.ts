@@ -15,6 +15,7 @@ const change = (time: string, more: Partial<Change> & { on?: string } = {}): Cha
     at: new Date(`2026-12-24T${time}`).toISOString(),
     by: priya,
     throughClaude: Boolean(rest.tokenId),
+    throughGithub: false,
     tokenId: null,
     action: 'issue.updated',
     field: null,

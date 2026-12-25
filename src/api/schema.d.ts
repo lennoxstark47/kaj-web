@@ -1246,6 +1246,412 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/w/{workspace}/github': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List GitHub accounts, their repositories and who uses them */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              available: boolean;
+              accounts: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                connectedBy: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                connectedAt: string;
+                /** Format: date-time */
+                readAt: string;
+                paused: boolean;
+                manageUrl: string | null;
+              }[];
+              repositories: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                accountId: string;
+                name: string;
+                private: boolean;
+                projects: string[];
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/github/connect': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start connecting: where to choose repositories */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              url: string;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/github/sign-in': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** After choosing repositories: where to sign in at GitHub */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            state: string;
+            installationId: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              url: string;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/github/confirm': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** After signing in at GitHub: finish connecting */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            state: string;
+            code: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              available: boolean;
+              accounts: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                connectedBy: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                connectedAt: string;
+                /** Format: date-time */
+                readAt: string;
+                paused: boolean;
+                manageUrl: string | null;
+              }[];
+              repositories: {
+                /** Format: uuid */
+                id: string;
+                /** Format: uuid */
+                accountId: string;
+                name: string;
+                private: boolean;
+                projects: string[];
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/github/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Disconnect a GitHub account, and uninstall Kaj there */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/projects/{key}/repositories': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Choose which repositories a project uses */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            repositories: string[];
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/w/{workspace}/projects': {
     parameters: {
       query?: never;
@@ -1840,6 +2246,7 @@ export interface paths {
                 name: string;
               };
               throughClaude: boolean;
+              throughGithub: boolean;
               tokenId: string | null;
               action: string;
               field: string | null;
@@ -1898,7 +2305,7 @@ export interface paths {
     get: {
       parameters: {
         query?: {
-          by?: 'everyone' | 'people' | 'claude';
+          by?: 'everyone' | 'people' | 'claude' | 'github';
           change?: 'any' | 'created' | 'status' | 'details' | 'comments' | 'archived' | 'time';
           days?: number;
           limit?: number;
@@ -1931,6 +2338,7 @@ export interface paths {
                   name: string;
                 };
                 throughClaude: boolean;
+                throughGithub: boolean;
                 tokenId: string | null;
                 action: string;
                 field: string | null;
@@ -2821,6 +3229,39 @@ export interface paths {
                 } | null;
               }[];
               version: number;
+              pullRequests?: {
+                /** Format: uuid */
+                id: string;
+                repository: string;
+                number: number;
+                title: string;
+                url: string;
+                branch: string;
+                baseBranch: string;
+                author: string;
+                /** @enum {string} */
+                state: 'draft' | 'open' | 'merged' | 'closed';
+                /** @enum {string} */
+                review: 'none' | 'waiting' | 'approved' | 'changes';
+                /** @enum {string} */
+                checks: 'none' | 'running' | 'passed' | 'failed';
+                fromFork: boolean;
+                updating: boolean;
+                /** Format: date-time */
+                openedAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+                mergedAt: string | null;
+                closedAt: string | null;
+                commits: {
+                  sha: string;
+                  message: string;
+                  author: string;
+                  /** Format: date-time */
+                  at: string;
+                }[];
+                commitCount: number;
+              }[];
               archived: boolean;
               /** Format: date-time */
               createdAt: string;
@@ -2958,6 +3399,11 @@ export interface paths {
                     at: string;
                     by: string;
                   } | null;
+                  pullRequests?: {
+                    total: number;
+                    merged: number;
+                    state: ('draft' | 'open' | 'merged' | 'closed') | null;
+                  };
                 }[];
               }[];
             };
@@ -3101,6 +3547,39 @@ export interface paths {
                 } | null;
               }[];
               version: number;
+              pullRequests?: {
+                /** Format: uuid */
+                id: string;
+                repository: string;
+                number: number;
+                title: string;
+                url: string;
+                branch: string;
+                baseBranch: string;
+                author: string;
+                /** @enum {string} */
+                state: 'draft' | 'open' | 'merged' | 'closed';
+                /** @enum {string} */
+                review: 'none' | 'waiting' | 'approved' | 'changes';
+                /** @enum {string} */
+                checks: 'none' | 'running' | 'passed' | 'failed';
+                fromFork: boolean;
+                updating: boolean;
+                /** Format: date-time */
+                openedAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+                mergedAt: string | null;
+                closedAt: string | null;
+                commits: {
+                  sha: string;
+                  message: string;
+                  author: string;
+                  /** Format: date-time */
+                  at: string;
+                }[];
+                commitCount: number;
+              }[];
               archived: boolean;
               /** Format: date-time */
               createdAt: string;
@@ -3268,6 +3747,39 @@ export interface paths {
                 } | null;
               }[];
               version: number;
+              pullRequests?: {
+                /** Format: uuid */
+                id: string;
+                repository: string;
+                number: number;
+                title: string;
+                url: string;
+                branch: string;
+                baseBranch: string;
+                author: string;
+                /** @enum {string} */
+                state: 'draft' | 'open' | 'merged' | 'closed';
+                /** @enum {string} */
+                review: 'none' | 'waiting' | 'approved' | 'changes';
+                /** @enum {string} */
+                checks: 'none' | 'running' | 'passed' | 'failed';
+                fromFork: boolean;
+                updating: boolean;
+                /** Format: date-time */
+                openedAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+                mergedAt: string | null;
+                closedAt: string | null;
+                commits: {
+                  sha: string;
+                  message: string;
+                  author: string;
+                  /** Format: date-time */
+                  at: string;
+                }[];
+                commitCount: number;
+              }[];
               archived: boolean;
               /** Format: date-time */
               createdAt: string;
@@ -3431,6 +3943,39 @@ export interface paths {
                 } | null;
               }[];
               version: number;
+              pullRequests?: {
+                /** Format: uuid */
+                id: string;
+                repository: string;
+                number: number;
+                title: string;
+                url: string;
+                branch: string;
+                baseBranch: string;
+                author: string;
+                /** @enum {string} */
+                state: 'draft' | 'open' | 'merged' | 'closed';
+                /** @enum {string} */
+                review: 'none' | 'waiting' | 'approved' | 'changes';
+                /** @enum {string} */
+                checks: 'none' | 'running' | 'passed' | 'failed';
+                fromFork: boolean;
+                updating: boolean;
+                /** Format: date-time */
+                openedAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+                mergedAt: string | null;
+                closedAt: string | null;
+                commits: {
+                  sha: string;
+                  message: string;
+                  author: string;
+                  /** Format: date-time */
+                  at: string;
+                }[];
+                commitCount: number;
+              }[];
               archived: boolean;
               /** Format: date-time */
               createdAt: string;
@@ -3587,6 +4132,39 @@ export interface paths {
                 } | null;
               }[];
               version: number;
+              pullRequests?: {
+                /** Format: uuid */
+                id: string;
+                repository: string;
+                number: number;
+                title: string;
+                url: string;
+                branch: string;
+                baseBranch: string;
+                author: string;
+                /** @enum {string} */
+                state: 'draft' | 'open' | 'merged' | 'closed';
+                /** @enum {string} */
+                review: 'none' | 'waiting' | 'approved' | 'changes';
+                /** @enum {string} */
+                checks: 'none' | 'running' | 'passed' | 'failed';
+                fromFork: boolean;
+                updating: boolean;
+                /** Format: date-time */
+                openedAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+                mergedAt: string | null;
+                closedAt: string | null;
+                commits: {
+                  sha: string;
+                  message: string;
+                  author: string;
+                  /** Format: date-time */
+                  at: string;
+                }[];
+                commitCount: number;
+              }[];
               archived: boolean;
               /** Format: date-time */
               createdAt: string;
@@ -3743,6 +4321,39 @@ export interface paths {
                 } | null;
               }[];
               version: number;
+              pullRequests?: {
+                /** Format: uuid */
+                id: string;
+                repository: string;
+                number: number;
+                title: string;
+                url: string;
+                branch: string;
+                baseBranch: string;
+                author: string;
+                /** @enum {string} */
+                state: 'draft' | 'open' | 'merged' | 'closed';
+                /** @enum {string} */
+                review: 'none' | 'waiting' | 'approved' | 'changes';
+                /** @enum {string} */
+                checks: 'none' | 'running' | 'passed' | 'failed';
+                fromFork: boolean;
+                updating: boolean;
+                /** Format: date-time */
+                openedAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+                mergedAt: string | null;
+                closedAt: string | null;
+                commits: {
+                  sha: string;
+                  message: string;
+                  author: string;
+                  /** Format: date-time */
+                  at: string;
+                }[];
+                commitCount: number;
+              }[];
               archived: boolean;
               /** Format: date-time */
               createdAt: string;
@@ -3847,6 +4458,7 @@ export interface paths {
                     throughClaude: boolean;
                     /** @constant */
                     kind: 'change';
+                    throughGithub: boolean;
                     action: string;
                     field: string | null;
                     oldValue: unknown;
@@ -4076,6 +4688,256 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues/{key}/pull-requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Link a pull request to an issue by its address on GitHub */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            url: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              key: string;
+              project: {
+                key: string;
+                name: string;
+              };
+              /** @enum {string} */
+              type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              title: string;
+              description: string;
+              status: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+              };
+              /** @enum {string} */
+              priority: 'urgent' | 'high' | 'medium' | 'low';
+              points: number | null;
+              estimateMinutes: number | null;
+              time: {
+                minutes: number;
+                onSubtasks: number;
+                people: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  minutes: number;
+                }[];
+                others: number;
+              } | null;
+              dueOn: string | null;
+              assignee: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              } | null;
+              reporter: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              parent: {
+                key: string;
+                title: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+              } | null;
+              sprint: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                state: 'planned' | 'active' | 'completed';
+              } | null;
+              labels: string[];
+              children: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                status: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                };
+                assignee: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+                claude: {
+                  /** @enum {string} */
+                  action: 'created' | 'moved' | 'updated' | 'restored';
+                  /** Format: date-time */
+                  at: string;
+                  by: string;
+                } | null;
+              }[];
+              version: number;
+              pullRequests?: {
+                /** Format: uuid */
+                id: string;
+                repository: string;
+                number: number;
+                title: string;
+                url: string;
+                branch: string;
+                baseBranch: string;
+                author: string;
+                /** @enum {string} */
+                state: 'draft' | 'open' | 'merged' | 'closed';
+                /** @enum {string} */
+                review: 'none' | 'waiting' | 'approved' | 'changes';
+                /** @enum {string} */
+                checks: 'none' | 'running' | 'passed' | 'failed';
+                fromFork: boolean;
+                updating: boolean;
+                /** Format: date-time */
+                openedAt: string;
+                /** Format: date-time */
+                updatedAt: string;
+                mergedAt: string | null;
+                closedAt: string | null;
+                commits: {
+                  sha: string;
+                  message: string;
+                  author: string;
+                  /** Format: date-time */
+                  at: string;
+                }[];
+                commitCount: number;
+              }[];
+              archived: boolean;
+              /** Format: date-time */
+              createdAt: string;
+              completedAt: string | null;
+              lastChange: {
+                /** Format: date-time */
+                at: string;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                throughClaude: boolean;
+              };
+              permissions: string[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues/{key}/pull-requests/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Unlink a pull request. Its key does not bring it back */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/api/v1/w/{workspace}/projects/{key}/time': {
