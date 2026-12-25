@@ -1,0 +1,75 @@
+# CloudFormation: lets GitHub Actions upload the web app of one environment, without a stored key.
+# Make one stack for each environment. See ../PIPELINE.md.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: GitHub Actions can upload Kaj's web app to one bucket and clear one distribution
+
+Parameters:
+  GitHubSubject:
+    Type: String
+    Description: The pipeline shows it on the summary page of a run, for the branch of this environment
+    AllowedPattern: ^repo:[^*?]+@[0-9]+/[^*?]+@[0-9]+:ref:refs/heads/(dev|prod)$
+    ConstraintDescription: Copy the whole line from the pipeline, from repo to the branch name
+  BucketName:
+    Type: String
+    Description: This environment's S3 bucket, only the name
+  DistributionId:
+    Type: String
+    Description: This environment's CloudFront distribution, such as E1ABCDEF
+    AllowedPattern: ^E[A-Z0-9]+$
+  CreateGitHubLogin:
+    Type: String
+    Description: An account has only one. Choose no if IAM, Identity providers already lists token.actions.githubusercontent.com
+    AllowedValues: ['yes', 'no']
+    Default: 'yes'
+
+Conditions:
+  CreatesLogin: !Equals [!Ref CreateGitHubLogin, 'yes']
+
+Resources:
+  GitHubLogin:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreatesLogin
+    # The other environment uses it too, so it stays if this stack is deleted.
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRoleWithWebIdentity
+            Principal:
+              Federated: !If
+                - CreatesLogin
+                - !Ref GitHubLogin
+                - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref GitHubSubject
+      Policies:
+        - PolicyName: upload-web-app
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub arn:${AWS::Partition}:s3:::${BucketName}
+              # Add and replace files, never delete them.
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub arn:${AWS::Partition}:s3:::${BucketName}/*
+              - Effect: Allow
+                Action: [cloudfront:CreateInvalidation, cloudfront:GetInvalidation]
+                Resource: !Sub arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${DistributionId}
+
+Outputs:
+  RoleArn:
+    Description: Put this in the GitHub variable AWS_ROLE_DEV or AWS_ROLE_PROD
+    Value: !GetAtt DeployRole.Arn

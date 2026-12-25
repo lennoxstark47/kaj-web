@@ -89,4 +89,4 @@ If you connect Claude Code to both, give development another name, so they don't
 
 ## Later
 
-To update, upload to development first. When it works, merge `dev` into `prod` and upload that. Each time, repeat step 1, then `aws cloudfront create-invalidation --distribution-id ID --paths "/index.html" "/theme.js" "/logo.svg"`. If the server also changed, update the server first.
+Once the [pipeline](PIPELINE.md) is on, a push to `dev` or `prod` does this by itself. By hand: upload to development first. When it works, merge `dev` into `prod` and upload that. Each time, repeat step 1, then `aws cloudfront create-invalidation --distribution-id ID --paths "/index.html" "/theme.js" "/logo.svg"`. If the server also changed, update the server first.
