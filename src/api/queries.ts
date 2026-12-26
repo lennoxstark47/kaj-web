@@ -43,6 +43,10 @@ export type ClaudeChange = Ok<`${typeof w}/claude-changes`, 'get'>[number];
 export type Status = Issue['status'];
 export type StatusCategory = Status['category'];
 export type BoardSettings = Ok<`${typeof w}/projects/{key}/board-settings`, 'get'>;
+export type WorkflowSettings = Ok<`${typeof w}/projects/{key}/workflow`, 'get'>;
+export type Move = WorkflowSettings['moves'][number];
+export type MoveWho = Move['who'];
+export type MoveField = Move['requiredFields'][number];
 export type ClaudeNote = NonNullable<Card['claude']>;
 export type AccessToken = Ok<`${typeof w}/tokens`, 'get'>[number];
 export type Change = Ok<`${typeof w}/projects/{key}/activity`, 'get'>['changes'][number];
@@ -97,6 +101,7 @@ export const keys = {
   changes: (slug: string, key: string) => ['w', slug, 'project', key, 'changes'],
   board: (slug: string, key: string) => ['w', slug, 'project', key, 'board'],
   boardSettings: (slug: string, key: string) => ['w', slug, 'project', key, 'board-settings'],
+  workflow: (slug: string, key: string) => ['w', slug, 'project', key, 'workflow'],
   backlog: (slug: string, key: string) => ['w', slug, 'project', key, 'backlog'],
   sprints: (slug: string, key: string) => ['w', slug, 'project', key, 'sprints'],
   time: (slug: string, key: string) => ['w', slug, 'project', key, 'time'],
@@ -233,6 +238,29 @@ export function useSaveBoardSettings() {
       keys.board(workspace, key),
       keys.backlog(workspace, key),
       keys.lists(workspace),
+    ],
+  );
+}
+export function useWorkflow() {
+  const { workspace, key } = useAddress();
+  return useQuery({
+    queryKey: keys.workflow(workspace, key),
+    queryFn: () =>
+      read(api.GET(`${w}/projects/{key}/workflow`, { params: { path: { workspace, key } } })),
+  });
+}
+/** The workflow and its moves are saved together, so a move never points at nothing. */
+export function useSaveWorkflow() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    (body: Body<`${typeof w}/projects/{key}/workflow`, 'put'>) =>
+      read(api.PUT(`${w}/projects/{key}/workflow`, { params: { path: { workspace, key } }, body })),
+    // Which moves are allowed shows on the board and on every issue.
+    [
+      keys.workflow(workspace, key),
+      keys.project(workspace, key),
+      keys.board(workspace, key),
+      keys.issues(workspace),
     ],
   );
 }

@@ -38,6 +38,8 @@ const board: Board = {
   hasIssues: true,
   offBoard: 0,
   sprint: null,
+  workflow: 'open',
+  moves: [],
   columns: [
     {
       id: 'c-todo',

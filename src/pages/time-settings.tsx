@@ -20,6 +20,7 @@ export function SettingsSegments() {
       options={[
         { to: `${base}/members`, label: 'Members' },
         { to: `${base}/board`, label: 'Board' },
+        { to: `${base}/workflow`, label: 'Workflow' },
         { to: `${base}/time`, label: 'Time' },
       ]}
     />

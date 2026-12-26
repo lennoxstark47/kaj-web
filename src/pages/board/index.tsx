@@ -12,6 +12,7 @@ import {
   type Project,
   type Sprint,
   type Status,
+  type Board as BoardAnswer,
 } from '../../api/queries';
 import { Button } from '../../components/button';
 import { useClaudeOnBoard } from '../../components/claude-news';
@@ -84,6 +85,8 @@ export function BoardPage() {
         setMoving={setMoving}
         move={move}
         arrival={board.dataUpdatedAt}
+        workflow={board.data.workflow}
+        moves={board.data.moves}
       />
     </div>
   );
@@ -140,6 +143,8 @@ function Columns({
   setMoving,
   move,
   arrival,
+  workflow,
+  moves,
 }: {
   project: Project;
   sprint: Sprint | null;
@@ -149,6 +154,8 @@ function Columns({
   setMoving: (moving: Moving<Card> | null) => void;
   move: ReturnType<typeof useMoveIssue>;
   arrival: number;
+  workflow: BoardAnswer['workflow'];
+  moves: BoardAnswer['moves'];
 }) {
   const canMove = project.permissions.includes('issue.write');
   const createIssue = useCreateIssueDialog();
@@ -165,6 +172,16 @@ function Columns({
   });
   const { root, pointing } = mover;
   const splitting = moving !== null;
+  // Where the card being moved may land. Empty means anywhere, which is what an open workflow says.
+  const reachable = useMemo(() => {
+    if (!moving || workflow === 'open' || moving.card.statusId === undefined) return null;
+    const from = moving.card.statusId;
+    const row = moves.find((item) => item.fromStatusId === from);
+    // Its own status counts, so putting it back where it came from isn't dimmed.
+    return new Set([from, ...(row?.toStatusIds ?? [])]);
+  }, [moving, moves, workflow]);
+  const outOfReach = (statusIds: string[]) =>
+    reachable !== null && !statusIds.some((id) => reachable.has(id));
   const firstTodo = columns.find((column) =>
     column.statuses.some((status) => status.category === 'todo'),
   );
@@ -211,6 +228,7 @@ function Columns({
         {columns.map((column) => {
           const mine = lanes.filter((lane) => lane.columnId === column.id);
           const lit = splitting && mine.some((lane) => mover.lineIn(lane.id) !== null);
+          const dim = outOfReach(column.statuses.map((status) => status.id));
           return (
             <section
               key={column.id}
@@ -218,6 +236,8 @@ function Columns({
               className={clsx(
                 'flex min-w-60 flex-1 basis-0 flex-col rounded-8 p-2',
                 lit ? 'bg-brand-50' : 'bg-bg-sunken',
+                // The workflow has no move that ends here, so the card can't be dropped.
+                dim && 'opacity-40',
               )}
             >
               <ColumnHeader column={column} />
@@ -234,6 +254,7 @@ function Columns({
                         key={lane.id}
                         lane={lane}
                         several={mine.length > 1}
+                        dim={!dim && outOfReach([lane.id])}
                         line={mover.lineIn(lane.id)}
                         moving={moving}
                         cardOf={cardOf}
@@ -281,12 +302,15 @@ const isDone = (column: Column) =>
 function StatusArea({
   lane,
   several,
+  dim,
   line,
   moving,
   cardOf,
 }: {
   lane: BoardLane;
   several: boolean;
+  /** The workflow allows no move into this status, while its column allows one into another. */
+  dim: boolean;
   line: number | null;
   moving: Moving<Card> | null;
   cardOf: (card: Card) => React.ReactNode;
@@ -305,6 +329,7 @@ function StatusArea({
         'mt-2 shrink-0 grow rounded-6',
         several && 'px-1 pb-1',
         line !== null && 'bg-brand-50 inset-ring-2 inset-ring-brand-600',
+        dim && 'opacity-40',
       )}
     >
       {several && (

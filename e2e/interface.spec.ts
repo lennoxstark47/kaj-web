@@ -298,6 +298,14 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(page.getByRole('dialog', { name: 'Remove In review?' })).toBeVisible();
     await check('remove-status');
     await page.keyboard.press('Escape');
+    await page.goto('/w/shebok/MED/settings/workflow');
+    await page.getByRole('radio', { name: 'Restricted' }).click();
+    await expect(page.getByRole('table', { name: 'Moves' })).toBeVisible();
+    await check('workflow-settings');
+    await page.getByRole('button', { name: 'Add move' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add move' })).toBeVisible();
+    await check('add-move');
+    await page.keyboard.press('Escape');
     await page.goto('/w/shebok/settings/people');
     await expect(page.getByRole('table', { name: 'People' })).toBeVisible();
     await check('people');

@@ -2194,6 +2194,166 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/w/{workspace}/projects/{key}/workflow': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether the workflow is open or restricted, and the moves it allows */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              settingsVersion: number;
+              /** @enum {string} */
+              workflow: 'open' | 'restricted';
+              statuses: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+              }[];
+              moves: {
+                fromStatusId: string | null;
+                /** Format: uuid */
+                toStatusId: string;
+                /** @enum {string} */
+                who: 'anyone' | 'assignee' | 'managers';
+                requiredFields: ('assignee' | 'points' | 'estimate' | 'due' | 'description')[];
+                subtasksDone: boolean;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    /** Replace the workflow and its moves. 409 if someone else saved while you were working */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            settingsVersion: number;
+            /** @enum {string} */
+            workflow: 'open' | 'restricted';
+            /** @default [] */
+            moves?: {
+              /** @default null */
+              fromStatusId?: string | null;
+              /** Format: uuid */
+              toStatusId: string;
+              /**
+               * @default anyone
+               * @enum {string}
+               */
+              who?: 'anyone' | 'assignee' | 'managers';
+              /** @default [] */
+              requiredFields?: ('assignee' | 'points' | 'estimate' | 'due' | 'description')[];
+              /** @default false */
+              subtasksDone?: boolean;
+            }[];
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              settingsVersion: number;
+              /** @enum {string} */
+              workflow: 'open' | 'restricted';
+              statuses: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                /** @enum {string} */
+                category: 'todo' | 'active' | 'done';
+              }[];
+              moves: {
+                fromStatusId: string | null;
+                /** Format: uuid */
+                toStatusId: string;
+                /** @enum {string} */
+                who: 'anyone' | 'assignee' | 'managers';
+                requiredFields: ('assignee' | 'points' | 'estimate' | 'due' | 'description')[];
+                subtasksDone: boolean;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/w/{workspace}/projects/{key}/members': {
     parameters: {
       query?: never;
@@ -3309,6 +3469,15 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              moves: {
+                /** Format: uuid */
+                statusId: string;
+                name: string;
+                allowed: boolean;
+                reason: string | null;
+                short: string | null;
+                why: ('not_allowed' | 'not_ready' | 'not_you') | null;
+              }[];
               project: {
                 key: string;
                 name: string;
@@ -3578,6 +3747,13 @@ export interface paths {
                 }[];
               }[];
               offBoard: number;
+              /** @enum {string} */
+              workflow: 'open' | 'restricted';
+              moves: {
+                /** Format: uuid */
+                fromStatusId: string;
+                toStatusIds: string[];
+              }[];
             };
           };
         };
@@ -3638,6 +3814,15 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              moves: {
+                /** Format: uuid */
+                statusId: string;
+                name: string;
+                allowed: boolean;
+                reason: string | null;
+                short: string | null;
+                why: ('not_allowed' | 'not_ready' | 'not_you') | null;
+              }[];
               project: {
                 key: string;
                 name: string;
@@ -3838,6 +4023,15 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              moves: {
+                /** Format: uuid */
+                statusId: string;
+                name: string;
+                allowed: boolean;
+                reason: string | null;
+                short: string | null;
+                why: ('not_allowed' | 'not_ready' | 'not_you') | null;
+              }[];
               project: {
                 key: string;
                 name: string;
@@ -4034,6 +4228,15 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              moves: {
+                /** Format: uuid */
+                statusId: string;
+                name: string;
+                allowed: boolean;
+                reason: string | null;
+                short: string | null;
+                why: ('not_allowed' | 'not_ready' | 'not_you') | null;
+              }[];
               project: {
                 key: string;
                 name: string;
@@ -4223,6 +4426,15 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              moves: {
+                /** Format: uuid */
+                statusId: string;
+                name: string;
+                allowed: boolean;
+                reason: string | null;
+                short: string | null;
+                why: ('not_allowed' | 'not_ready' | 'not_you') | null;
+              }[];
               project: {
                 key: string;
                 name: string;
@@ -4412,6 +4624,15 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              moves: {
+                /** Format: uuid */
+                statusId: string;
+                name: string;
+                allowed: boolean;
+                reason: string | null;
+                short: string | null;
+                why: ('not_allowed' | 'not_ready' | 'not_you') | null;
+              }[];
               project: {
                 key: string;
                 name: string;
@@ -4900,6 +5121,15 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              moves: {
+                /** Format: uuid */
+                statusId: string;
+                name: string;
+                allowed: boolean;
+                reason: string | null;
+                short: string | null;
+                why: ('not_allowed' | 'not_ready' | 'not_you') | null;
+              }[];
               project: {
                 key: string;
                 name: string;

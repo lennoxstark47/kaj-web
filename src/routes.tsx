@@ -7,6 +7,7 @@ import { ActivityPage } from './pages/activity/index';
 import { BacklogPage } from './pages/backlog/index';
 import { BoardPage } from './pages/board/index';
 import { BoardSettings } from './pages/board-settings';
+import { WorkflowSettingsPage } from './pages/workflow-settings';
 import { ClaudeConnection } from './pages/claude-connection';
 import { ForgotPassword } from './pages/forgot-password';
 import { GithubSettings } from './pages/github/index';
@@ -66,6 +67,7 @@ export const routes: RouteObject[] = [
               { path: 'settings', element: <Navigate to="members" replace /> },
               { path: 'settings/members', element: <Members /> },
               { path: 'settings/board', element: <BoardSettings /> },
+              { path: 'settings/workflow', element: <WorkflowSettingsPage /> },
               { path: 'settings/time', element: <TimeSettings /> },
             ],
           },
