@@ -12,10 +12,14 @@ export default defineConfig({
   testDir: 'e2e',
   globalTeardown: './e2e/teardown.ts',
   outputDir: 'test-results',
-  workers: 5,
+  // 4, not more: the two accessibility sweeps hold a browser for about a minute each, and five at
+  // once left every other test waiting for a core on an 8-core machine.
+  workers: 4,
   fullyParallel: true,
   reporter: [['list']],
-  timeout: 30_000,
+  // 45, not 30: a test that opens a second browser needs room when the machine is busy. A hang
+  // still fails, just later.
+  timeout: 45_000,
   use: {
     baseURL: url,
     browserName: 'chromium',

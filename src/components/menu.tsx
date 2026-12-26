@@ -98,19 +98,39 @@ type ChoiceProps<T extends string> = {
   value: T;
   onChange: (value: T) => void;
   /** show replaces the icon and label, for options such as a status or a person. */
-  options: { value: T; label: string; icon?: LucideIcon; show?: ReactNode }[];
+  options: {
+    value: T;
+    label: string;
+    icon?: LucideIcon;
+    show?: ReactNode;
+    /** Can't be chosen, with the reason under it. */
+    disabled?: boolean;
+    note?: string;
+  }[];
 };
 
 export function MenuChoice<T extends string>({ value, onChange, options }: ChoiceProps<T>) {
   return (
     <Radix.RadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
-      {options.map(({ value: option, label, icon: Icon, show }) => (
-        <Radix.RadioItem key={option} value={option} textValue={label} className={menuItemStyle}>
+      {options.map(({ value: option, label, icon: Icon, show, disabled, note }) => (
+        <Radix.RadioItem
+          key={option}
+          value={option}
+          textValue={label}
+          disabled={disabled}
+          // A note needs a second line, so the fixed height gives way to padding.
+          className={clsx(menuItemStyle, note && 'h-auto flex-wrap py-1.5')}
+        >
           {Icon && <Icon size={16} aria-hidden className="text-text-subtle" />}
-          <span className="flex min-w-0 flex-1 items-center gap-2">{show ?? label}</span>
+          <span
+            className={clsx('flex min-w-0 flex-1 items-center gap-2', disabled && 'opacity-45')}
+          >
+            {show ?? label}
+          </span>
           <Radix.ItemIndicator>
             <Check size={16} aria-hidden className="text-brand-600" />
           </Radix.ItemIndicator>
+          {note && <span className="w-full pb-0.5 text-body-sm text-text-subtlest">{note}</span>}
         </Radix.RadioItem>
       ))}
     </Radix.RadioGroup>

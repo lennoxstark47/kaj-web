@@ -377,11 +377,18 @@ function StatusButton({
         <MenuChoice
           value={issue.status.id}
           onChange={onChange}
-          options={project.statuses.map((status) => ({
-            value: status.id,
-            label: status.name,
-            show: <StatusLabel status={status} />,
-          }))}
+          options={project.statuses.map((status) => {
+            // The workflow decides; the status it is already in is simply the one with the tick.
+            const move = issue.moves.find((item) => item.statusId === status.id);
+            const refused = move !== undefined && !move.allowed;
+            return {
+              value: status.id,
+              label: status.name,
+              show: <StatusLabel status={status} />,
+              disabled: refused,
+              ...(refused && move.short ? { note: move.short } : {}),
+            };
+          })}
         />
       </Menu>
     </div>
