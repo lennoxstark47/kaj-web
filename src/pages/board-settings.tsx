@@ -108,6 +108,19 @@ function draftOf(settings: BoardSettings): Draft {
 }
 
 /** The board order: down each column in turn, then the statuses that aren't on it. */
+/**
+ * A project keeps at least one To do and one Done status, so the last of either can't go. The
+ * server refuses it too; saying so here means nobody chooses where the issues go for nothing.
+ */
+function whyItStays(draft: Draft, status: DraftStatus): string | null {
+  if (status.category === 'active') return null;
+  const others = draft.statuses.filter(
+    (item) => item.place !== status.place && item.category === status.category,
+  );
+  if (others.length > 0) return null;
+  return `A project keeps at least one ${categoryName(status.category)} status.`;
+}
+
 const orderOf = (draft: Draft) => [
   ...draft.columns.flatMap((column) => column.statuses),
   ...draft.off,
@@ -157,7 +170,10 @@ export function BoardSettings() {
   if (!now) return null;
 
   const statusAt = (place: string) => now.statuses.find((status) => status.place === place)!;
-  const change = (next: Draft) => setDraft(next);
+  const change = (next: Draft) => {
+    if (save.error) save.reset(); // The old message doesn't belong to what they are editing now.
+    setDraft(next);
+  };
   const columnOf = (place: string) =>
     now.columns.find((column) => column.statuses.includes(place)) ?? null;
 
@@ -358,6 +374,7 @@ export function BoardSettings() {
                       ),
                     }),
                   remove: (status) => startRemoving(statusAt(status)),
+                  stays: (status) => whyItStays(now, status),
                 }}
               />
             ))}
@@ -402,6 +419,7 @@ export function BoardSettings() {
                   ),
                 }),
               remove: (status) => startRemoving(statusAt(status)),
+              stays: (status) => whyItStays(now, status),
             }}
           />
         </section>
@@ -427,20 +445,32 @@ export function BoardSettings() {
         onRemove={(place) => startRemoving(statusAt(place))}
       />
 
-      <div className="flex items-center gap-4">
-        <Button onClick={submit} busy={save.isPending} disabled={!changed}>
-          Save changes
-        </Button>
-        {changed && (
-          <Button kind="subtle" onClick={() => setDraft(null)}>
-            Cancel
-          </Button>
+      <div className="flex flex-col gap-3">
+        {problem && (
+          <p role="alert" className="text-body-md text-red-600">
+            {problem}
+          </p>
         )}
-        <p className="text-text-subtle">
-          Everyone sees the board change at once. Issues never move on their own.
-        </p>
+        <div className="flex items-center gap-4">
+          <Button onClick={submit} busy={save.isPending} disabled={!changed}>
+            Save changes
+          </Button>
+          {changed && (
+            <Button
+              kind="subtle"
+              onClick={() => {
+                save.reset();
+                setDraft(null);
+              }}
+            >
+              Cancel
+            </Button>
+          )}
+          <p className="text-text-subtle">
+            Everyone sees the board change at once. Issues never move on their own.
+          </p>
+        </div>
       </div>
-      {problem && <p className="text-red-600">{problem}</p>}
 
       {asking && (
         <RemoveStatus
@@ -462,6 +492,8 @@ type StatusActions = {
   rename: (place: string, name: string) => void;
   category: (place: string, category: StatusCategory) => void;
   remove: (place: string) => void;
+  /** Why this status can't be removed, if it can't. */
+  stays: (status: DraftStatus) => string | null;
 };
 
 function ColumnCard({
@@ -634,6 +666,7 @@ function StatusRow({
   // Only the pointer handlers: dnd-kit's attributes would make the row itself a button, and the
   // menu inside it could then no longer be opened from the keyboard.
   const { setNodeRef, listeners } = useDraggable({ id: status.place });
+  const stays = actions.stays(status);
   return (
     <li
       ref={setNodeRef}
@@ -676,9 +709,15 @@ function StatusRow({
           Move down
         </MenuItem>
         <MenuDivider />
-        <MenuItem icon={Trash2} danger onSelect={() => actions.remove(status.place)}>
+        <MenuItem
+          icon={Trash2}
+          danger
+          disabled={stays !== null}
+          onSelect={() => actions.remove(status.place)}
+        >
           Remove status
         </MenuItem>
+        {stays && <MenuHeading>{stays}</MenuHeading>}
       </Menu>
       {renaming && (
         <RenameDialog
@@ -742,6 +781,7 @@ function Statuses({
         >
           {order.map((place) => {
             const status = draft.statuses.find((item) => item.place === place)!;
+            const stays = whyItStays(draft, status);
             return (
               <tr key={place} className={rowStyle}>
                 <td className="px-4 py-2">
@@ -766,9 +806,15 @@ function Statuses({
                         options={categories}
                       />
                     </SubMenu>
-                    <MenuItem icon={Trash2} danger onSelect={() => onRemove(place)}>
+                    <MenuItem
+                      icon={Trash2}
+                      danger
+                      disabled={stays !== null}
+                      onSelect={() => onRemove(place)}
+                    >
                       Remove status
                     </MenuItem>
+                    {stays && <MenuHeading>{stays}</MenuHeading>}
                   </Menu>
                 </td>
               </tr>
@@ -820,7 +866,8 @@ function RenameDialog({
       submitLabel="Save name"
       onClose={onClose}
       dirty={trimmed !== name}
-      onSubmit={() => trimmed && onSave(trimmed)}
+      submitDisabled={trimmed === ''}
+      onSubmit={() => onSave(trimmed)}
     >
       <TextField
         label="Name"
@@ -851,7 +898,8 @@ function AddStatus({
       submitLabel="Add status"
       onClose={onClose}
       dirty={trimmed !== ''}
-      onSubmit={() => trimmed && onAdd(trimmed, category)}
+      submitDisabled={trimmed === ''}
+      onSubmit={() => onAdd(trimmed, category)}
     >
       <TextField
         label="Name"

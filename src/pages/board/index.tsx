@@ -11,6 +11,7 @@ import {
   type IssueType,
   type Project,
   type Sprint,
+  type Status,
 } from '../../api/queries';
 import { Button } from '../../components/button';
 import { useClaudeOnBoard } from '../../components/claude-news';
@@ -167,6 +168,15 @@ function Columns({
   const firstTodo = columns.find((column) =>
     column.statuses.some((status) => status.category === 'todo'),
   );
+  // Only where a column shows several statuses: elsewhere its header already says which one.
+  const shared = useMemo(() => {
+    const found = new Map<string, Status>();
+    for (const column of columns) {
+      if (column.statuses.length < 2) continue;
+      for (const status of column.statuses) found.set(status.id, status);
+    }
+    return found;
+  }, [columns]);
   const cardOf = (card: Card) => (
     <BoardCard
       key={card.key}
@@ -174,6 +184,7 @@ function Columns({
       project={project}
       canMove={canMove}
       state={mover.stateOf(card.key)}
+      status={card.statusId === undefined ? undefined : shared.get(card.statusId)}
       onKeyDown={mover.onKeyDown}
       onBlur={mover.onBlur}
     />

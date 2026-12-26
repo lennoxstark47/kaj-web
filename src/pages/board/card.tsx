@@ -3,12 +3,12 @@ import clsx from 'clsx';
 import { Calendar, Copy, Ellipsis, GitPullRequest, MessageSquare, Workflow } from 'lucide-react';
 import { memo, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { Card as CardData, Project } from '../../api/queries';
+import type { Card as CardData, Project, Status } from '../../api/queries';
 import { useAddress } from '../../api/queries';
 import { ClaudeNoteText } from '../../components/claude-note';
 import { issuePath, useCopyLink } from '../../components/copy';
 import { Avatar, ClaudeMark, Unassigned } from '../../components/identity';
-import { Count, EpicLabel, PriorityIcon, TypeIcon } from '../../components/issue';
+import { Count, EpicLabel, PriorityIcon, StatusLabel, TypeIcon } from '../../components/issue';
 import { IssueMenuItems } from '../../components/issue-menu';
 import { Menu } from '../../components/menu';
 import { describeMark } from '../../components/pull-request';
@@ -20,16 +20,24 @@ const chip = 'flex items-center gap-1 text-body-sm text-text-subtle tabular-nums
 export const CardFace = memo(function CardFace({
   card,
   title,
+  status,
 }: {
   card: CardData;
   title?: ReactNode;
+  /** Given only where the column holds several statuses, so the card says which one it is in. */
+  status?: Status | undefined;
 }) {
   const { assignee, comments, dueOn, parent, points, pullRequests, subtasks } = card;
   return (
     <>
       <div className="flex flex-col items-start gap-2 p-3">
         <div className="w-full wrap-anywhere">{title ?? card.title}</div>
-        {parent && <EpicLabel>{card.type === 'subtask' ? parent.key : parent.title}</EpicLabel>}
+        {(parent || status) && (
+          <div className="flex max-w-full flex-wrap items-center gap-1.5">
+            {parent && <EpicLabel>{card.type === 'subtask' ? parent.key : parent.title}</EpicLabel>}
+            {status && <StatusLabel status={status} />}
+          </div>
+        )}
         {dueOn || subtasks.total > 0 || comments > 0 || pullRequests ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {dueOn && (
@@ -85,6 +93,8 @@ type Props = {
   canMove: boolean;
   /** "lifted" while its place is being chosen from the keyboard. */
   state: 'resting' | 'dragged' | 'lifted';
+  /** The card's status, where its column shows several and the header can't say which. */
+  status?: Status | undefined;
   onKeyDown: (event: KeyboardEvent, card: CardData) => void;
   onBlur: () => void;
 };
@@ -94,6 +104,7 @@ export const BoardCard = memo(function BoardCard({
   project,
   canMove,
   state,
+  status,
   onKeyDown,
   onBlur,
 }: Props) {
@@ -109,7 +120,7 @@ export const BoardCard = memo(function BoardCard({
     return (
       <li data-dragged className="rounded-6 border border-dashed border-line-strong bg-bg-neutral">
         <div className="invisible">
-          <CardFace card={card} />
+          <CardFace card={card} status={status} />
         </div>
       </li>
     );
@@ -133,6 +144,7 @@ export const BoardCard = memo(function BoardCard({
     >
       <CardFace
         card={card}
+        status={status}
         title={
           <Link
             to={issuePath(workspace, card.key)}

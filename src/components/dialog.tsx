@@ -20,6 +20,8 @@ type Props = {
   width?: 'medium' | 'wide';
   /** Something was typed, so a click outside doesn't throw it away. */
   dirty?: boolean;
+  /** Nothing to submit yet, such as a name still empty. */
+  submitDisabled?: boolean;
   /** On the left of the buttons, such as Remove. */
   extra?: ReactNode;
 };
@@ -44,13 +46,14 @@ export function FormDialog({
   children,
   width,
   dirty,
+  submitDisabled,
   extra,
 }: Props) {
   const content = useRef<HTMLDivElement>(null);
   const openedFrom = useRef<HTMLElement | null>(null);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!busy) onSubmit();
+    if (!busy && !submitDisabled) onSubmit();
   };
   return (
     <Radix.Root open={open} onOpenChange={(next) => !next && onClose()}>
@@ -100,7 +103,7 @@ export function FormDialog({
               <Button kind="subtle" onClick={onClose}>
                 Cancel
               </Button>
-              <Button type="submit" busy={busy ?? false}>
+              <Button type="submit" busy={busy ?? false} disabled={submitDisabled ?? false}>
                 {submitLabel}
               </Button>
             </div>

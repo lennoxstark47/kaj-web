@@ -128,6 +128,9 @@ test('a card moves to the second status of a column, by mouse and by keyboard', 
   await expect(cards(page, 'Doing')).toHaveCount(1);
   await page.reload();
   await expect(cards(page, 'Doing')).toHaveCount(1);
+  // Doing shows two statuses, so its card says which one. Backlog shows one, so its card doesn't.
+  await expect(card(page, 'BST-1').getByText('Blocked')).toBeVisible();
+  await expect(card(page, 'BST-2').getByText('To do')).toHaveCount(0);
   // Over its smallest now, so the column says nothing.
   await expect(column(page, 'Doing').getByText('cards, ')).toHaveCount(0);
 
@@ -146,6 +149,7 @@ test('a card moves to the second status of a column, by mouse and by keyboard', 
   await expect(cards(page, 'Doing')).toHaveCount(2);
   await page.reload();
   await expect(cards(page, 'Doing')).toHaveCount(2);
+  await expect(card(page, 'BST-2').getByText('In progress')).toBeVisible();
   await expect(cards(page, 'Backlog')).toHaveCount(0);
   // Both cards are in Doing, so it is over its largest of 2? No: exactly 2, which is within.
   await expect(column(page, 'Doing').getByText('cards, ')).toHaveCount(0);
@@ -228,4 +232,47 @@ test('removing a status asks where its issues go, and history says who moved the
   await page.getByRole('button', { name: 'History' }).click();
   await expect(page.getByText('Priya Sen').first()).toBeVisible();
   await expect(page.getByText('In review').first()).toBeVisible();
+});
+
+test('Escape puts a lifted card back, and the focus stays on it', async ({ page }) => {
+  await signIn(page, 'priya');
+  await newProject(page, 'BSK', ['Alpha', 'Beta']);
+  await shapeWithKeyboard(page, 'BSK');
+  await page.goto('/w/shebok/BSK/board');
+
+  const link = page.getByRole('link', { name: 'Alpha' });
+  await link.focus();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('ArrowRight');
+  await expect(said(page)).toHaveText('Doing, In progress, position 1 of 1.');
+  await page.keyboard.press('Escape');
+  await expect(said(page)).toContainText('BSK-1 is back in Backlog');
+  // Cancelling draws the column again, so the card's link is a new element: focus has to follow.
+  await expect(link).toBeFocused();
+  await expect(cards(page, 'Backlog')).toHaveCount(2);
+  await expect(cards(page, 'Doing')).toHaveCount(0);
+});
+
+test('an empty name saves nothing, and the last Done status stays', async ({ page }) => {
+  await signIn(page, 'priya');
+  await newProject(page, 'BSD', []);
+  await page.goto('/w/shebok/BSD/settings/board');
+  const dialog = page.getByRole('dialog');
+  await expect(page.getByRole('region', { name: 'To do', exact: true })).toBeVisible();
+
+  // The last of each is the statuses table; the first is the column of the same name.
+  await page.getByRole('button', { name: 'Actions for To do', exact: true }).last().press('Enter');
+  await page.getByRole('menuitem', { name: 'Rename status' }).press('Enter');
+  await expect(dialog).toBeVisible();
+  await page.getByRole('textbox', { name: 'Name' }).fill('   ');
+  await expect(dialog.getByRole('button', { name: 'Save name' })).toBeDisabled();
+  await page.getByRole('textbox', { name: 'Name' }).fill('Ready');
+  await dialog.getByRole('button', { name: 'Save name' }).press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('row', { name: /Ready/ })).toBeVisible();
+
+  // Done is the only status of its category, so it can't be removed at all.
+  await page.getByRole('button', { name: 'Actions for Done', exact: true }).last().press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Remove status' })).toBeDisabled();
+  await expect(page.getByText('A project keeps at least one Done status.')).toBeVisible();
 });
