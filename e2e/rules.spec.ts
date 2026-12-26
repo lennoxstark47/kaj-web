@@ -219,7 +219,7 @@ test('removing a status says which rules pause, and a paused rule says why', asy
   await expect(page.getByRole('switch')).not.toBeChecked();
   // Turning it on is refused until it names a status that is there.
   await page.getByRole('switch').click();
-  await expect(page.getByText('Talk means review is still off')).toBeVisible();
+  await expect(page.getByText('Talk means review is still off', { exact: true })).toBeVisible();
   await expect(page.getByRole('switch')).not.toBeChecked();
 });
 
