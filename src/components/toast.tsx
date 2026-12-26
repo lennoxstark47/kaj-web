@@ -18,6 +18,8 @@ type Message = {
   problem?: boolean;
   /** Something Claude did, shown with its mark. */
   claude?: boolean;
+  /** Read at a glance, so it leaves sooner and what is under it can be used again. */
+  brief?: boolean;
 };
 type Shown = Message & { id: number };
 
@@ -42,6 +44,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <Radix.Root
               key={toast.id}
+              duration={toast.brief ? 2500 : 8000}
               onOpenChange={(open) => !open && remove(toast.id)}
               className="flex w-90 max-w-full items-start gap-3 rounded-8 bg-bg-raised p-4 shadow-overlay"
             >

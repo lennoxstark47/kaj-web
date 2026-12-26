@@ -198,6 +198,13 @@ it('puts time and timesheets in words', () => {
   ).toEqual(['logged time on 2 issues']);
 });
 
+it.each([
+  ['board.changed', 'changed the board'],
+  ['workflow.changed', 'changed the workflow'],
+])('says what %s is about', (action, words) => {
+  expect(said([change('10:00:00', { action, issue: null })])).toEqual([words]);
+});
+
 describe('GitHub', () => {
   const pullRequest = { repository: 'shebok-health/order-service', number: 218, title: 'Pick one' };
   const github = { throughGithub: true, newValue: { pullRequest } };

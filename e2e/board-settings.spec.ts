@@ -276,3 +276,38 @@ test('an empty name saves nothing, and the last Done status stays', async ({ pag
   await expect(page.getByRole('menuitem', { name: 'Remove status' })).toBeDisabled();
   await expect(page.getByText('A project keeps at least one Done status.')).toBeVisible();
 });
+
+test('issues on their way to a status that is removed next are asked about again', async ({
+  page,
+}) => {
+  await signIn(page, 'priya');
+  await newProject(page, 'BSX', ['Alpha']);
+  await page.goto('/w/shebok/BSX/issues/BSX-1');
+  await page.getByRole('button', { name: /^Status/ }).click();
+  await page.getByRole('menuitemradio', { name: 'In progress' }).click();
+  await expect(page.getByRole('button', { name: 'Status: In progress' })).toBeVisible();
+
+  await page.goto('/w/shebok/BSX/settings/board');
+  const remove = async (name: string, to: string) => {
+    await page
+      .getByRole('row', { name: new RegExp(`^${name}`) })
+      .getByRole('button', { name: `Actions for ${name}` })
+      .click();
+    await page.getByRole('menuitem', { name: 'Remove status' }).click();
+    const dialog = page.getByRole('dialog', { name: `Remove ${name}?` });
+    await dialog.getByRole('combobox', { name: 'Move them to' }).click();
+    await page.getByRole('option', { name: new RegExp(`^${to}`) }).click();
+    await dialog.getByRole('button', { name: 'Remove status' }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await remove('In progress', 'In review');
+  // In review has no issues of its own, but one is on its way there.
+  await remove('In review', 'Done');
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith('/board-settings') && r.request().method() === 'PUT',
+  );
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  expect((await saved).status()).toBe(200);
+  await page.goto('/w/shebok/BSX/issues/BSX-1');
+  await expect(page.getByRole('button', { name: 'Status: Done' })).toBeVisible();
+});

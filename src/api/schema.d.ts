@@ -2293,8 +2293,12 @@ export interface paths {
                 name: string;
                 /** @enum {string} */
                 category: 'todo' | 'active' | 'done';
+                x: number | null;
+                y: number | null;
+                issues: number;
               }[];
               moves: {
+                name: string | null;
                 fromStatusId: string | null;
                 /** Format: uuid */
                 toStatusId: string;
@@ -2345,6 +2349,8 @@ export interface paths {
             /** @default [] */
             moves?: {
               /** @default null */
+              name?: string | null;
+              /** @default null */
               fromStatusId?: string | null;
               /** Format: uuid */
               toStatusId: string;
@@ -2357,6 +2363,26 @@ export interface paths {
               requiredFields?: ('assignee' | 'points' | 'estimate' | 'due' | 'description')[];
               /** @default false */
               subtasksDone?: boolean;
+            }[];
+            statuses?: {
+              /** Format: uuid */
+              id: string;
+              /** @default false */
+              isNew?: boolean;
+              name: string;
+              /** @enum {string} */
+              category: 'todo' | 'active' | 'done';
+              /** @default null */
+              x?: number | null;
+              /** @default null */
+              y?: number | null;
+            }[];
+            /** @default [] */
+            removed?: {
+              /** Format: uuid */
+              id: string;
+              /** Format: uuid */
+              moveTo: string;
             }[];
           };
         };
@@ -2378,8 +2404,12 @@ export interface paths {
                 name: string;
                 /** @enum {string} */
                 category: 'todo' | 'active' | 'done';
+                x: number | null;
+                y: number | null;
+                issues: number;
               }[];
               moves: {
+                name: string | null;
                 fromStatusId: string | null;
                 /** Format: uuid */
                 toStatusId: string;
@@ -3536,6 +3566,7 @@ export interface paths {
                 /** Format: uuid */
                 statusId: string;
                 name: string;
+                move: string | null;
                 allowed: boolean;
                 reason: string | null;
                 short: string | null;
@@ -3881,6 +3912,7 @@ export interface paths {
                 /** Format: uuid */
                 statusId: string;
                 name: string;
+                move: string | null;
                 allowed: boolean;
                 reason: string | null;
                 short: string | null;
@@ -4090,6 +4122,7 @@ export interface paths {
                 /** Format: uuid */
                 statusId: string;
                 name: string;
+                move: string | null;
                 allowed: boolean;
                 reason: string | null;
                 short: string | null;
@@ -4295,6 +4328,7 @@ export interface paths {
                 /** Format: uuid */
                 statusId: string;
                 name: string;
+                move: string | null;
                 allowed: boolean;
                 reason: string | null;
                 short: string | null;
@@ -4493,6 +4527,7 @@ export interface paths {
                 /** Format: uuid */
                 statusId: string;
                 name: string;
+                move: string | null;
                 allowed: boolean;
                 reason: string | null;
                 short: string | null;
@@ -4691,6 +4726,7 @@ export interface paths {
                 /** Format: uuid */
                 statusId: string;
                 name: string;
+                move: string | null;
                 allowed: boolean;
                 reason: string | null;
                 short: string | null;
@@ -5188,6 +5224,7 @@ export interface paths {
                 /** Format: uuid */
                 statusId: string;
                 name: string;
+                move: string | null;
                 allowed: boolean;
                 reason: string | null;
                 short: string | null;

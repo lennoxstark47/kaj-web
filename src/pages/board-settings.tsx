@@ -30,12 +30,19 @@ import {
 } from '../api/queries';
 import { Button, IconButton } from '../components/button';
 import { FormDialog } from '../components/dialog';
-import { Field, TextField } from '../components/field';
+import { TextField } from '../components/field';
 import { StatusLabel } from '../components/issue';
 import { Menu, MenuChoice, MenuDivider, MenuHeading, MenuItem, SubMenu } from '../components/menu';
 import { LoadProblem } from '../components/notes';
 import { RoleNeeded } from '../components/role-needed';
-import { Select } from '../components/select';
+import {
+  AddStatus,
+  categories,
+  categoryName,
+  RemoveStatus,
+  RenameDialog,
+  whyLastStays,
+} from '../components/status-dialogs';
 import { rowStyle, Table, Th } from '../components/table';
 import { useToast } from '../components/toast';
 import { useTitle } from '../use-title';
@@ -43,14 +50,6 @@ import { useCurrentProject } from './project';
 import { SettingsSegments } from './time-settings';
 
 /* Statuses, the columns that show them, and their card limits. Saved in one go. */
-
-const categories: { value: StatusCategory; label: string }[] = [
-  { value: 'todo', label: 'To do' },
-  { value: 'active', label: 'In progress' },
-  { value: 'done', label: 'Done' },
-];
-const categoryName = (category: StatusCategory) =>
-  categories.find((item) => item.value === category)!.label;
 
 /** A status while it is being edited. "place" is its own name here, kept while it has no id yet. */
 type DraftStatus = {
@@ -78,6 +77,7 @@ type Draft = {
 };
 
 const offBoardId = 'off-the-board';
+const renameHint = 'It changes when you save the board.';
 let made = 0;
 const newPlace = () => `new-${(made += 1)}`;
 
@@ -107,20 +107,13 @@ function draftOf(settings: BoardSettings): Draft {
   };
 }
 
-/** The board order: down each column in turn, then the statuses that aren't on it. */
-/**
- * A project keeps at least one To do and one Done status, so the last of either can't go. The
- * server refuses it too; saying so here means nobody chooses where the issues go for nothing.
- */
-function whyItStays(draft: Draft, status: DraftStatus): string | null {
-  if (status.category === 'active') return null;
-  const others = draft.statuses.filter(
-    (item) => item.place !== status.place && item.category === status.category,
+const whyItStays = (draft: Draft, status: DraftStatus) =>
+  whyLastStays(
+    status.category,
+    draft.statuses.filter((item) => item.place !== status.place),
   );
-  if (others.length > 0) return null;
-  return `A project keeps at least one ${categoryName(status.category)} status.`;
-}
 
+/** The board order: down each column in turn, then the statuses that aren't on it. */
 const orderOf = (draft: Draft) => [
   ...draft.columns.flatMap((column) => column.statuses),
   ...draft.off,
@@ -273,15 +266,17 @@ export function BoardSettings() {
 
   /** A status with issues asks where they go. One without simply leaves. */
   const startRemoving = (status: DraftStatus) => {
-    if (status.id === null) return dropStatus(status, status.place);
-    if (status.issues === 0) {
-      const other = orderOf(now).find((place) => place !== status.place);
-      if (other) return dropStatus(status, other);
-    }
+    const other = orderOf(now).find((place) => place !== status.place);
+    // Issues of a status removed before may be on their way here, so they need a new place too.
+    const awaited = now.removed.some((gone) => gone.moveTo === status.place && gone.issues > 0);
+    if (status.issues === 0 && !awaited && other) return dropStatus(status, other);
     setAsking(status);
   };
 
   const dropStatus = (status: DraftStatus, moveTo: string) => {
+    const removed = now.removed.map((gone) =>
+      gone.moveTo === status.place ? { ...gone, moveTo } : gone,
+    );
     const columns = now.columns.map((column) => ({
       ...column,
       statuses: column.statuses.filter((item) => item !== status.place),
@@ -293,9 +288,9 @@ export function BoardSettings() {
       statuses: now.statuses.filter((item) => item.place !== status.place),
       removed:
         status.id === null
-          ? now.removed
+          ? removed
           : [
-              ...now.removed,
+              ...removed,
               {
                 id: status.id,
                 place: status.place,
@@ -477,7 +472,8 @@ export function BoardSettings() {
           status={asking}
           others={orderOf(now)
             .filter((place) => place !== asking.place)
-            .map(statusAt)}
+            .map(statusAt)
+            .map((status) => ({ ...status, id: status.place }))}
           onClose={() => setAsking(null)}
           onRemove={(moveTo) => dropStatus(asking, moveTo)}
         />
@@ -585,6 +581,7 @@ function ColumnCard({
         <RenameDialog
           what="column"
           name={column.name}
+          hint={renameHint}
           onClose={() => setRenaming(false)}
           onSave={(name) => {
             onChange({ name });
@@ -723,6 +720,7 @@ function StatusRow({
         <RenameDialog
           what="status"
           name={status.name}
+          hint={renameHint}
           onClose={() => setRenaming(false)}
           onSave={(name) => {
             actions.rename(status.place, name);
@@ -824,6 +822,8 @@ function Statuses({
       </div>
       {adding && (
         <AddStatus
+          hint="It joins the first column. Move it from there."
+          taken={draft.statuses.map((status) => status.name)}
           onClose={() => setAdding(false)}
           onAdd={(name, category) => {
             onAdd(name, category);
@@ -835,6 +835,7 @@ function Statuses({
         <RenameDialog
           what="status"
           name={draft.statuses.find((item) => item.place === renaming)!.name}
+          hint={renameHint}
           onClose={() => setRenaming(null)}
           onSave={(name) => {
             onRename(renaming, name);
@@ -843,78 +844,6 @@ function Statuses({
         />
       )}
     </section>
-  );
-}
-
-function RenameDialog({
-  what,
-  name,
-  onClose,
-  onSave,
-}: {
-  what: 'status' | 'column';
-  name: string;
-  onClose: () => void;
-  onSave: (name: string) => void;
-}) {
-  const [next, setNext] = useState(name);
-  const trimmed = next.trim();
-  return (
-    <FormDialog
-      open
-      title={what === 'status' ? 'Rename status' : 'Rename column'}
-      submitLabel="Save name"
-      onClose={onClose}
-      dirty={trimmed !== name}
-      submitDisabled={trimmed === ''}
-      onSubmit={() => onSave(trimmed)}
-    >
-      <TextField
-        label="Name"
-        autoComplete="off"
-        value={next}
-        maxLength={40}
-        onChange={(event) => setNext(event.target.value)}
-        hint="It changes when you save the board."
-      />
-    </FormDialog>
-  );
-}
-
-function AddStatus({
-  onClose,
-  onAdd,
-}: {
-  onClose: () => void;
-  onAdd: (name: string, category: StatusCategory) => void;
-}) {
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState<StatusCategory>('active');
-  const trimmed = name.trim();
-  return (
-    <FormDialog
-      open
-      title="Add status"
-      submitLabel="Add status"
-      onClose={onClose}
-      dirty={trimmed !== ''}
-      submitDisabled={trimmed === ''}
-      onSubmit={() => onAdd(trimmed, category)}
-    >
-      <TextField
-        label="Name"
-        autoComplete="off"
-        value={name}
-        maxLength={40}
-        onChange={(event) => setName(event.target.value)}
-        hint="It joins the first column. Move it from there."
-      />
-      <Field label="Category">
-        {(control) => (
-          <Select {...control} value={category} onChange={setCategory} options={categories} />
-        )}
-      </Field>
-    </FormDialog>
   );
 }
 
@@ -967,51 +896,6 @@ function LimitsDialog({
         onChange={(event) => setLargest(event.target.value)}
         hint="Leave empty for no largest."
       />
-    </FormDialog>
-  );
-}
-
-function RemoveStatus({
-  status,
-  others,
-  onClose,
-  onRemove,
-}: {
-  status: DraftStatus;
-  others: DraftStatus[];
-  onClose: () => void;
-  onRemove: (moveTo: string) => void;
-}) {
-  const [moveTo, setMoveTo] = useState(others[0]?.place ?? '');
-  const count = status.issues;
-  return (
-    <FormDialog
-      open
-      title={`Remove ${status.name}?`}
-      submitLabel="Remove status"
-      onClose={onClose}
-      onSubmit={() => moveTo && onRemove(moveTo)}
-    >
-      <p>
-        {count === 1 ? '1 issue is' : `${count} issues are`} in {status.name}. Choose where they go.
-        Archived issues move too.
-      </p>
-      <Field label="Move them to">
-        {(control) => (
-          <Select
-            {...control}
-            value={moveTo}
-            onChange={setMoveTo}
-            options={others.map((other) => ({
-              value: other.place,
-              label: `${other.name} (${categoryName(other.category)})`,
-            }))}
-          />
-        )}
-      </Field>
-      <p className="text-body-sm text-text-subtle">
-        Each move is kept in history, under your name. {status.name} is removed when you save.
-      </p>
     </FormDialog>
   );
 }

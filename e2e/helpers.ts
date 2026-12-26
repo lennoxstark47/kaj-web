@@ -60,3 +60,36 @@ export async function restingBox(card: Locator) {
   );
   return (await card.boundingBox())!;
 }
+
+/** A project for one test of the workflow. Each uses its own, because they run at the same time. */
+export async function newWorkflowProject(page: Page, key: string, titles: string[] = []) {
+  const headers = { 'x-kaj-request': '1' };
+  const post = async (path: string, data: object) => {
+    const response = await page.request.post(`/api/v1/w/shebok${path}`, { headers, data });
+    expect(response.status(), await response.text()).toBe(201);
+    return (await response.json()) as { key: string };
+  };
+  await post('/projects', { name: `Workflow ${key}`, key });
+  for (const title of titles) await post('/issues', { project: key, type: 'task', title });
+}
+
+/** Turns the workflow on through the API, so a test starts where it means to. */
+export async function restrictWorkflow(
+  page: Page,
+  key: string,
+  moves: (ids: Record<string, string>) => object[],
+) {
+  const headers = { 'x-kaj-request': '1' };
+  const read = await page.request.get(`/api/v1/w/shebok/projects/${key}/workflow`);
+  const body = (await read.json()) as {
+    settingsVersion: number;
+    statuses: { id: string; name: string }[];
+  };
+  const ids = Object.fromEntries(body.statuses.map((status) => [status.name, status.id]));
+  const saved = await page.request.put(`/api/v1/w/shebok/projects/${key}/workflow`, {
+    headers,
+    data: { settingsVersion: body.settingsVersion, workflow: 'restricted', moves: moves(ids) },
+  });
+  expect(saved.status(), await saved.text()).toBe(200);
+  return ids;
+}

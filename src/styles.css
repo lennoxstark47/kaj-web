@@ -1,3 +1,5 @@
+/* Tailwind's own classes come after the workflow canvas's styles, so they win over them. */
+@layer theme, base, xyflow, components, utilities;
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/anek-bangla';
@@ -173,6 +175,17 @@
     @apply text-text-subtlest;
     opacity: 1;
   }
+}
+
+/* The workflow canvas. Its library has colours of its own, so they are all replaced by tokens. */
+.react-flow {
+  color-scheme: inherit;
+  --xy-background-color: transparent;
+  --xy-background-pattern-color: var(--color-line-medium);
+  --xy-attribution-background-color: transparent;
+}
+.react-flow .react-flow__attribution a {
+  color: var(--color-text-subtlest);
 }
 
 /* Forced colours, such as Windows high contrast, remove shadows. */
