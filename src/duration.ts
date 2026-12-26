@@ -40,5 +40,10 @@ export function writeDuration(total: number) {
 /** The number of hours for tables: "7.5", "0.25". */
 export const hoursOf = (total: number) =>
   (total / 60).toLocaleString('en', { maximumFractionDigits: 2 });
+/** "3 h 30 min", "2 h" or "45 min", in a sentence. */
+export function sayTime(total: number) {
+  const [h, m] = [Math.floor(total / 60), total % 60];
+  return [h > 0 && `${h} h`, (m > 0 || h === 0) && `${m} min`].filter(Boolean).join(' ');
+}
 /** "5.5 h". */
 export const sayHours = (total: number) => `${hoursOf(total)} h`;

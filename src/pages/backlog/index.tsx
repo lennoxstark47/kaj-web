@@ -1,6 +1,6 @@
 import { useDraggable } from '@dnd-kit/core';
 import clsx from 'clsx';
-import { ChevronDown, Ellipsis, List, Pencil, Plus } from 'lucide-react';
+import { ChevronDown, Ellipsis, Lightbulb, List, Pencil, Plus } from 'lucide-react';
 import { Fragment, memo, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -28,6 +28,7 @@ import { stepInList } from '../board/places';
 import { Toolbar } from '../board/toolbar';
 import { DropLine, MovingArea, useMover, type Moving } from '../board/use-mover';
 import { useCurrentProject } from '../project';
+import { SuggestAssignees } from './suggest-assignees';
 
 export function BacklogPage() {
   const project = useCurrentProject();
@@ -143,8 +144,12 @@ function SectionView({
   const navigate = useNavigate();
   const createIssue = useCreateIssueDialog();
   const [open, setOpen] = useState(true);
-  const [doing, setDoing] = useState<'start' | 'complete' | 'edit' | null>(null);
+  const [doing, setDoing] = useState<'start' | 'complete' | 'edit' | 'suggest' | null>(null);
   const { sprint } = section;
+  const canSuggest =
+    canMove &&
+    project.permissions.includes('suggestion.view') &&
+    section.issues.some(({ assignee, status }) => !assignee && status.category !== 'done');
   const line = mover.lineIn(section.id);
   const close = () => setDoing(null);
   // The line counts issues without the one being moved.
@@ -186,6 +191,11 @@ function SectionView({
               </Count>
             </span>
           ))}
+        {canSuggest && !sprint && (
+          <Button kind="secondary" onClick={() => setDoing('suggest')}>
+            Suggest assignees
+          </Button>
+        )}
         {canManage && sprint?.state === 'active' && (
           <Button kind="secondary" onClick={() => setDoing('complete')}>
             Complete sprint
@@ -202,6 +212,11 @@ function SectionView({
           {canManage && sprint && (
             <MenuItem icon={Pencil} onSelect={() => setDoing('edit')}>
               Edit sprint
+            </MenuItem>
+          )}
+          {canSuggest && sprint && (
+            <MenuItem icon={Lightbulb} onSelect={() => setDoing('suggest')}>
+              Suggest assignees
             </MenuItem>
           )}
           <MenuItem
@@ -270,6 +285,9 @@ function SectionView({
             </button>
           )}
         </>
+      )}
+      {doing === 'suggest' && (
+        <SuggestAssignees list={section.name} sprintId={sprint?.id ?? null} onClose={close} />
       )}
       {sprint && doing === 'edit' && <SprintForm sprint={sprint} onClose={close} />}
       {sprint && doing === 'start' && <StartSprint sprint={sprint} onClose={close} />}

@@ -61,6 +61,9 @@ export type WeekStatus = TimeWeek['ownWeeks'][number]['status'];
 export type Github = Ok<`${typeof w}/github`, 'get'>;
 export type PullRequest = NonNullable<Issue['pullRequests']>[number];
 export type Report = Ok<`${typeof w}/projects/{key}/reports/{sprint}`, 'get'>;
+export type Suggestions = Ok<`${typeof w}/projects/{key}/suggestions`, 'post'>;
+export type SuggestedPerson = NonNullable<Suggestions['person']>;
+export type ListSuggestions = Ok<`${typeof w}/projects/{key}/suggestions/backlog`, 'post'>;
 type Body<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends {
   requestBody: { content: { 'application/json': infer T } };
 }
@@ -110,6 +113,7 @@ export const keys = {
   workflow: (slug: string, key: string) => ['w', slug, 'project', key, 'workflow'],
   backlog: (slug: string, key: string) => ['w', slug, 'project', key, 'backlog'],
   sprints: (slug: string, key: string) => ['w', slug, 'project', key, 'sprints'],
+  suggestions: (slug: string, key: string) => ['w', slug, 'project', key, 'suggestions'],
   time: (slug: string, key: string) => ['w', slug, 'project', key, 'time'],
   reports: (slug: string, key: string) => ['w', slug, 'project', key, 'reports'],
   lists: (slug: string) => ['w', slug, 'list'],
@@ -538,6 +542,89 @@ export function useUpdateIssue(key: string) {
       const current = currentIssue(error);
       if (current) refresh(current);
     },
+  });
+}
+
+/**
+ * Who could take an issue, and issues like it. It is asked with POST, so that titles stay out of the
+ * server's logs, but changes nothing. The last answer stays while a new one for the project comes.
+ */
+export function useSuggestions(
+  key: string,
+  about: Body<`${typeof w}/projects/{key}/suggestions`, 'post'> | null,
+  /** Raised when the issue changes, to ask again. */
+  version?: number,
+) {
+  const { workspace } = useAddress();
+  const project = keys.suggestions(workspace, key);
+  return useQuery({
+    enabled: about !== null && key !== '',
+    queryKey: [...project, about, version],
+    queryFn: () =>
+      read(
+        api.POST(`${w}/projects/{key}/suggestions`, {
+          params: { path: { workspace, key } },
+          body: about!,
+        }),
+      ),
+    placeholderData: (last, query) =>
+      project.every((part, index) => query?.queryKey[index] === part) ? last : undefined,
+    staleTime: 60_000,
+    // Nobody waits for it, and typing asks again.
+    retry: false,
+  });
+}
+/** The same for every open issue in a sprint or the backlog that nobody has. */
+export function useListSuggestions(sprintId: string | null) {
+  const { workspace, key } = useAddress();
+  return useQuery({
+    queryKey: [...keys.suggestions(workspace, key), 'list', sprintId],
+    queryFn: () =>
+      read(
+        api.POST(`${w}/projects/{key}/suggestions/backlog`, {
+          params: { path: { workspace, key } },
+          body: { sprintId },
+        }),
+      ),
+    // What is being chosen must not change under someone's hands.
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+/**
+ * Gives several issues to several people, one after another. Those that went well stay done, and the
+ * answer says which didn't.
+ */
+export function useAssignIssues() {
+  const { workspace, key: project } = useAddress();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (chosen: { key: string; version: number; assigneeId: string }[]) => {
+      const refused: { key: string; message: string }[] = [];
+      for (const { key, ...body } of chosen) {
+        try {
+          await read(
+            api.PATCH(`${w}/issues/{key}`, { params: { path: { workspace, key } }, body }),
+          );
+        } catch (error) {
+          refused.push({ key, message: (error as Error).message });
+        }
+      }
+      return refused;
+    },
+    onSettled: () =>
+      Promise.all(
+        [
+          keys.backlog(workspace, project),
+          keys.board(workspace, project),
+          keys.changes(workspace, project),
+          keys.lists(workspace),
+          keys.issues(workspace),
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
+      ),
   });
 }
 

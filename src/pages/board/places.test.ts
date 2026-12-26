@@ -14,6 +14,7 @@ import {
 
 const card = (key: string, statusId = 'todo', more: Partial<Card> = {}): Card => ({
   key,
+  branch: key.toLowerCase(),
   statusId,
   type: 'task',
   title: `Title of ${key}`,

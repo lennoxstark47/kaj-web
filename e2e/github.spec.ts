@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, github, signIn, test } from './helpers';
+import { expect, github, signIn, slowDown, test } from './helpers';
 
 const headers = { 'x-kaj-request': '1' };
 const api = (page: Page, workspace: string) => ({
@@ -164,8 +164,9 @@ test('links by hand, and a viewer sees none of it', async ({ page, browser }) =>
   await signIn(arif, 'arif');
   await arif.goto('/w/shebok/GIT/issues/GIT-1');
   await expect(arif.getByText('Reporter', { exact: true })).toBeVisible();
-  // The project uses no repository yet, so there is nothing to say.
-  await expect(arif.getByRole('region', { name: 'Development' })).toHaveCount(0);
+  // The project uses no repository yet, so there is only a name for the branch.
+  await expect(arif.getByRole('region', { name: 'Development' })).toContainText('git-1-');
+  await expect(arif.getByRole('button', { name: 'Link pull request' })).toHaveCount(0);
   await send('put', '/projects/GIT/repositories', { repositories: [shop.id] });
   await arif.reload();
   const panel = arif.getByRole('region', { name: 'Development' });
@@ -194,6 +195,7 @@ test('links by hand, and a viewer sees none of it', async ({ page, browser }) =>
   await accessible(arif);
 
   await pull.getByRole('button', { name: `Actions for web-shop #${number}` }).click();
+  await slowDown(arif, '**/api/v1/w/shebok/projects/GIT');
   await arif.getByRole('menuitem', { name: 'Unlink from GIT-1' }).click();
   await expect(pull).toHaveCount(0);
   await arif.getByRole('button', { name: 'Undo' }).click();

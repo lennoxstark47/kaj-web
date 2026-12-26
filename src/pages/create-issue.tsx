@@ -10,6 +10,7 @@ import {
   useProjectMembers,
   useProjects,
   useSprints,
+  useSuggestions,
   type IssueType,
   type Priority,
 } from '../api/queries';
@@ -19,7 +20,9 @@ import { controlStyle, Field, TextField } from '../components/field';
 import { issueTypes, priorities } from '../components/issue';
 import { MarkdownField } from '../components/markdown-field';
 import { Select } from '../components/select';
+import { SuggestionsPanel } from '../components/suggestion';
 import { useToast } from '../components/toast';
+import { useLater } from '../use-later';
 
 /** What the dialog starts with. A subtask always comes from its parent's page. */
 export type IssueStart = {
@@ -81,6 +84,20 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
   ]);
   const [tried, setTried] = useState(false);
   const pointsWanted = readPoints(points);
+  const suggests = project.data?.permissions.includes('suggestion.view') ?? false;
+  const settled = useLater(`${title.trim()}\n${labels}`);
+  const [settledTitle = '', settledLabels = ''] = settled.split('\n');
+  // A letter or two is like nothing.
+  const about =
+    suggests && type !== 'epic' && settledTitle.length > 2
+      ? {
+          title: settledTitle,
+          type,
+          parent: epic === none ? null : epic,
+          labels: splitLabels(settledLabels).slice(0, 20),
+        }
+      : null;
+  const suggestions = useSuggestions(projectKey, about);
   const submit = () => {
     setTried(true);
     if (pointsWanted === undefined) return;
@@ -125,6 +142,25 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
       onSubmit={submit}
       busy={create.isPending}
       error={project.error?.message ?? members.error?.message ?? sprints.error?.message ?? form}
+      aside={
+        suggests && (
+          <SuggestionsPanel
+            project={project.data?.name ?? projectKey}
+            data={about ? suggestions.data : undefined}
+            waiting={
+              type === 'epic'
+                ? "An epic isn't taken by one person. Its issues are."
+                : suggestions.isError
+                  ? "Suggestions didn't load. You can create the issue without them."
+                  : 'Write a title to see who could take it, and issues like it.'
+            }
+            assignee={assignee === none ? null : assignee}
+            points={pointsWanted}
+            onAssign={setAssignee}
+            onPoints={(next) => setPoints(String(next))}
+          />
+        )
+      }
     >
       {isSubtask ? (
         <p className="text-text-subtle">

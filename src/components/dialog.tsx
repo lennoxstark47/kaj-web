@@ -17,13 +17,22 @@ type Props = {
   error?: string | undefined;
   children?: ReactNode;
   /** 480 px unless told otherwise. */
-  width?: 'medium' | 'wide';
+  width?: 'medium' | 'wide' | 'table';
+  /** Beside the form, or under it on a small screen. It makes the dialog wider. */
+  aside?: ReactNode;
   /** Something was typed, so a click outside doesn't throw it away. */
   dirty?: boolean;
   /** Nothing to submit yet, such as a name still empty. */
   submitDisabled?: boolean;
   /** On the left of the buttons, such as Remove. */
   extra?: ReactNode;
+};
+
+const widths = {
+  small: 'max-w-120',
+  medium: 'max-w-130',
+  wide: 'max-w-160',
+  table: 'max-w-220',
 };
 
 /** The button to return to. A menu item is gone by then, so use the button that opened its menu. */
@@ -48,6 +57,7 @@ export function FormDialog({
   dirty,
   submitDisabled,
   extra,
+  aside,
 }: Props) {
   const content = useRef<HTMLDivElement>(null);
   const openedFrom = useRef<HTMLElement | null>(null);
@@ -79,7 +89,7 @@ export function FormDialog({
           onInteractOutside={(event) => dirty && event.preventDefault()}
           className={clsx(
             'fixed top-1/2 left-1/2 z-40 flex max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-12 bg-bg-raised shadow-modal focus-visible:shadow-modal',
-            width === 'wide' ? 'max-w-160' : width === 'medium' ? 'max-w-130' : 'max-w-120',
+            aside ? 'max-w-250' : widths[width ?? 'small'],
           )}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
@@ -93,12 +103,30 @@ export function FormDialog({
             </Radix.Close>
           </div>
           <form onSubmit={submit} noValidate className="flex min-h-0 flex-col">
-            <div className="flex flex-col gap-4 overflow-y-auto px-6 pt-1 pb-6">
-              {description && (
-                <Radix.Description className="text-text-subtle">{description}</Radix.Description>
+            {/* On a small screen both scroll together, and beside each other each on its own. */}
+            <div
+              className={clsx(
+                'flex min-h-0 flex-col overflow-y-auto',
+                aside && 'lg:flex-row lg:overflow-hidden',
               )}
-              {children}
-              {error && <ErrorNote>{error}</ErrorNote>}
+            >
+              <div
+                className={clsx(
+                  'flex min-w-0 flex-1 flex-col gap-4 px-6 pt-1 pb-6',
+                  aside && 'lg:overflow-y-auto',
+                )}
+              >
+                {description && (
+                  <Radix.Description className="text-text-subtle">{description}</Radix.Description>
+                )}
+                {children}
+                {error && <ErrorNote>{error}</ErrorNote>}
+              </div>
+              {aside && (
+                <div className="border-t border-line bg-bg-sunken p-4 lg:w-90 lg:shrink-0 lg:overflow-y-auto lg:border-l">
+                  {aside}
+                </div>
+              )}
             </div>
             <div className="flex justify-end gap-2 border-t border-line px-6 py-4">
               {extra && <div className="mr-auto">{extra}</div>}

@@ -4533,6 +4533,7 @@ export interface paths {
                 }[];
                 rows: {
                   key: string;
+                  branch: string;
                   /** @enum {string} */
                   type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
                   title: string;
@@ -4580,6 +4581,7 @@ export interface paths {
                 points: number;
                 rows: {
                   key: string;
+                  branch: string;
                   /** @enum {string} */
                   type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
                   title: string;
@@ -4646,6 +4648,259 @@ export interface paths {
     };
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/projects/{key}/suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Who could take an issue and why, and issues like it */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json':
+            | {
+                issue: string;
+              }
+            | {
+                title: string;
+                /** @enum {string} */
+                type: 'story' | 'task' | 'bug' | 'subtask';
+                parent?: string | null;
+                labels?: string[];
+              };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              finished: number;
+              little: boolean;
+              person: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                openPoints: number;
+                issues: string[];
+                reason: string;
+                short: string;
+              } | null;
+              others: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                openPoints: number;
+                issues: string[];
+                reason: string;
+                short: string;
+              }[];
+              alike: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                tries: string;
+                fixed: number;
+                minutes: number | null;
+                points: number | null;
+              }[];
+              open: {
+                key: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                status: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                };
+                assignee: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+              }[];
+              points: {
+                points: number;
+                from: string[];
+              } | null;
+              mistakes: {
+                issue: {
+                  key: string;
+                  title: string;
+                };
+                text: string;
+                /** @enum {string} */
+                from: 'comment' | 'commit';
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/projects/{key}/suggestions/backlog': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Who could take each issue in a sprint or the backlog that nobody has */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            sprintId: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              total: number;
+              issues: {
+                key: string;
+                branch: string;
+                /** @enum {string} */
+                type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                title: string;
+                status: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                };
+                /** @enum {string} */
+                priority: 'urgent' | 'high' | 'medium' | 'low';
+                points: number | null;
+                dueOn: string | null;
+                assignee: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+                parent: {
+                  key: string;
+                  title: string;
+                  /** @enum {string} */
+                  type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                } | null;
+                sprint: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                } | null;
+                version: number;
+                /** Format: date-time */
+                updatedAt: string;
+                claude: {
+                  /** @enum {string} */
+                  action: 'created' | 'moved' | 'updated' | 'restored';
+                  /** Format: date-time */
+                  at: string;
+                  by: string;
+                } | null;
+                suggested: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  reason: string;
+                } | null;
+                little: boolean;
+              }[];
+              people: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                openPoints: number;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
     delete?: never;
     options?: never;
     head?: never;
@@ -5127,6 +5382,7 @@ export interface paths {
             'application/json': {
               issues: {
                 key: string;
+                branch: string;
                 /** @enum {string} */
                 type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
                 title: string;
@@ -5240,6 +5496,7 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              branch: string;
               moves: {
                 /** Format: uuid */
                 statusId: string;
@@ -5483,6 +5740,7 @@ export interface paths {
                 cards: number;
                 issues: {
                   key: string;
+                  branch: string;
                   /** Format: uuid */
                   statusId: string;
                   /** @enum {string} */
@@ -5590,6 +5848,7 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              branch: string;
               moves: {
                 /** Format: uuid */
                 statusId: string;
@@ -5804,6 +6063,7 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              branch: string;
               moves: {
                 /** Format: uuid */
                 statusId: string;
@@ -6014,6 +6274,7 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              branch: string;
               moves: {
                 /** Format: uuid */
                 statusId: string;
@@ -6217,6 +6478,7 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              branch: string;
               moves: {
                 /** Format: uuid */
                 statusId: string;
@@ -6420,6 +6682,7 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              branch: string;
               moves: {
                 /** Format: uuid */
                 statusId: string;
@@ -6938,6 +7201,7 @@ export interface paths {
               /** Format: uuid */
               id: string;
               key: string;
+              branch: string;
               moves: {
                 /** Format: uuid */
                 statusId: string;

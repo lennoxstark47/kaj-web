@@ -81,6 +81,28 @@ export async function restingBox(card: Locator) {
   return (await card.boundingBox())!;
 }
 
+/**
+ * Holds back the answers to some requests for a moment. For a message that must appear although what
+ * it is about has already left the page, because the rest is still being refreshed.
+ */
+export const slowDown = (page: Page, address: string) =>
+  page.route(address, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+
+/**
+ * Chooses from a dropdown with Enter, and waits until the dropdown has the focus again. It takes that
+ * back a moment after it closes. A test that is faster presses its next key on the dropdown, which
+ * then opens and hides everything else, and "the dialog is hidden" would pass for the wrong reason.
+ */
+export async function chooseWithEnter(page: Page, dropdown: string, option: string) {
+  const box = page.getByRole('combobox', { name: dropdown });
+  await box.press('Enter');
+  await page.getByRole('option', { name: option }).press('Enter');
+  await expect(box).toBeFocused();
+}
+
 /** A project for one test of the workflow. Each uses its own, because they run at the same time. */
 export async function newWorkflowProject(page: Page, key: string, titles: string[] = []) {
   const headers = { 'x-kaj-request': '1' };

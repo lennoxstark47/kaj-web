@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+  chooseWithEnter,
   expect,
   newWorkflowProject as newProject,
   restingBox,
@@ -51,10 +52,8 @@ test('a move is added, changed and removed, with the keyboard', async ({ page })
   // Add a move from any status to Done, for project managers only.
   await page.getByRole('button', { name: 'Add move' }).press('Enter');
   await expect(dialog).toBeVisible();
-  await page.getByRole('combobox', { name: 'To' }).press('Enter');
-  await page.getByRole('option', { name: 'Done' }).press('Enter');
-  await page.getByRole('combobox', { name: 'Who' }).press('Enter');
-  await page.getByRole('option', { name: 'Project managers only' }).press('Enter');
+  await chooseWithEnter(page, 'To', 'Done');
+  await chooseWithEnter(page, 'Who', 'Project managers only');
   await page.getByRole('checkbox', { name: 'Points' }).check();
   await dialog.getByRole('button', { name: 'Add move' }).press('Enter');
   await expect(dialog).toBeHidden();
@@ -65,8 +64,7 @@ test('a move is added, changed and removed, with the keyboard', async ({ page })
 
   // The same move again is refused while the dialog is open.
   await page.getByRole('button', { name: 'Add move' }).press('Enter');
-  await page.getByRole('combobox', { name: 'To' }).press('Enter');
-  await page.getByRole('option', { name: 'Done' }).press('Enter');
+  await chooseWithEnter(page, 'To', 'Done');
   await expect(dialog.getByText('That move is already in the list.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Add move' })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Cancel' }).press('Enter');

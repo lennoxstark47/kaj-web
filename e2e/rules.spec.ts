@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, github, newWorkflowProject as newProject, signIn, test } from './helpers';
+import {
+  chooseWithEnter,
+  expect,
+  github,
+  newWorkflowProject as newProject,
+  signIn,
+  test,
+} from './helpers';
 
 const headers = { 'x-kaj-request': '1' };
 const base = '/api/v1/w/shebok';
@@ -70,12 +77,9 @@ test('a project manager makes, changes, orders and removes rules with the keyboa
   await page.getByRole('button', { name: 'Add condition' }).press('Enter');
   const what = page.getByRole('combobox', { name: 'Condition 1: what' });
   await expect(what).toBeFocused();
-  await page.getByRole('combobox', { name: 'Condition 1: value' }).press('Enter');
-  await page.getByRole('option', { name: 'Bug' }).press('Enter');
-  await page.getByRole('combobox', { name: 'Action 1: what' }).press('Enter');
-  await page.getByRole('option', { name: 'Set priority' }).press('Enter');
-  await page.getByRole('combobox', { name: 'Action 1: value' }).press('Enter');
-  await page.getByRole('option', { name: 'High' }).press('Enter');
+  await chooseWithEnter(page, 'Condition 1: value', 'Bug');
+  await chooseWithEnter(page, 'Action 1: what', 'Set priority');
+  await chooseWithEnter(page, 'Action 1: value', 'High');
   // Added and taken out again. The focus stays near.
   await page.getByRole('button', { name: 'Add action' }).press('Enter');
   await page.getByRole('button', { name: 'Remove action 2' }).press('Enter');
@@ -215,7 +219,7 @@ test('removing a status says which rules pause, and a paused rule says why', asy
   await expect(page.getByRole('switch')).not.toBeChecked();
   // Turning it on is refused until it names a status that is there.
   await page.getByRole('switch').click();
-  await expect(page.getByText('Talk means review is still off')).toBeVisible();
+  await expect(page.getByText('Talk means review is still off', { exact: true })).toBeVisible();
   await expect(page.getByRole('switch')).not.toBeChecked();
 });
 

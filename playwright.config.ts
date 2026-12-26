@@ -20,6 +20,9 @@ export default defineConfig({
   // 45, not 30: a test that opens a second browser needs room when the machine is busy. A hang
   // still fails, just later.
   timeout: 45_000,
+  // 10, not 5: on GitHub's machines a page can need more than five seconds to show what it loads.
+  // It only takes longer when something is really missing.
+  expect: { timeout: 10_000 },
   use: {
     baseURL: url,
     browserName: 'chromium',
