@@ -16,6 +16,7 @@ const change = (time: string, more: Partial<Change> & { on?: string } = {}): Cha
     by: priya,
     throughClaude: Boolean(rest.tokenId),
     throughGithub: false,
+    rule: null,
     tokenId: null,
     action: 'issue.updated',
     field: null,
@@ -250,5 +251,47 @@ describe('GitHub', () => {
       newValue: { repositories },
     });
     expect(said([one])).toEqual([words]);
+  });
+});
+
+describe('rules', () => {
+  const rule = { id: 'r', name: 'Merged means done' };
+
+  it('keep apart from what their person did at the same moment', () => {
+    const changes = [
+      change('10:00', { ...moved, rule }),
+      change('10:00', { action: 'comment.added', rule }),
+      change('10:00', moved),
+      change('10:00', { ...moved, rule: { id: null, name: null } }),
+    ];
+    const groups = groupChanges(changes);
+    expect(groups.map((group) => group.changes.length)).toEqual([2, 1, 1]);
+    expect(flat(describeGroup(groups[0]!))).toBe('updated 1 issue and added a comment');
+    expect(rowsOf(groups[0]!)).toMatchObject([
+      { status: { from: todo, to: doing }, note: 'Commented' },
+    ]);
+  });
+
+  it('are named when someone makes, changes or pauses one', () => {
+    const about = (action: string, more: Partial<Change> = {}) =>
+      flat(
+        describeGroup({
+          id: 'g',
+          at: '',
+          changes: [
+            change('10:00', { action, issue: null, newValue: { name: 'Merged' }, ...more }),
+          ],
+        }),
+      );
+    expect(about('rule.created')).toBe('made the rule “Merged”');
+    expect(about('rule.turned_off')).toBe('turned off the rule “Merged”');
+    expect(about('rule.removed', { newValue: null, oldValue: { name: 'Merged' } })).toBe(
+      'removed the rule “Merged”',
+    );
+    expect(about('rule.reordered', { newValue: null })).toBe('changed the order of the rules');
+    expect(about('rule.paused')).toBe('made the rule “Merged” pause');
+    expect(about('rule.paused', { rule, newValue: { name: 'Merged', reason: 'failures' } })).toBe(
+      'was paused, because it was refused 10 times in a row',
+    );
   });
 });

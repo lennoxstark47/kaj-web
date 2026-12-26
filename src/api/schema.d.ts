@@ -2132,6 +2132,7 @@ export interface paths {
                 category: 'todo' | 'active' | 'done';
                 columnId: string | null;
                 issues: number;
+                rules: string[];
               }[];
               columns: {
                 /** Format: uuid */
@@ -2220,6 +2221,7 @@ export interface paths {
                 category: 'todo' | 'active' | 'done';
                 columnId: string | null;
                 issues: number;
+                rules: string[];
               }[];
               columns: {
                 /** Format: uuid */
@@ -2296,6 +2298,7 @@ export interface paths {
                 x: number | null;
                 y: number | null;
                 issues: number;
+                rules: string[];
               }[];
               moves: {
                 name: string | null;
@@ -2407,6 +2410,7 @@ export interface paths {
                 x: number | null;
                 y: number | null;
                 issues: number;
+                rules: string[];
               }[];
               moves: {
                 name: string | null;
@@ -2440,6 +2444,1672 @@ export interface paths {
         };
       };
     };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/projects/{key}/rules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The automation rules of a project in the order they run, and what they can refer to */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              rules: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                trigger:
+                  | {
+                      /** @constant */
+                      kind: 'created';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'status';
+                      /** @default null */
+                      from: string | null;
+                      /** @default null */
+                      to: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'field';
+                      /** @enum {string} */
+                      field:
+                        | 'assignee'
+                        | 'priority'
+                        | 'points'
+                        | 'estimate'
+                        | 'due'
+                        | 'labels'
+                        | 'sprint'
+                        | 'epic'
+                        | 'type';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'comment';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'subtasks';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'pull_opened';
+                      /** @default null */
+                      branch: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'pull_merged';
+                      /** @default null */
+                      branch: string | null;
+                      /** @default true */
+                      every: boolean;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'checks_failed';
+                    };
+                conditions: (
+                  | {
+                      /** @constant */
+                      field: 'type';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @enum {string} */
+                      value: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                    }
+                  | {
+                      /** @constant */
+                      field: 'status';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** Format: uuid */
+                      value: string;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'category';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @enum {string} */
+                      value: 'todo' | 'active' | 'done';
+                    }
+                  | {
+                      /** @constant */
+                      field: 'priority';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @enum {string} */
+                      value: 'urgent' | 'high' | 'medium' | 'low';
+                    }
+                  | {
+                      /** @constant */
+                      field: 'assignee';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      value: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'label';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      value: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'epic';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      value: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'sprint';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @constant */
+                      value: 'active';
+                    }
+                )[];
+                actions: (
+                  | {
+                      /** @constant */
+                      kind: 'status';
+                      /** Format: uuid */
+                      statusId: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'assign';
+                      to: 'reporter' | 'nobody' | string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'priority';
+                      /** @enum {string} */
+                      priority: 'urgent' | 'high' | 'medium' | 'low';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'add_label';
+                      /** Format: uuid */
+                      labelId: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'remove_label';
+                      /** Format: uuid */
+                      labelId: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'sprint';
+                      /** @enum {string} */
+                      to: 'active' | 'backlog';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'comment';
+                      body: string;
+                    }
+                )[];
+                enabled: boolean;
+                actsFor: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                changedAt: string;
+                paused: {
+                  /** Format: date-time */
+                  at: string;
+                  reason: string;
+                } | null;
+                lastRun: {
+                  /** Format: date-time */
+                  at: string;
+                  /** @enum {string} */
+                  result: 'done' | 'nothing' | 'refused' | 'stopped';
+                } | null;
+                removed: boolean;
+                version: number;
+              }[];
+              mostActive: number;
+              choices: {
+                statuses: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                }[];
+                labels: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                }[];
+                epics: {
+                  /** Format: uuid */
+                  id: string;
+                  key: string;
+                  title: string;
+                }[];
+                people: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                }[];
+                github: boolean;
+              };
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Create a rule. It acts for you, and can only do what you can */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name: string;
+            trigger:
+              | {
+                  /** @constant */
+                  kind: 'created';
+                }
+              | {
+                  /** @constant */
+                  kind: 'status';
+                  /** @default null */
+                  from?: string | null;
+                  /** @default null */
+                  to?: string | null;
+                }
+              | {
+                  /** @constant */
+                  kind: 'field';
+                  /** @enum {string} */
+                  field:
+                    | 'assignee'
+                    | 'priority'
+                    | 'points'
+                    | 'estimate'
+                    | 'due'
+                    | 'labels'
+                    | 'sprint'
+                    | 'epic'
+                    | 'type';
+                }
+              | {
+                  /** @constant */
+                  kind: 'comment';
+                }
+              | {
+                  /** @constant */
+                  kind: 'subtasks';
+                }
+              | {
+                  /** @constant */
+                  kind: 'pull_opened';
+                  /** @default null */
+                  branch?: string | null;
+                }
+              | {
+                  /** @constant */
+                  kind: 'pull_merged';
+                  /** @default null */
+                  branch?: string | null;
+                  /** @default true */
+                  every?: boolean;
+                }
+              | {
+                  /** @constant */
+                  kind: 'checks_failed';
+                };
+            /** @default [] */
+            conditions?: (
+              | {
+                  /** @constant */
+                  field: 'type';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  /** @enum {string} */
+                  value: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                }
+              | {
+                  /** @constant */
+                  field: 'status';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  /** Format: uuid */
+                  value: string;
+                }
+              | {
+                  /** @constant */
+                  field: 'category';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  /** @enum {string} */
+                  value: 'todo' | 'active' | 'done';
+                }
+              | {
+                  /** @constant */
+                  field: 'priority';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  /** @enum {string} */
+                  value: 'urgent' | 'high' | 'medium' | 'low';
+                }
+              | {
+                  /** @constant */
+                  field: 'assignee';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  value: string | null;
+                }
+              | {
+                  /** @constant */
+                  field: 'label';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  value: string | null;
+                }
+              | {
+                  /** @constant */
+                  field: 'epic';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  value: string | null;
+                }
+              | {
+                  /** @constant */
+                  field: 'sprint';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  /** @constant */
+                  value: 'active';
+                }
+            )[];
+            actions: (
+              | {
+                  /** @constant */
+                  kind: 'status';
+                  /** Format: uuid */
+                  statusId: string;
+                }
+              | {
+                  /** @constant */
+                  kind: 'assign';
+                  to: 'reporter' | 'nobody' | string;
+                }
+              | {
+                  /** @constant */
+                  kind: 'priority';
+                  /** @enum {string} */
+                  priority: 'urgent' | 'high' | 'medium' | 'low';
+                }
+              | {
+                  /** @constant */
+                  kind: 'add_label';
+                  /** Format: uuid */
+                  labelId: string;
+                }
+              | {
+                  /** @constant */
+                  kind: 'remove_label';
+                  /** Format: uuid */
+                  labelId: string;
+                }
+              | {
+                  /** @constant */
+                  kind: 'sprint';
+                  /** @enum {string} */
+                  to: 'active' | 'backlog';
+                }
+              | {
+                  /** @constant */
+                  kind: 'comment';
+                  body: string;
+                }
+            )[];
+            /** @default false */
+            enabled?: boolean;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              trigger:
+                | {
+                    /** @constant */
+                    kind: 'created';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'status';
+                    /** @default null */
+                    from: string | null;
+                    /** @default null */
+                    to: string | null;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'field';
+                    /** @enum {string} */
+                    field:
+                      | 'assignee'
+                      | 'priority'
+                      | 'points'
+                      | 'estimate'
+                      | 'due'
+                      | 'labels'
+                      | 'sprint'
+                      | 'epic'
+                      | 'type';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'comment';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'subtasks';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'pull_opened';
+                    /** @default null */
+                    branch: string | null;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'pull_merged';
+                    /** @default null */
+                    branch: string | null;
+                    /** @default true */
+                    every: boolean;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'checks_failed';
+                  };
+              conditions: (
+                | {
+                    /** @constant */
+                    field: 'type';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    /** @enum {string} */
+                    value: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                  }
+                | {
+                    /** @constant */
+                    field: 'status';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    /** Format: uuid */
+                    value: string;
+                  }
+                | {
+                    /** @constant */
+                    field: 'category';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    /** @enum {string} */
+                    value: 'todo' | 'active' | 'done';
+                  }
+                | {
+                    /** @constant */
+                    field: 'priority';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    /** @enum {string} */
+                    value: 'urgent' | 'high' | 'medium' | 'low';
+                  }
+                | {
+                    /** @constant */
+                    field: 'assignee';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    value: string | null;
+                  }
+                | {
+                    /** @constant */
+                    field: 'label';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    value: string | null;
+                  }
+                | {
+                    /** @constant */
+                    field: 'epic';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    value: string | null;
+                  }
+                | {
+                    /** @constant */
+                    field: 'sprint';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    /** @constant */
+                    value: 'active';
+                  }
+              )[];
+              actions: (
+                | {
+                    /** @constant */
+                    kind: 'status';
+                    /** Format: uuid */
+                    statusId: string;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'assign';
+                    to: 'reporter' | 'nobody' | string;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'priority';
+                    /** @enum {string} */
+                    priority: 'urgent' | 'high' | 'medium' | 'low';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'add_label';
+                    /** Format: uuid */
+                    labelId: string;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'remove_label';
+                    /** Format: uuid */
+                    labelId: string;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'sprint';
+                    /** @enum {string} */
+                    to: 'active' | 'backlog';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'comment';
+                    body: string;
+                  }
+              )[];
+              enabled: boolean;
+              actsFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              /** Format: date-time */
+              changedAt: string;
+              paused: {
+                /** Format: date-time */
+                at: string;
+                reason: string;
+              } | null;
+              lastRun: {
+                /** Format: date-time */
+                at: string;
+                /** @enum {string} */
+                result: 'done' | 'nothing' | 'refused' | 'stopped';
+              } | null;
+              removed: boolean;
+              version: number;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/projects/{key}/rules/order': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Change the order in which rules run. Send every rule */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            rules: string[];
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              rules: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                trigger:
+                  | {
+                      /** @constant */
+                      kind: 'created';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'status';
+                      /** @default null */
+                      from: string | null;
+                      /** @default null */
+                      to: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'field';
+                      /** @enum {string} */
+                      field:
+                        | 'assignee'
+                        | 'priority'
+                        | 'points'
+                        | 'estimate'
+                        | 'due'
+                        | 'labels'
+                        | 'sprint'
+                        | 'epic'
+                        | 'type';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'comment';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'subtasks';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'pull_opened';
+                      /** @default null */
+                      branch: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'pull_merged';
+                      /** @default null */
+                      branch: string | null;
+                      /** @default true */
+                      every: boolean;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'checks_failed';
+                    };
+                conditions: (
+                  | {
+                      /** @constant */
+                      field: 'type';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @enum {string} */
+                      value: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                    }
+                  | {
+                      /** @constant */
+                      field: 'status';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** Format: uuid */
+                      value: string;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'category';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @enum {string} */
+                      value: 'todo' | 'active' | 'done';
+                    }
+                  | {
+                      /** @constant */
+                      field: 'priority';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @enum {string} */
+                      value: 'urgent' | 'high' | 'medium' | 'low';
+                    }
+                  | {
+                      /** @constant */
+                      field: 'assignee';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      value: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'label';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      value: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'epic';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      value: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'sprint';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @constant */
+                      value: 'active';
+                    }
+                )[];
+                actions: (
+                  | {
+                      /** @constant */
+                      kind: 'status';
+                      /** Format: uuid */
+                      statusId: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'assign';
+                      to: 'reporter' | 'nobody' | string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'priority';
+                      /** @enum {string} */
+                      priority: 'urgent' | 'high' | 'medium' | 'low';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'add_label';
+                      /** Format: uuid */
+                      labelId: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'remove_label';
+                      /** Format: uuid */
+                      labelId: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'sprint';
+                      /** @enum {string} */
+                      to: 'active' | 'backlog';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'comment';
+                      body: string;
+                    }
+                )[];
+                enabled: boolean;
+                actsFor: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                changedAt: string;
+                paused: {
+                  /** Format: date-time */
+                  at: string;
+                  reason: string;
+                } | null;
+                lastRun: {
+                  /** Format: date-time */
+                  at: string;
+                  /** @enum {string} */
+                  result: 'done' | 'nothing' | 'refused' | 'stopped';
+                } | null;
+                removed: boolean;
+                version: number;
+              }[];
+              mostActive: number;
+              choices: {
+                statuses: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                }[];
+                labels: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                }[];
+                epics: {
+                  /** Format: uuid */
+                  id: string;
+                  key: string;
+                  title: string;
+                }[];
+                people: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                }[];
+                github: boolean;
+              };
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/rules/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a rule. History keeps its name */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    /** Change a rule, or turn it on or off. It then acts for you */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name?: string;
+            trigger?:
+              | {
+                  /** @constant */
+                  kind: 'created';
+                }
+              | {
+                  /** @constant */
+                  kind: 'status';
+                  /** @default null */
+                  from?: string | null;
+                  /** @default null */
+                  to?: string | null;
+                }
+              | {
+                  /** @constant */
+                  kind: 'field';
+                  /** @enum {string} */
+                  field:
+                    | 'assignee'
+                    | 'priority'
+                    | 'points'
+                    | 'estimate'
+                    | 'due'
+                    | 'labels'
+                    | 'sprint'
+                    | 'epic'
+                    | 'type';
+                }
+              | {
+                  /** @constant */
+                  kind: 'comment';
+                }
+              | {
+                  /** @constant */
+                  kind: 'subtasks';
+                }
+              | {
+                  /** @constant */
+                  kind: 'pull_opened';
+                  /** @default null */
+                  branch?: string | null;
+                }
+              | {
+                  /** @constant */
+                  kind: 'pull_merged';
+                  /** @default null */
+                  branch?: string | null;
+                  /** @default true */
+                  every?: boolean;
+                }
+              | {
+                  /** @constant */
+                  kind: 'checks_failed';
+                };
+            conditions?: (
+              | {
+                  /** @constant */
+                  field: 'type';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  /** @enum {string} */
+                  value: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                }
+              | {
+                  /** @constant */
+                  field: 'status';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  /** Format: uuid */
+                  value: string;
+                }
+              | {
+                  /** @constant */
+                  field: 'category';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  /** @enum {string} */
+                  value: 'todo' | 'active' | 'done';
+                }
+              | {
+                  /** @constant */
+                  field: 'priority';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  /** @enum {string} */
+                  value: 'urgent' | 'high' | 'medium' | 'low';
+                }
+              | {
+                  /** @constant */
+                  field: 'assignee';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  value: string | null;
+                }
+              | {
+                  /** @constant */
+                  field: 'label';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  value: string | null;
+                }
+              | {
+                  /** @constant */
+                  field: 'epic';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  value: string | null;
+                }
+              | {
+                  /** @constant */
+                  field: 'sprint';
+                  /** @enum {string} */
+                  is: 'is' | 'is_not';
+                  /** @constant */
+                  value: 'active';
+                }
+            )[];
+            actions?: (
+              | {
+                  /** @constant */
+                  kind: 'status';
+                  /** Format: uuid */
+                  statusId: string;
+                }
+              | {
+                  /** @constant */
+                  kind: 'assign';
+                  to: 'reporter' | 'nobody' | string;
+                }
+              | {
+                  /** @constant */
+                  kind: 'priority';
+                  /** @enum {string} */
+                  priority: 'urgent' | 'high' | 'medium' | 'low';
+                }
+              | {
+                  /** @constant */
+                  kind: 'add_label';
+                  /** Format: uuid */
+                  labelId: string;
+                }
+              | {
+                  /** @constant */
+                  kind: 'remove_label';
+                  /** Format: uuid */
+                  labelId: string;
+                }
+              | {
+                  /** @constant */
+                  kind: 'sprint';
+                  /** @enum {string} */
+                  to: 'active' | 'backlog';
+                }
+              | {
+                  /** @constant */
+                  kind: 'comment';
+                  body: string;
+                }
+            )[];
+            enabled?: boolean;
+            version: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              trigger:
+                | {
+                    /** @constant */
+                    kind: 'created';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'status';
+                    /** @default null */
+                    from: string | null;
+                    /** @default null */
+                    to: string | null;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'field';
+                    /** @enum {string} */
+                    field:
+                      | 'assignee'
+                      | 'priority'
+                      | 'points'
+                      | 'estimate'
+                      | 'due'
+                      | 'labels'
+                      | 'sprint'
+                      | 'epic'
+                      | 'type';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'comment';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'subtasks';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'pull_opened';
+                    /** @default null */
+                    branch: string | null;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'pull_merged';
+                    /** @default null */
+                    branch: string | null;
+                    /** @default true */
+                    every: boolean;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'checks_failed';
+                  };
+              conditions: (
+                | {
+                    /** @constant */
+                    field: 'type';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    /** @enum {string} */
+                    value: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                  }
+                | {
+                    /** @constant */
+                    field: 'status';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    /** Format: uuid */
+                    value: string;
+                  }
+                | {
+                    /** @constant */
+                    field: 'category';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    /** @enum {string} */
+                    value: 'todo' | 'active' | 'done';
+                  }
+                | {
+                    /** @constant */
+                    field: 'priority';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    /** @enum {string} */
+                    value: 'urgent' | 'high' | 'medium' | 'low';
+                  }
+                | {
+                    /** @constant */
+                    field: 'assignee';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    value: string | null;
+                  }
+                | {
+                    /** @constant */
+                    field: 'label';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    value: string | null;
+                  }
+                | {
+                    /** @constant */
+                    field: 'epic';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    value: string | null;
+                  }
+                | {
+                    /** @constant */
+                    field: 'sprint';
+                    /** @enum {string} */
+                    is: 'is' | 'is_not';
+                    /** @constant */
+                    value: 'active';
+                  }
+              )[];
+              actions: (
+                | {
+                    /** @constant */
+                    kind: 'status';
+                    /** Format: uuid */
+                    statusId: string;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'assign';
+                    to: 'reporter' | 'nobody' | string;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'priority';
+                    /** @enum {string} */
+                    priority: 'urgent' | 'high' | 'medium' | 'low';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'add_label';
+                    /** Format: uuid */
+                    labelId: string;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'remove_label';
+                    /** Format: uuid */
+                    labelId: string;
+                  }
+                | {
+                    /** @constant */
+                    kind: 'sprint';
+                    /** @enum {string} */
+                    to: 'active' | 'backlog';
+                  }
+                | {
+                    /** @constant */
+                    kind: 'comment';
+                    body: string;
+                  }
+              )[];
+              enabled: boolean;
+              actsFor: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+              };
+              /** Format: date-time */
+              changedAt: string;
+              paused: {
+                /** Format: date-time */
+                at: string;
+                reason: string;
+              } | null;
+              lastRun: {
+                /** Format: date-time */
+                at: string;
+                /** @enum {string} */
+                result: 'done' | 'nothing' | 'refused' | 'stopped';
+              } | null;
+              removed: boolean;
+              version: number;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/rules/{id}/runs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What a rule did in the last 90 days, newest first */
+    get: {
+      parameters: {
+        query?: {
+          limit?: number;
+          after?: string;
+        };
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              rule: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                trigger:
+                  | {
+                      /** @constant */
+                      kind: 'created';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'status';
+                      /** @default null */
+                      from: string | null;
+                      /** @default null */
+                      to: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'field';
+                      /** @enum {string} */
+                      field:
+                        | 'assignee'
+                        | 'priority'
+                        | 'points'
+                        | 'estimate'
+                        | 'due'
+                        | 'labels'
+                        | 'sprint'
+                        | 'epic'
+                        | 'type';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'comment';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'subtasks';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'pull_opened';
+                      /** @default null */
+                      branch: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'pull_merged';
+                      /** @default null */
+                      branch: string | null;
+                      /** @default true */
+                      every: boolean;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'checks_failed';
+                    };
+                conditions: (
+                  | {
+                      /** @constant */
+                      field: 'type';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @enum {string} */
+                      value: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+                    }
+                  | {
+                      /** @constant */
+                      field: 'status';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** Format: uuid */
+                      value: string;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'category';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @enum {string} */
+                      value: 'todo' | 'active' | 'done';
+                    }
+                  | {
+                      /** @constant */
+                      field: 'priority';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @enum {string} */
+                      value: 'urgent' | 'high' | 'medium' | 'low';
+                    }
+                  | {
+                      /** @constant */
+                      field: 'assignee';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      value: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'label';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      value: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'epic';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      value: string | null;
+                    }
+                  | {
+                      /** @constant */
+                      field: 'sprint';
+                      /** @enum {string} */
+                      is: 'is' | 'is_not';
+                      /** @constant */
+                      value: 'active';
+                    }
+                )[];
+                actions: (
+                  | {
+                      /** @constant */
+                      kind: 'status';
+                      /** Format: uuid */
+                      statusId: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'assign';
+                      to: 'reporter' | 'nobody' | string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'priority';
+                      /** @enum {string} */
+                      priority: 'urgent' | 'high' | 'medium' | 'low';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'add_label';
+                      /** Format: uuid */
+                      labelId: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'remove_label';
+                      /** Format: uuid */
+                      labelId: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'sprint';
+                      /** @enum {string} */
+                      to: 'active' | 'backlog';
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'comment';
+                      body: string;
+                    }
+                )[];
+                enabled: boolean;
+                actsFor: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                changedAt: string;
+                paused: {
+                  /** Format: date-time */
+                  at: string;
+                  reason: string;
+                } | null;
+                lastRun: {
+                  /** Format: date-time */
+                  at: string;
+                  /** @enum {string} */
+                  result: 'done' | 'nothing' | 'refused' | 'stopped';
+                } | null;
+                removed: boolean;
+                version: number;
+              };
+              choices: {
+                statuses: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  /** @enum {string} */
+                  category: 'todo' | 'active' | 'done';
+                }[];
+                labels: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                }[];
+                epics: {
+                  /** Format: uuid */
+                  id: string;
+                  key: string;
+                  title: string;
+                }[];
+                people: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                }[];
+                github: boolean;
+              };
+              runs: {
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                at: string;
+                issue: {
+                  key: string;
+                };
+                startedBy: string;
+                /** @enum {string} */
+                result: 'done' | 'nothing' | 'refused' | 'stopped';
+                details: string;
+              }[];
+              next: string | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -2660,6 +4330,10 @@ export interface paths {
                 name: string;
               };
               throughClaude: boolean;
+              rule: {
+                id: string | null;
+                name: string | null;
+              } | null;
               throughGithub: boolean;
               tokenId: string | null;
               action: string;
@@ -2719,7 +4393,7 @@ export interface paths {
     get: {
       parameters: {
         query?: {
-          by?: 'everyone' | 'people' | 'claude' | 'github';
+          by?: 'everyone' | 'people' | 'claude' | 'github' | 'rule';
           change?: 'any' | 'created' | 'status' | 'details' | 'comments' | 'archived' | 'time';
           days?: number;
           limit?: number;
@@ -2752,6 +4426,10 @@ export interface paths {
                   name: string;
                 };
                 throughClaude: boolean;
+                rule: {
+                  id: string | null;
+                  name: string | null;
+                } | null;
                 throughGithub: boolean;
                 tokenId: string | null;
                 action: string;
@@ -3699,6 +5377,10 @@ export interface paths {
                   name: string;
                 };
                 throughClaude: boolean;
+                rule: {
+                  id: string | null;
+                  name: string | null;
+                } | null;
               };
               permissions: string[];
             };
@@ -4045,6 +5727,10 @@ export interface paths {
                   name: string;
                 };
                 throughClaude: boolean;
+                rule: {
+                  id: string | null;
+                  name: string | null;
+                } | null;
               };
               permissions: string[];
             };
@@ -4255,6 +5941,10 @@ export interface paths {
                   name: string;
                 };
                 throughClaude: boolean;
+                rule: {
+                  id: string | null;
+                  name: string | null;
+                } | null;
               };
               permissions: string[];
             };
@@ -4461,6 +6151,10 @@ export interface paths {
                   name: string;
                 };
                 throughClaude: boolean;
+                rule: {
+                  id: string | null;
+                  name: string | null;
+                } | null;
               };
               permissions: string[];
             };
@@ -4660,6 +6354,10 @@ export interface paths {
                   name: string;
                 };
                 throughClaude: boolean;
+                rule: {
+                  id: string | null;
+                  name: string | null;
+                } | null;
               };
               permissions: string[];
             };
@@ -4859,6 +6557,10 @@ export interface paths {
                   name: string;
                 };
                 throughClaude: boolean;
+                rule: {
+                  id: string | null;
+                  name: string | null;
+                } | null;
               };
               permissions: string[];
             };
@@ -4931,6 +6633,10 @@ export interface paths {
                       name: string;
                     };
                     throughClaude: boolean;
+                    rule: {
+                      id: string | null;
+                      name: string | null;
+                    } | null;
                     /** @constant */
                     kind: 'comment';
                     body: string;
@@ -4948,6 +6654,10 @@ export interface paths {
                       name: string;
                     };
                     throughClaude: boolean;
+                    rule: {
+                      id: string | null;
+                      name: string | null;
+                    } | null;
                     /** @constant */
                     kind: 'change';
                     throughGithub: boolean;
@@ -5033,6 +6743,10 @@ export interface paths {
                 name: string;
               };
               throughClaude: boolean;
+              rule: {
+                id: string | null;
+                name: string | null;
+              } | null;
               /** @constant */
               kind: 'comment';
               body: string;
@@ -5153,6 +6867,10 @@ export interface paths {
                 name: string;
               };
               throughClaude: boolean;
+              rule: {
+                id: string | null;
+                name: string | null;
+              } | null;
               /** @constant */
               kind: 'comment';
               body: string;
@@ -5357,6 +7075,10 @@ export interface paths {
                   name: string;
                 };
                 throughClaude: boolean;
+                rule: {
+                  id: string | null;
+                  name: string | null;
+                } | null;
               };
               permissions: string[];
             };

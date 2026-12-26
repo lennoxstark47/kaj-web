@@ -25,6 +25,7 @@ import {
 } from '../../components/issue';
 import { SprintChoice } from '../../components/issue-menu';
 import { Menu, MenuChoice } from '../../components/menu';
+import { madeBy } from '../../components/rule';
 import { TimeBar } from '../../components/time-bar';
 import { useToast } from '../../components/toast';
 import { durationProblem, readDuration, sayHours, writeDuration } from '../../duration';
@@ -265,8 +266,7 @@ export function Details({ issue, project, canWrite }: Props) {
       </p>
       <p className="text-body-sm text-text-subtle">
         Updated {timeAgo(lastChange.at).replace(/^[JY]/, (first) => first.toLowerCase())} by{' '}
-        {lastChange.throughClaude && 'Claude for '}
-        {lastChange.by.name}
+        {madeBy(lastChange)}
       </p>
     </aside>
   );

@@ -9,6 +9,8 @@ export type DraftStatus = {
   name: string;
   category: StatusCategory;
   issues: number;
+  /** Rules that are on and use it. A new one has none. */
+  rules?: string[];
   x: number | null;
   y: number | null;
 };
@@ -157,9 +159,11 @@ export const whyItStays = (draft: Draft, status: DraftStatus): string | null =>
     draft.statuses.filter((item) => item.id !== status.id),
   );
 
-/** Whether someone must choose where issues go: its own, or those of a status removed before it. */
+/** Whether to ask first: issues need a new place, its own or those of a status removed before it, or a rule uses it. */
 export const asksWhereTo = (draft: Draft, status: DraftStatus): boolean =>
-  status.issues > 0 || draft.removed.some((gone) => gone.moveTo === status.id && gone.issues > 0);
+  status.issues > 0 ||
+  (status.rules?.length ?? 0) > 0 ||
+  draft.removed.some((gone) => gone.moveTo === status.id && gone.issues > 0);
 
 /**
  * Takes a status out with every move that touches it. Issues that were to land in it go to moveTo

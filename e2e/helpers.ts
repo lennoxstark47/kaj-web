@@ -26,12 +26,32 @@ export const test = base.extend({
   },
 });
 
+type Cookies = Awaited<ReturnType<ReturnType<Page['context']>['cookies']>>;
+const sessions = new Map<string, Cookies>();
+
+/**
+ * Through the form the first time, and then with the same session. Kaj allows 100 sign-ins from one
+ * address in 15 minutes, and all tests together need more.
+ */
 export async function signIn(page: Page, name: string, secret = password) {
+  const main = page.getByRole('navigation', { name: 'Main' });
+  const known = secret === password ? sessions.get(name) : undefined;
+  if (known) {
+    await page.context().addCookies(known);
+    // Another test may have ended it, by signing out or by a new password.
+    if ((await page.request.get('/api/v1/me')).ok()) {
+      await page.goto('/');
+      await expect(main).toBeVisible();
+      return;
+    }
+    await page.context().clearCookies();
+  }
   await page.goto('/sign-in');
   await page.getByLabel('Email').fill(`${name}@example.com`);
   await page.getByLabel('Password').fill(secret);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  await expect(main).toBeVisible();
+  if (secret === password) sessions.set(name, await page.context().cookies());
 }
 
 export async function linkEmailedTo(address: string) {

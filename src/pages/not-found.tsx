@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { PageNote } from '../components/notes';
 import { useTitle } from '../use-title';
 
-export function NotFound({ what = 'page' }: { what?: 'page' | 'project' | 'issue' }) {
+export function NotFound({ what = 'page' }: { what?: 'page' | 'project' | 'issue' | 'rule' }) {
   useTitle('Not found');
   return (
     <PageNote

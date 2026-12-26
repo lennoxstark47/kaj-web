@@ -3,6 +3,7 @@ import { ArrowRight, Ellipsis, Pencil, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
   useAddComment,
+  useAddress,
   useDeleteComment,
   useEditComment,
   useIssueActivity,
@@ -30,6 +31,7 @@ import {
   pullRequestVerbs,
   shortRepository,
 } from '../../components/pull-request';
+import { MadeByRule, RuleMark } from '../../components/rule';
 import { useToast } from '../../components/toast';
 import { sayHours } from '../../duration';
 import { calendarDateWithWeekday, timeWithClock } from '../../time';
@@ -73,7 +75,7 @@ export function Activity({ issue, project }: { issue: Issue; project: Project })
       <ol className="flex flex-col gap-4">
         {activity.data?.entries.map((entry) => (
           <li key={entry.id}>
-            <EntryView entry={entry} />
+            <EntryView entry={entry} projectKey={project.key} />
           </li>
         ))}
       </ol>
@@ -143,12 +145,15 @@ const nameOf = (entry: Entry) => {
   return (entry.throughClaude ? 'Claude for ' : '') + entry.by.name;
 };
 
-function EntryView({ entry }: { entry: Entry }) {
+function EntryView({ entry, projectKey }: { entry: Entry; projectKey: string }) {
+  const { workspace } = useAddress();
   const { title, body } =
     entry.kind === 'comment' ? { title: '', body: null } : describeChange(entry);
   return (
     <div className="flex items-start gap-3">
-      {fromGithub(entry) ? (
+      {entry.rule ? (
+        <RuleMark />
+      ) : fromGithub(entry) ? (
         <GithubMark />
       ) : entry.throughClaude ? (
         <ClaudeMark size={32} />
@@ -158,7 +163,17 @@ function EntryView({ entry }: { entry: Entry }) {
       <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1.5">
         <div className="flex items-center gap-2">
           <span className="text-body-md-strong">
-            {nameOf(entry)} {title}
+            {entry.rule ? (
+              <MadeByRule
+                rule={entry.rule}
+                by={entry.by}
+                workspace={workspace}
+                projectKey={projectKey}
+              />
+            ) : (
+              nameOf(entry)
+            )}{' '}
+            {title || (entry.rule && 'commented')}
           </span>
           <time dateTime={entry.at} className="shrink-0 text-body-sm text-text-subtle">
             {timeWithClock(entry.at)}
