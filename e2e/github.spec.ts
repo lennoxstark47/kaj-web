@@ -164,8 +164,9 @@ test('links by hand, and a viewer sees none of it', async ({ page, browser }) =>
   await signIn(arif, 'arif');
   await arif.goto('/w/shebok/GIT/issues/GIT-1');
   await expect(arif.getByText('Reporter', { exact: true })).toBeVisible();
-  // The project uses no repository yet, so there is nothing to say.
-  await expect(arif.getByRole('region', { name: 'Development' })).toHaveCount(0);
+  // The project uses no repository yet, so there is only a name for the branch.
+  await expect(arif.getByRole('region', { name: 'Development' })).toContainText('git-1-');
+  await expect(arif.getByRole('button', { name: 'Link pull request' })).toHaveCount(0);
   await send('put', '/projects/GIT/repositories', { repositories: [shop.id] });
   await arif.reload();
   const panel = arif.getByRole('region', { name: 'Development' });

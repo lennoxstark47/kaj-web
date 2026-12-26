@@ -8,6 +8,7 @@ import {
   useAddress,
   useIssue,
   useProject,
+  useSuggestions,
   useUpdateIssue,
   type Issue,
   type Project,
@@ -23,6 +24,7 @@ import { MarkdownField } from '../../components/markdown-field';
 import { Menu } from '../../components/menu';
 import { madeBy } from '../../components/rule';
 import { ErrorNote, LoadProblem } from '../../components/notes';
+import { BeforeYouStart } from '../../components/suggestion';
 import { useCreateIssueDialog } from '../../layout/app-layout';
 import { useTitle } from '../../use-title';
 import { NotFound } from '../not-found';
@@ -58,6 +60,17 @@ function IssueView({ issue, project }: { issue: Issue; project: Project }) {
   const { workspace } = useAddress();
   const canWrite =
     issue.permissions.includes('issue.write') && !issue.archived && !project.archived;
+  const starting = issue.status.category === 'todo';
+  const asks =
+    canWrite &&
+    issue.permissions.includes('suggestion.view') &&
+    issue.type !== 'epic' &&
+    (starting || (issue.status.category === 'active' && !issue.assignee));
+  const { data: suggestions } = useSuggestions(
+    project.key,
+    asks ? { issue: issue.key } : null,
+    issue.version,
+  );
   return (
     <div className="flex flex-col gap-2 px-8 py-5">
       <nav
@@ -87,10 +100,18 @@ function IssueView({ issue, project }: { issue: Issue; project: Project }) {
         <div className="flex min-w-0 flex-1 flex-col gap-6">
           <Actions issue={issue} project={project} canWrite={canWrite} />
           <Description issue={issue} canWrite={canWrite} />
+          {asks && starting && suggestions && suggestions.mistakes.length > 0 && (
+            <BeforeYouStart data={suggestions} />
+          )}
           <Children issue={issue} />
           <Activity issue={issue} project={project} />
         </div>
-        <Details issue={issue} project={project} canWrite={canWrite} />
+        <Details
+          issue={issue}
+          project={project}
+          canWrite={canWrite}
+          suggestions={asks ? suggestions : undefined}
+        />
       </div>
     </div>
   );

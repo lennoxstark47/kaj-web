@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import {
   ChevronDown,
   ChevronRight,
+  Copy,
   Ellipsis,
   GitCommitHorizontal,
   Link as LinkIcon,
@@ -31,27 +32,44 @@ import {
 } from '../../components/pull-request';
 import { useToast } from '../../components/toast';
 
-/** Pull requests that belong to the issue. The server leaves them out for those who may not see any. */
+/**
+ * Pull requests that belong to the issue, or the name for its branch while there is none. The server
+ * leaves pull requests out when the project uses no repository.
+ */
 export function Development({ issue, canWrite }: { issue: Issue; canWrite: boolean }) {
   useMinute();
   const [linking, setLinking] = useState(false);
+  const copy = useCopy();
+  if (!issue.permissions.includes('development.view')) return null;
   const pulls = issue.pullRequests;
-  if (!pulls) return null;
   return (
     <section aria-label="Development" className="overflow-hidden rounded-8 border border-line">
       <div className="flex h-11.5 items-center border-b border-line pr-1 pl-4">
         <h2 className="flex-1 text-body-md-strong">Development</h2>
-        {canWrite && (
+        {canWrite && pulls && (
           <Button kind="subtle" onClick={() => setLinking(true)}>
             Link pull request
           </Button>
         )}
       </div>
-      {pulls.length === 0 ? (
-        <p className="p-4 text-text-subtle">
-          No pull requests yet. One shows here when {issue.key} is in its branch name, title or
-          description.
-        </p>
+      {!pulls?.length ? (
+        <div className="flex flex-col gap-2 p-4">
+          <div className="flex items-center gap-1 rounded-6 bg-bg-sunken py-0.5 pr-1 pl-3">
+            <code title={issue.branch} className="min-w-0 flex-1 truncate font-mono text-code">
+              {issue.branch}
+            </code>
+            <IconButton
+              icon={Copy}
+              label="Copy branch name"
+              onClick={() => void copy(issue.branch, 'Branch name')}
+            />
+          </div>
+          <p className="text-text-subtle">
+            {pulls
+              ? 'No pull requests yet. Use this name for the branch, and its pull request shows here.'
+              : 'Use this name for the branch, so that everyone can find the issue it belongs to.'}
+          </p>
+        </div>
       ) : (
         <ul className="flex flex-col gap-4 p-4">
           {pulls.map((pull) => (

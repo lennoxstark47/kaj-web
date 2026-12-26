@@ -127,25 +127,3 @@ export const shortRepository = (name: string) => name.split('/').at(-1)!;
 /** "12 min ago", "2 h ago", "yesterday", "21 Dec", in the middle of a sentence. */
 export const shortAgoInText = (iso: string) =>
   timeShort(iso).replace(/^(Just now|Yesterday)$/, (word) => word.toLowerCase());
-
-const longestBranch = 60;
-
-/**
- * A name for a branch, with the issue's key in it: "med-42-split-one-order". A number joins the word
- * before it, or "after MED 7" would become a second key and link the pull request to MED-7 too.
- */
-export function branchName(key: string, title: string) {
-  const words =
-    title
-      .normalize('NFKD')
-      .replace(/[\u0300-\u036f'’]/g, '')
-      .toLowerCase()
-      .match(/[a-z0-9]+/g) ?? [];
-  let name = key.toLowerCase();
-  for (const [index, word] of words.entries()) {
-    const joined = index > 0 && /^\d/.test(word) ? word : `-${word}`;
-    if (name.length + joined.length > longestBranch) break;
-    name += joined;
-  }
-  return name;
-}

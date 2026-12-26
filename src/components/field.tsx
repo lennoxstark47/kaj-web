@@ -64,15 +64,27 @@ export function TextField({
   );
 }
 
-/** For a list to choose from. It goes inside its label. */
-export function Checkbox({ checked, onChange }: { checked: boolean; onChange: () => void }) {
+/** For a list to choose from. It goes inside its label, or has one of its own where there is none. */
+export function Checkbox({
+  checked,
+  onChange,
+  disabled = false,
+  label,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  disabled?: boolean;
+  label?: string;
+}) {
   return (
     <span className="relative flex size-4 shrink-0">
       <input
         type="checkbox"
         checked={checked}
         onChange={onChange}
-        className="peer size-4 cursor-pointer appearance-none rounded-4 border border-line-strong bg-bg-surface checked:border-transparent checked:bg-brand-600"
+        disabled={disabled}
+        aria-label={label}
+        className="peer size-4 cursor-pointer appearance-none rounded-4 border border-line-strong bg-bg-surface checked:border-transparent checked:bg-brand-600 disabled:cursor-default disabled:border-line-medium"
       />
       <Check
         size={12}
