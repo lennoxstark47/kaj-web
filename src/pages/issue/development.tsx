@@ -98,6 +98,19 @@ function PullRequestView({
   const name = `${shortRepository(pull.repository)} #${pull.number}`;
   const problem = (error: Error) =>
     toast({ problem: true, title: `${issueKey} didn't change`, detail: error.message });
+  // Awaited, not given to mutate(), which forgets what to say once this line has left the page.
+  const remove = async () => {
+    try {
+      await unlink.mutateAsync(pull.id);
+    } catch (error) {
+      return problem(error as Error);
+    }
+    toast({
+      title: `${name} unlinked`,
+      detail: `It no longer shows on ${issueKey}. Nothing changed on GitHub.`,
+      action: { label: 'Undo', run: () => void link.mutateAsync(pull.url).catch(problem) },
+    });
+  };
   const when = pull.mergedAt
     ? `merged ${shortAgoInText(pull.mergedAt)}`
     : pull.closedAt
@@ -128,23 +141,7 @@ function PullRequestView({
               Copy link
             </MenuItem>
             {canWrite && (
-              <MenuItem
-                icon={Unlink}
-                onSelect={() =>
-                  unlink.mutate(pull.id, {
-                    onSuccess: () =>
-                      toast({
-                        title: `${name} unlinked`,
-                        detail: `It no longer shows on ${issueKey}. Nothing changed on GitHub.`,
-                        action: {
-                          label: 'Undo',
-                          run: () => link.mutate(pull.url, { onError: problem }),
-                        },
-                      }),
-                    onError: problem,
-                  })
-                }
-              >
+              <MenuItem icon={Unlink} onSelect={() => void remove()}>
                 Unlink from {issueKey}
               </MenuItem>
             )}

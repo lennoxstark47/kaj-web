@@ -80,19 +80,21 @@ function Row({ member }: { member: ProjectMember }) {
   const toast = useToast();
   const problem = (error: Error) =>
     toast({ problem: true, title: `${member.name}'s access didn't change`, detail: error.message });
-  const remove = () =>
-    removeMember.mutate(member.id, {
-      onError: problem,
-      onSuccess: () =>
-        toast({
-          title: `${member.name} removed`,
-          action: {
-            label: 'Undo',
-            run: () =>
-              void setMember.mutateAsync({ id: member.id, role: member.role }).catch(problem),
-          },
-        }),
+  // Awaited, not given to mutate(), which forgets what to say once this row has left the page.
+  const remove = async () => {
+    try {
+      await removeMember.mutateAsync(member.id);
+    } catch (error) {
+      return problem(error as Error);
+    }
+    toast({
+      title: `${member.name} removed`,
+      action: {
+        label: 'Undo',
+        run: () => void setMember.mutateAsync({ id: member.id, role: member.role }).catch(problem),
+      },
     });
+  };
   return (
     <tr className={`${rowStyle} h-14`}>
       <td className="px-4">
@@ -119,7 +121,7 @@ function Row({ member }: { member: ProjectMember }) {
           label={`Actions for ${member.name}`}
           trigger={<IconButton icon={Ellipsis} label={`Actions for ${member.name}`} />}
         >
-          <MenuItem icon={UserMinus} onSelect={remove}>
+          <MenuItem icon={UserMinus} onSelect={() => void remove()}>
             Remove from project
           </MenuItem>
         </Menu>
