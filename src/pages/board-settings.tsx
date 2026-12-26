@@ -58,6 +58,8 @@ type DraftStatus = {
   name: string;
   category: StatusCategory;
   issues: number;
+  /** Rules that are on and use it. */
+  rules?: string[];
 };
 type DraftColumn = {
   place: string;
@@ -88,6 +90,7 @@ function draftOf(settings: BoardSettings): Draft {
     name: status.name,
     category: status.category,
     issues: status.issues,
+    rules: status.rules,
   }));
   return {
     settingsVersion: settings.settingsVersion,
@@ -269,7 +272,8 @@ export function BoardSettings() {
     const other = orderOf(now).find((place) => place !== status.place);
     // Issues of a status removed before may be on their way here, so they need a new place too.
     const awaited = now.removed.some((gone) => gone.moveTo === status.place && gone.issues > 0);
-    if (status.issues === 0 && !awaited && other) return dropStatus(status, other);
+    if (status.issues === 0 && !awaited && !status.rules?.length && other)
+      return dropStatus(status, other);
     setAsking(status);
   };
 

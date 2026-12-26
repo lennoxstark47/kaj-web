@@ -20,6 +20,9 @@ import { People } from './pages/people';
 import { ProjectLayout } from './pages/project';
 import { ResetPassword } from './pages/reset-password';
 import { SignIn } from './pages/sign-in';
+import { EditRulePage } from './pages/rules/edit';
+import { ReadyMadePage, RulesPage } from './pages/rules/index';
+import { RulePage } from './pages/rules/log';
 import { ReportsPage } from './pages/reports/index';
 import { Start } from './pages/start';
 import { TimeSettings } from './pages/time-settings';
@@ -68,6 +71,11 @@ export const routes: RouteObject[] = [
               { path: 'settings/members', element: <Members /> },
               { path: 'settings/board', element: <BoardSettings /> },
               { path: 'settings/workflow', element: <WorkflowPage /> },
+              { path: 'settings/rules', element: <RulesPage /> },
+              { path: 'settings/rules/new', element: <EditRulePage /> },
+              { path: 'settings/rules/ready-made', element: <ReadyMadePage /> },
+              { path: 'settings/rules/:rule', element: <RulePage /> },
+              { path: 'settings/rules/:rule/edit', element: <EditRulePage /> },
               { path: 'settings/time', element: <TimeSettings /> },
             ],
           },

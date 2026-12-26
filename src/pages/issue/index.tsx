@@ -21,6 +21,7 @@ import { IssueMenuItems, useArchiveWithUndo } from '../../components/issue-menu'
 import { Prose } from '../../components/markdown';
 import { MarkdownField } from '../../components/markdown-field';
 import { Menu } from '../../components/menu';
+import { madeBy } from '../../components/rule';
 import { ErrorNote, LoadProblem } from '../../components/notes';
 import { useCreateIssueDialog } from '../../layout/app-layout';
 import { useTitle } from '../../use-title';
@@ -268,8 +269,7 @@ function Description({ issue, canWrite }: { issue: Issue; canWrite: boolean }) {
             className="flex max-h-80 flex-col gap-2 overflow-y-auto rounded-6 bg-bg-sunken p-3"
           >
             <h3 className="text-body-sm-strong text-text-subtle">
-              New version, by {issue.lastChange.throughClaude && 'Claude for '}
-              {issue.lastChange.by.name}
+              New version, by {madeBy(issue.lastChange)}
             </h3>
             {issue.description.trim() ? (
               <Prose>{issue.description}</Prose>

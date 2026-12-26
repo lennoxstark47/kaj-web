@@ -1,11 +1,11 @@
 import clsx from 'clsx';
-import { Switch } from 'radix-ui';
 import { useId, useState } from 'react';
 import { useAddress, useUpdateProject } from '../api/queries';
 import { Button } from '../components/button';
 import { ErrorNote } from '../components/notes';
 import { RoleNeeded } from '../components/role-needed';
 import { Segments } from '../components/segments';
+import { Switch } from '../components/switch';
 import { useToast } from '../components/toast';
 import { dayOf } from '../time';
 import { useTitle } from '../use-title';
@@ -21,6 +21,7 @@ export function SettingsSegments() {
         { to: `${base}/members`, label: 'Members' },
         { to: `${base}/board`, label: 'Board' },
         { to: `${base}/workflow`, label: 'Workflow' },
+        { to: `${base}/rules`, label: 'Rules', within: true },
         { to: `${base}/time`, label: 'Time' },
       ]}
     />
@@ -115,16 +116,12 @@ export function TimeSettings() {
               reason. Approved weeks can’t be changed.
             </p>
           </div>
-          <Switch.Root
+          <Switch
             id={`${id}-approval`}
-            type="button"
             checked={approval}
-            onCheckedChange={setApproval}
+            onChange={setApproval}
             aria-describedby={`${id}-approval-note`}
-            className="flex h-5 w-9 shrink-0 items-center rounded-full bg-line-strong px-0.5 data-[state=checked]:bg-brand-600"
-          >
-            <Switch.Thumb className="size-4 rounded-full bg-bg-surface transition-transform data-[state=checked]:translate-x-4" />
-          </Switch.Root>
+          />
         </div>
       </section>
       {update.error && <ErrorNote>{update.error.message}</ErrorNote>}

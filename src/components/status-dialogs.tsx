@@ -116,13 +116,14 @@ export function RemoveStatus({
   onClose,
   onRemove,
 }: {
-  status: { name: string; issues: number };
+  status: { name: string; issues: number; rules?: string[] };
   others: { id: string; name: string; category: StatusCategory }[];
   onClose: () => void;
   onRemove: (moveTo: string) => void;
 }) {
   const [moveTo, setMoveTo] = useState(others[0]?.id ?? '');
   const count = status.issues;
+  const rules = status.rules ?? [];
   return (
     <FormDialog
       open
@@ -131,9 +132,18 @@ export function RemoveStatus({
       onClose={onClose}
       onSubmit={() => moveTo && onRemove(moveTo)}
     >
+      {rules.length > 0 && (
+        <p>
+          {rules.length === 1 ? 'A rule uses' : `${rules.length} rules use`} {status.name}, and{' '}
+          {rules.length === 1 ? 'pauses' : 'pause'} when you save:{' '}
+          {rules.map((rule) => `“${rule}”`).join(', ')}.
+        </p>
+      )}
       <p>
         {count === 0
-          ? `Issues from a status you removed were going to ${status.name}.`
+          ? rules.length > 0
+            ? `No issues are in ${status.name} now.`
+            : `Issues from a status you removed were going to ${status.name}.`
           : `${count === 1 ? '1 issue is' : `${count} issues are`} in ${status.name}.`}{' '}
         Choose where they go. Archived issues move too.
       </p>

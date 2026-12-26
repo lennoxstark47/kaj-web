@@ -42,10 +42,10 @@ const settings: WorkflowSettings = {
   settingsVersion: 4,
   workflow: 'restricted',
   statuses: [
-    { id: 'todo', name: 'To do', category: 'todo', x: null, y: null, issues: 3 },
-    { id: 'doing', name: 'In progress', category: 'active', x: 200, y: 0, issues: 1 },
-    { id: 'review', name: 'In review', category: 'active', x: 400, y: 0, issues: 0 },
-    { id: 'done', name: 'Done', category: 'done', x: 600, y: 0, issues: 9 },
+    { id: 'todo', name: 'To do', category: 'todo', x: null, y: null, issues: 3, rules: [] },
+    { id: 'doing', name: 'In progress', category: 'active', x: 200, y: 0, issues: 1, rules: [] },
+    { id: 'review', name: 'In review', category: 'active', x: 400, y: 0, issues: 0, rules: [] },
+    { id: 'done', name: 'Done', category: 'done', x: 600, y: 0, issues: 9, rules: [] },
   ],
   moves: [move('todo', 'doing'), move('doing', 'review'), move('review', 'done')],
 };
@@ -66,7 +66,7 @@ describe('a draft', () => {
   it('starts as what is saved, with nothing new or removed', () => {
     expect(start.settingsVersion).toBe(4);
     expect(start.statuses.every((status) => !status.isNew)).toBe(true);
-    expect(statusIn(start, 'doing')).toMatchObject({ x: 200, y: 0, issues: 1 });
+    expect(statusIn(start, 'doing')).toMatchObject({ x: 200, y: 0, issues: 1, rules: [] });
     expect(start.removed).toEqual([]);
   });
 

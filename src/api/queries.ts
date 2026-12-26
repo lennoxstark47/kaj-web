@@ -47,6 +47,10 @@ export type WorkflowSettings = Ok<`${typeof w}/projects/{key}/workflow`, 'get'>;
 export type Move = WorkflowSettings['moves'][number];
 export type MoveWho = Move['who'];
 export type MoveField = Move['requiredFields'][number];
+export type RuleList = Ok<`${typeof w}/projects/{key}/rules`, 'get'>;
+export type Rule = RuleList['rules'][number];
+export type RuleRun = Ok<`${typeof w}/rules/{id}/runs`, 'get'>['runs'][number];
+export type RuleChoices = RuleList['choices'];
 export type ClaudeNote = NonNullable<Card['claude']>;
 export type AccessToken = Ok<`${typeof w}/tokens`, 'get'>[number];
 export type Change = Ok<`${typeof w}/projects/{key}/activity`, 'get'>['changes'][number];
@@ -62,6 +66,7 @@ type Body<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends
 }
   ? T
   : never;
+export type NewRule = Body<`${typeof w}/projects/{key}/rules`, 'post'>;
 export type NewIssue = Body<`${typeof w}/issues`, 'post'>;
 export type IssueChanges = Omit<Body<`${typeof w}/issues/{key}`, 'patch'>, 'version'>;
 export type Place = { after?: string; before?: string };
@@ -100,6 +105,7 @@ export const keys = {
   projectMembers: (slug: string, key: string) => ['w', slug, 'project', key, 'members'],
   changes: (slug: string, key: string) => ['w', slug, 'project', key, 'changes'],
   board: (slug: string, key: string) => ['w', slug, 'project', key, 'board'],
+  rules: (slug: string, key: string) => ['w', slug, 'project', key, 'rules'],
   boardSettings: (slug: string, key: string) => ['w', slug, 'project', key, 'board-settings'],
   workflow: (slug: string, key: string) => ['w', slug, 'project', key, 'workflow'],
   backlog: (slug: string, key: string) => ['w', slug, 'project', key, 'backlog'],
@@ -219,6 +225,68 @@ export function useBoardSettings() {
     queryFn: () =>
       read(api.GET(`${w}/projects/{key}/board-settings`, { params: { path: { workspace, key } } })),
   });
+}
+/** The rules of a project, in the order they run, and what they can refer to. */
+export function useRules() {
+  const { workspace, key } = useAddress();
+  return useQuery({
+    queryKey: keys.rules(workspace, key),
+    queryFn: () =>
+      read(api.GET(`${w}/projects/{key}/rules`, { params: { path: { workspace, key } } })),
+    refetchInterval: 10_000,
+  });
+}
+/** One rule and what it did, newest first. */
+export function useRuleRuns(id: string) {
+  const { workspace, key } = useAddress();
+  return useInfiniteQuery({
+    queryKey: [...keys.rules(workspace, key), id],
+    queryFn: ({ pageParam }) =>
+      read(
+        api.GET(`${w}/rules/{id}/runs`, {
+          params: { path: { workspace, id }, query: { ...(pageParam && { after: pageParam }) } },
+        }),
+      ),
+    initialPageParam: '',
+    getNextPageParam: (page) => page.next,
+    refetchInterval: 10_000,
+  });
+}
+export function useCreateRule() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    (body: NewRule) =>
+      read(api.POST(`${w}/projects/{key}/rules`, { params: { path: { workspace, key } }, body })),
+    [keys.rules(workspace, key), keys.changes(workspace, key)],
+  );
+}
+export function useUpdateRule() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    ({ id, ...body }: { id: string } & Body<`${typeof w}/rules/{id}`, 'patch'>) =>
+      read(api.PATCH(`${w}/rules/{id}`, { params: { path: { workspace, id } }, body })),
+    [keys.rules(workspace, key), keys.changes(workspace, key)],
+  );
+}
+export function useRemoveRule() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    (id: string) => read(api.DELETE(`${w}/rules/{id}`, { params: { path: { workspace, id } } })),
+    [keys.rules(workspace, key), keys.changes(workspace, key)],
+  );
+}
+export function useOrderRules() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    (rules: string[]) =>
+      read(
+        api.PUT(`${w}/projects/{key}/rules/order`, {
+          params: { path: { workspace, key } },
+          body: { rules },
+        }),
+      ),
+    [keys.rules(workspace, key)],
+  );
 }
 /** Statuses and columns are saved together, so the board is never half changed. */
 export function useSaveBoardSettings() {
@@ -341,7 +409,7 @@ export function useAllowClaude() {
 }
 
 export type ChangeFilters = {
-  by: 'everyone' | 'people' | 'claude' | 'github';
+  by: 'everyone' | 'people' | 'claude' | 'github' | 'rule';
   change: 'any' | 'created' | 'status' | 'details' | 'comments' | 'time' | 'archived';
   days: number | undefined;
 };
