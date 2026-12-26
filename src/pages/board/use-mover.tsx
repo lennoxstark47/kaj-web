@@ -133,6 +133,7 @@ export function useMover<T extends Item>({
       refocus.current = card.key;
       drop(moving);
     } else if (event.key === 'Escape') {
+      refocus.current = card.key; // Cancelling draws the lanes again, so focus has to follow too.
       drop({ ...moving, to: null });
     } else if (arrows.includes(event.key)) {
       const to = step(lanes, card.key, moving.to!, event.key);
