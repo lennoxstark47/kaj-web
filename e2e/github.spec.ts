@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, github, signIn, test } from './helpers';
+import { expect, github, signIn, slowDown, test } from './helpers';
 
 const headers = { 'x-kaj-request': '1' };
 const api = (page: Page, workspace: string) => ({
@@ -195,6 +195,7 @@ test('links by hand, and a viewer sees none of it', async ({ page, browser }) =>
   await accessible(arif);
 
   await pull.getByRole('button', { name: `Actions for web-shop #${number}` }).click();
+  await slowDown(arif, '**/api/v1/w/shebok/projects/GIT');
   await arif.getByRole('menuitem', { name: 'Unlink from GIT-1' }).click();
   await expect(pull).toHaveCount(0);
   await arif.getByRole('button', { name: 'Undo' }).click();

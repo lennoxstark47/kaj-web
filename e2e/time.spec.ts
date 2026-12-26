@@ -245,6 +245,8 @@ test('a week is submitted, returned, corrected, approved and reopened', async ({
   // Nobody approves their own week, and the page says who can.
   await nadia.goto(`/w/shebok/TWK/time?week=${week}`);
   await nadia.getByRole('button', { name: 'Submit week' }).click();
+  // Saved. Leaving the page before that would cancel it.
+  await expect(nadia.getByRole('button', { name: 'Withdraw' })).toBeVisible();
   await nadia.getByRole('link', { name: /^Approvals/ }).click();
   await nadia.goto(`/w/shebok/TWK/time/approvals?week=${week}`);
   await expect(sheet(nadia).getByRole('row', { name: /Nadia/ })).toContainText(

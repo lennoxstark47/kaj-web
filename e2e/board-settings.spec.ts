@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, restingBox, signIn, test } from './helpers';
+import { chooseWithEnter, expect, restingBox, signIn, test } from './helpers';
 
 /** Each test uses its own project, because they run at the same time. */
 async function newProject(page: Page, key: string, titles: string[]) {
@@ -30,8 +30,7 @@ async function shapeWithKeyboard(page: Page, key: string) {
   await page.keyboard.press('Enter');
   await expect(dialog).toBeVisible();
   await page.getByRole('textbox', { name: 'Name' }).fill('Blocked');
-  await page.getByRole('combobox', { name: 'Category' }).press('Enter');
-  await page.getByRole('option', { name: 'In progress' }).press('Enter');
+  await chooseWithEnter(page, 'Category', 'In progress');
   await dialog.getByRole('button', { name: 'Add status' }).press('Enter');
   await expect(dialog).toBeHidden();
   // Closing gives the button back the focus, which would otherwise close the next menu again.
@@ -193,6 +192,8 @@ test('a status off the board keeps its issues out of it, and says how many', asy
   await page.goto('/w/shebok/BSO/issues/BSO-1');
   await page.getByRole('button', { name: /Status/ }).click();
   await page.getByRole('menuitemradio', { name: 'In review' }).click();
+  // Saved. Leaving the page before that would cancel it.
+  await expect(page.getByRole('button', { name: /In review/ })).toBeVisible();
   await page.goto('/w/shebok/BSO/board');
   await expect(page.getByText('1 issue is in statuses that aren’t on this board.')).toBeVisible();
   await expect(page.locator('[data-card]')).toHaveCount(1);
