@@ -91,6 +91,26 @@ describe('ready-made rules', () => {
     expect(all.map(({ needsGithub }) => needsGithub)).toEqual([true, true, false, false, true]);
   });
 
+  it('send finished subtasks to a review, never to a status for work that failed', () => {
+    const named = (...names: string[]) =>
+      readyMade({
+        ...choices,
+        statuses: [
+          { id: 'todo', name: 'To do', category: 'todo' },
+          ...names.map((name) => ({ id: name, name, category: 'active' as const })),
+          { id: 'done', name: 'Done', category: 'done' },
+        ],
+      }).find(({ rule }) => rule.trigger.kind === 'subtasks')?.name;
+    expect(named('In progress', 'In review', 'QA-Failed')).toBe(
+      'Subtasks finished means In review',
+    );
+    expect(named('Doing', 'Blocked', 'Code review', 'Failed')).toBe(
+      'Subtasks finished means Code review',
+    );
+    expect(named('Doing', 'Testing', 'Failed')).toBe('Subtasks finished means Testing');
+    expect(named('Doing')).toBeUndefined();
+  });
+
   it('are filled in completely', () => {
     for (const { rule } of readyMade(choices)) {
       const draft = draftOf(rule);
