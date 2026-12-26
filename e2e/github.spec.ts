@@ -222,21 +222,55 @@ test('links by hand, and a viewer sees none of it', async ({ page, browser }) =>
   ).toBeVisible();
 });
 
+test('an owner approves, and the person who asked finishes', async ({ page }) => {
+  test.setTimeout(60_000);
+  await signIn(page, 'north');
+  const heading = (name: string) => page.getByRole('heading', { name });
+  const approve = (login: string) =>
+    page.request.post(`${github}/stand-in/approve`, { data: { login } });
+  const finish = page.getByRole('button', { name: 'Finish connecting' });
+
+  await page.goto('/w/north/settings/github');
+  await page.getByRole('button', { name: 'Connect GitHub' }).click();
+  await page.getByLabel('Account').fill('north-hospital');
+  await page.getByRole('button', { name: 'Request' }).click();
+  await expect(heading('An owner has to approve this')).toBeVisible();
+  await accessible(page);
+  await page.getByRole('link', { name: 'Go to GitHub settings' }).click();
+
+  // Too early.
+  await finish.click();
+  await expect(heading('GitHub isn’t connected')).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Nothing is waiting for you on GitHub');
+  await page.getByRole('link', { name: 'Go to GitHub settings' }).click();
+
+  // Two companies approve. Only the chosen one comes to this workspace.
+  await approve('north-hospital');
+  await approve('other-company');
+  await finish.click();
+  await expect(heading('Which account?')).toBeVisible();
+  await accessible(page);
+  await page.getByRole('button', { name: 'north-hospital' }).click();
+  await expect(page).toHaveURL('/w/north/settings/github');
+  const account = page.getByRole('region', { name: 'Accounts' }).getByRole('listitem');
+  await expect(account).toHaveCount(1);
+  await expect(account).toContainText('north-hospital');
+  await expect(account).toContainText('1 repository · connected by North Admin');
+  await accessible(page);
+});
+
 test('says what to do when connecting stops halfway', async ({ page }) => {
   const heading = (name: string) => page.getByRole('heading', { name });
   await signIn(page, 'priya');
   // Installed from GitHub's own pages, or in another tab.
   await page.goto('/github/installed?installation_id=5&setup_action=install');
-  await expect(heading('Start from Kaj')).toBeVisible();
+  await expect(heading('One more step in Kaj')).toBeVisible();
   await page.goto('/w/shebok/settings/github');
   await page.getByRole('button', { name: 'Connect another account' }).click();
   await expect(heading('Install Kaj')).toBeVisible();
-  // Someone who isn't an owner of the account can only ask for it.
-  await page.goto('/github/installed?setup_action=request&state=abc');
-  await expect(heading('An owner has to connect this account')).toBeVisible();
   await page.goto('/github/callback?error=access_denied&state=abc');
   await expect(heading('GitHub isn’t connected')).toBeVisible();
-  await expect(page.getByRole('alert')).toContainText('Uninstall it there');
+  await expect(page.getByRole('alert')).toContainText('Finish connecting');
   await page.goto('/github/callback?code=abc&state=not-from-kaj');
   await expect(heading('GitHub isn’t connected')).toBeVisible();
   await accessible(page);
@@ -252,6 +286,7 @@ test('without GitHub settings on the server, it says so and offers nothing', asy
   await page.goto('/w/shebok/settings/github');
   await expect(page.getByText('GitHub isn’t set up on this Kaj server')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Connect GitHub' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Finish connecting' })).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'How to connect' })).toHaveCount(0);
   await accessible(page);
 });
