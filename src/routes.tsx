@@ -7,7 +7,6 @@ import { ActivityPage } from './pages/activity/index';
 import { BacklogPage } from './pages/backlog/index';
 import { BoardPage } from './pages/board/index';
 import { BoardSettings } from './pages/board-settings';
-import { WorkflowSettingsPage } from './pages/workflow-settings';
 import { ClaudeConnection } from './pages/claude-connection';
 import { ForgotPassword } from './pages/forgot-password';
 import { GithubSettings } from './pages/github/index';
@@ -26,6 +25,7 @@ import { Start } from './pages/start';
 import { TimeSettings } from './pages/time-settings';
 import { Approvals } from './pages/time/approvals';
 import { TimePage } from './pages/time/index';
+import { WorkflowPage } from './pages/workflow/index';
 
 export const routes: RouteObject[] = [
   { path: '/sign-in', element: <SignIn /> },
@@ -67,7 +67,7 @@ export const routes: RouteObject[] = [
               { path: 'settings', element: <Navigate to="members" replace /> },
               { path: 'settings/members', element: <Members /> },
               { path: 'settings/board', element: <BoardSettings /> },
-              { path: 'settings/workflow', element: <WorkflowSettingsPage /> },
+              { path: 'settings/workflow', element: <WorkflowPage /> },
               { path: 'settings/time', element: <TimeSettings /> },
             ],
           },

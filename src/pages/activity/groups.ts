@@ -206,6 +206,8 @@ function describeOne({ action, field, oldValue, newValue, by, issue, about }: Ch
     'project.renamed': 'renamed the project',
     'project.archived': 'archived the project',
     'project.restored': 'restored the project',
+    'board.changed': 'changed the board',
+    'workflow.changed': 'changed the workflow',
     'member.added': `added ${who}`,
     'member.role_changed': `changed the role of ${who}`,
     'member.removed': `removed ${who}`,

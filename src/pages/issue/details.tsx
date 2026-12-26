@@ -381,12 +381,15 @@ function StatusButton({
             // The workflow decides; the status it is already in is simply the one with the tick.
             const move = issue.moves.find((item) => item.statusId === status.id);
             const refused = move !== undefined && !move.allowed;
+            const here = status.id === issue.status.id;
+            // What the project calls the move, unless there is a reason it can't be made.
+            const note = refused ? move.short : here ? null : move?.move;
             return {
               value: status.id,
               label: status.name,
               show: <StatusLabel status={status} />,
               disabled: refused,
-              ...(refused && move.short ? { note: move.short } : {}),
+              ...(note ? { note } : {}),
             };
           })}
         />

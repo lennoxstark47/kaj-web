@@ -72,6 +72,8 @@ export function FormDialog({
           }}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
+            // Unless what came of the dialog has the focus already, such as the thing it added.
+            if (document.activeElement !== document.body) return;
             openedFrom.current?.focus();
           }}
           onInteractOutside={(event) => dirty && event.preventDefault()}

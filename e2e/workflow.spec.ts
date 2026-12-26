@@ -1,19 +1,15 @@
 import type { Page } from '@playwright/test';
-import { expect, restingBox, signIn, test } from './helpers';
+import {
+  expect,
+  newWorkflowProject as newProject,
+  restingBox,
+  restrictWorkflow as restrict,
+  signIn,
+  test,
+} from './helpers';
 
-/** Each test uses its own project, because they run at the same time. */
-async function newProject(page: Page, key: string, titles: string[] = []) {
-  const headers = { 'x-kaj-request': '1' };
-  const post = async (path: string, data: object) => {
-    const response = await page.request.post(`/api/v1/w/shebok${path}`, { headers, data });
-    expect(response.status(), await response.text()).toBe(201);
-    return (await response.json()) as { key: string };
-  };
-  await post('/projects', { name: `Workflow ${key}`, key });
-  for (const title of titles) await post('/issues', { project: key, type: 'task', title });
-}
-
-const settingsAt = (key: string) => `/w/shebok/${key}/settings/workflow`;
+/** The moves as a table. The drawing of the same moves has its own tests, in workflow-canvas. */
+const settingsAt = (key: string) => `/w/shebok/${key}/settings/workflow?view=list`;
 const moves = (page: Page) => page.getByRole('table', { name: 'Moves' }).locator('tbody tr');
 
 test('a project manager turns the workflow on, starting from a straight line', async ({ page }) => {
@@ -29,8 +25,8 @@ test('a project manager turns the workflow on, starting from a straight line', a
   await expect(moves(page)).toHaveCount(3);
   await expect(moves(page).first()).toContainText('To do');
   await expect(moves(page).first()).toContainText('In progress');
-  // Nothing leads back to the first status, which the screen says before saving.
-  await expect(page.getByText('Nothing leads to To do.')).toBeVisible();
+  // New issues start in To do, so nothing has to lead back to it.
+  await expect(page.getByText(/^Nothing leads/)).toHaveCount(0);
 
   const saved = page.waitForResponse(
     (r) => r.url().endsWith('/workflow') && r.request().method() === 'PUT',
@@ -89,6 +85,12 @@ test('a move is added, changed and removed, with the keyboard', async ({ page })
   await page.getByRole('button', { name: 'Actions for Any status to Done' }).press('Enter');
   await page.getByRole('menuitem', { name: 'Remove move' }).press('Enter');
   await expect(moves(page)).toHaveCount(before - 1);
+
+  // Without the last move of the line, the screen warns about both ends of it before saving.
+  await page.getByRole('button', { name: 'Actions for In review to Done' }).press('Enter');
+  await page.getByRole('menuitem', { name: 'Remove move' }).press('Enter');
+  await expect(page.getByText('Nothing leads to Done.')).toBeVisible();
+  await expect(page.getByText('Nothing leads out of In review.')).toBeVisible();
 });
 
 test('a second tab is refused when the first has already saved', async ({ page, context }) => {
@@ -127,26 +129,16 @@ test('a developer in the project is told they need the manager role', async ({ p
 
   await signIn(page, 'arif');
   await page.goto(settingsAt('WFD'));
-  await expect(page.getByRole('table', { name: 'Moves' })).toBeHidden();
-  await expect(page.getByText('You need the project manager role to open Settings')).toBeVisible();
-});
+  const refusal = page.getByText('You need the project manager role to open Settings');
+  await expect(refusal).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Moves' })).toHaveCount(0);
 
-/** Turns the workflow on through the API, so a board test starts where it means to. */
-async function restrict(page: Page, key: string, moves: (ids: Record<string, string>) => object[]) {
-  const headers = { 'x-kaj-request': '1' };
-  const read = await page.request.get(`/api/v1/w/shebok/projects/${key}/workflow`);
-  const body = (await read.json()) as {
-    settingsVersion: number;
-    statuses: { id: string; name: string }[];
-  };
-  const ids = Object.fromEntries(body.statuses.map((status) => [status.name, status.id]));
-  const saved = await page.request.put(`/api/v1/w/shebok/projects/${key}/workflow`, {
-    headers,
-    data: { settingsVersion: body.settingsVersion, workflow: 'restricted', moves: moves(ids) },
-  });
-  expect(saved.status(), await saved.text()).toBe(200);
-  return ids;
-}
+  // Nor is there a drawing to look at.
+  await page.goto('/w/shebok/WFD/settings/workflow');
+  await expect(refusal).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Status / })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
+});
 
 const column = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
 const cards = (page: Page, name: string) => column(page, name).locator('[data-card]');
