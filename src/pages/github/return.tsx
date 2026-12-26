@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ApiError } from '../../api/client';
-import { useGithubConfirm, useGithubSignIn } from '../../api/queries';
-import { LoadProblem } from '../../components/notes';
+import { useFinishGithub, useGithubConfirm, useGithubSignIn } from '../../api/queries';
+import { Button } from '../../components/button';
+import { ErrorNote, LoadProblem } from '../../components/notes';
 import { useToast } from '../../components/toast';
 import { SignedOutPage } from '../../layout/signed-out';
 import { useTitle } from '../../use-title';
@@ -26,10 +27,10 @@ export function GithubInstalled() {
   const installationId = Number(search.get('installation_id'));
   if (search.get('setup_action') === 'request') {
     return (
-      <Stopped title="An owner has to connect this account" workspace={workspace}>
-        GitHub sent the owners of that account a request. Approving it doesn’t connect it to Kaj.
-        Ask an owner to decline it, and then to connect GitHub here themselves. They need to be a
-        workspace admin in Kaj.
+      <Stopped title="An owner has to approve this" workspace={workspace}>
+        GitHub sent your request to the owners of that account. They don’t need to use Kaj. When one
+        of them has approved it, open Workspace settings, then GitHub, and choose Finish connecting.
+        You have 30 days after that.
       </Stopped>
     );
   }
@@ -57,7 +58,7 @@ function SignInNext({
   if (next.error) {
     return <Problem error={next.error} workspace={workspace} retry={() => void next.refetch()} />;
   }
-  return <Waiting />;
+  return <Connecting />;
 }
 
 export function GithubCallback() {
@@ -95,11 +96,10 @@ function Finish({ workspace, ...body }: { workspace: string; state: string; code
   if (done.error) {
     return <Problem error={done.error} workspace={workspace} retry={() => void done.refetch()} />;
   }
-  return <Waiting />;
+  return <Connecting />;
 }
 
-const again =
-  'Kaj is installed on that GitHub account but can’t use it yet. Uninstall it there, then connect again.';
+const again = 'To go on, choose Finish connecting in GitHub settings.';
 
 /** Kaj's own messages. For those where the person has to begin again, it says how. */
 function Problem({
@@ -114,6 +114,10 @@ function Problem({
   const code = error instanceof ApiError ? error.code : '';
   // Nothing reached Kaj, so what GitHub sent still works.
   if (code === 'offline') return <LoadProblem error={error} retry={retry} />;
+  if (code === 'github_several') {
+    const { accounts } = (error as ApiError).details as { accounts: Waiting[] };
+    return <ChooseAccount accounts={accounts} workspace={workspace} />;
+  }
   return (
     <Stopped title="GitHub isn’t connected" workspace={workspace}>
       {error.message}
@@ -122,7 +126,40 @@ function Problem({
   );
 }
 
-function Waiting() {
+type Waiting = { installationId: number; name: string };
+
+/** Each may belong to another workspace, so the person says which one is for this one. */
+function ChooseAccount({ accounts, workspace }: { accounts: Waiting[]; workspace: string }) {
+  const finish = useFinishGithub(workspace);
+  return (
+    <SignedOutPage
+      title="Which account?"
+      intro="Several GitHub accounts are waiting for you. Choose the one for this workspace. The others stay as they are."
+    >
+      <ul className="flex flex-col gap-2">
+        {accounts.map(({ installationId, name }) => (
+          <li key={installationId}>
+            <Button
+              kind="secondary"
+              className="w-full"
+              busy={finish.isPending && finish.variables === installationId}
+              onClick={() =>
+                finish.mutate(installationId, {
+                  onSuccess: ({ url }) => window.location.assign(url),
+                })
+              }
+            >
+              {name}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {finish.error && <ErrorNote>{finish.error.message}</ErrorNote>}
+    </SignedOutPage>
+  );
+}
+
+function Connecting() {
   return (
     <SignedOutPage title="Connecting GitHub">
       <p role="status" className="text-text-subtle">
@@ -153,10 +190,11 @@ function Stopped({
   );
 }
 
-/** Someone installed the app from GitHub's own pages, or in another tab. */
+/** An owner approved a request, or someone installed the app from GitHub's own pages or in another tab. */
 const Unknown = () => (
-  <Stopped title="Start from Kaj" workspace={null}>
-    Kaj can’t tell which workspace this is for. Open Workspace settings, then GitHub, and connect
-    from there. If Kaj is already installed on that GitHub account, uninstall it first.
+  <Stopped title="One more step in Kaj" workspace={null}>
+    If you approved this for someone else, you’re done. Tell them to choose Finish connecting in
+    Kaj. If it was for you, open Workspace settings, then GitHub, and choose Finish connecting
+    there.
   </Stopped>
 );

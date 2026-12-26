@@ -794,6 +794,18 @@ export function useConnectGithub() {
     mutationFn: () => read(api.POST(`${w}/github/connect`, { params: { path: { workspace } } })),
   });
 }
+/** The same, after an owner approved a request or after stopping halfway. The number says which one. */
+export function useFinishGithub(workspace: string) {
+  return useMutation({
+    mutationFn: (installationId?: number) =>
+      read(
+        api.POST(`${w}/github/finish`, {
+          params: { path: { workspace } },
+          body: installationId === undefined ? {} : { installationId },
+        }),
+      ),
+  });
+}
 export function useDisconnectGithub() {
   const { workspace } = useAddress();
   return useChange(
