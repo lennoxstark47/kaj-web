@@ -12,6 +12,9 @@ import {
   useSprints,
   useSuggestions,
   useTicketCheck,
+  useTranslatedCheck,
+  useWorkspace,
+  useWriteForMe,
   type IssueType,
   type Priority,
   type TicketFinding,
@@ -25,7 +28,12 @@ import { MarkdownField, type MarkdownHandle } from '../components/markdown-field
 import { ErrorNote } from '../components/notes';
 import { Select } from '../components/select';
 import { SuggestionsPanel } from '../components/suggestion';
-import { NewSubtasks, TicketCheckPart } from '../components/ticket-check';
+import {
+  NewSubtasks,
+  OtherLanguage,
+  TicketCheckPart,
+  type AskAi,
+} from '../components/ticket-check';
 import { useToast } from '../components/toast';
 import { useAfterPress } from '../use-after-press';
 import { useLater } from '../use-later';
@@ -136,8 +144,44 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
     projectKey,
     checks && text ? { type, ...text, dismissed: unwanted } : null,
   );
-  const checked = checks && text && check.data;
-  const finishing = added !== null && (!added.left || check.isPlaceholderData);
+  // With AI, only after a button was pressed. What it said belongs to the text that it was asked about.
+  const workspace = useWorkspace();
+  const canAsk = (workspace.data?.ai && project.data?.permissions.includes('ai.use')) ?? false;
+  const asIs = JSON.stringify([projectKey, type, text]);
+  const translated = useTranslatedCheck(projectKey);
+  const [translatedFor, setTranslatedFor] = useState('');
+  const ofOther = Boolean(check.data?.otherLanguage && translated.data);
+  const stale = ofOther && translatedFor !== asIs;
+  const translate = () => {
+    if (!text) return;
+    setTranslatedFor(asIs);
+    translated.mutate({ type, ...text, dismissed: unwanted });
+  };
+  const write = { end: useWriteForMe(projectKey), pieces: useWriteForMe(projectKey) };
+  const [writtenFor, setWrittenFor] = useState({ end: '', pieces: '' });
+  const asked = (want: 'end' | 'pieces') => {
+    const mine = writtenFor[want] === asIs;
+    return {
+      draft: mine ? write[want].data : undefined,
+      error: mine ? write[want].error?.message : undefined,
+      busy: mine && write[want].isPending,
+    };
+  };
+  const ai: AskAi | null = canAsk
+    ? {
+        end: asked('end'),
+        pieces: asked('pieces'),
+        onAsk: (want) => {
+          if (!text) return;
+          setWrittenFor({ ...writtenFor, [want]: asIs });
+          write[want].mutate({ type, ...text, want });
+        },
+      }
+    : null;
+  const checked = checks && text && (ofOther ? translated.data : check.data);
+  const finishing =
+    added !== null &&
+    (!added.left || (ofOther ? stale || translated.isPending : check.isPlaceholderData));
   const findings = (checked ? checked.findings : []).filter(
     ({ kind }) => !unwanted.includes(kind) && !(finishing && kind === added.kind),
   );
@@ -204,26 +248,42 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
             onPoints={(next) => setPoints(String(next))}
             brief={findings.length > 0}
             check={
-              checked &&
-              // While a line is being finished, "Clear enough" would come too early.
-              (!finishing || findings.length > 0) && (
-                <TicketCheckPart
-                  check={{ ...checked, findings }}
-                  onAdd={({ kind }, lines) => {
-                    field.current?.add(lines);
-                    setAdded({ kind, left: false });
-                  }}
-                  onSplit={setSubtasks}
-                  onShow={(words) => {
-                    const place = findWord(description, words);
-                    if (place) return field.current?.select(place.from, place.to);
-                    const inTitle = findWord(title, words);
-                    titleBox.current?.focus();
-                    if (inTitle) titleBox.current?.setSelectionRange(inTitle.from, inTitle.to);
-                  }}
-                  onDismiss={(kind) => setDismissed([...dismissed, kind])}
-                  onAgain={readText}
-                />
+              checked && (
+                <>
+                  {/* While a line is being finished, "Clear enough" would come too early. */}
+                  {(findings.length > 0 || !(finishing || stale)) && (
+                    <TicketCheckPart
+                      check={{
+                        ...checked,
+                        findings,
+                        longParagraph: checked.longParagraph && !unwanted.includes('pieces'),
+                      }}
+                      ai={ai}
+                      onAdd={({ kind }, lines) => {
+                        field.current?.add(lines);
+                        setAdded({ kind, left: false });
+                      }}
+                      onSplit={setSubtasks}
+                      onShow={(words) => {
+                        const place = findWord(description, words);
+                        if (place) return field.current?.select(place.from, place.to);
+                        const inTitle = findWord(title, words);
+                        titleBox.current?.focus();
+                        if (inTitle) titleBox.current?.setSelectionRange(inTitle.from, inTitle.to);
+                      }}
+                      onDismiss={(kind) => setDismissed([...dismissed, kind])}
+                      onAgain={ofOther ? translate : readText}
+                    />
+                  )}
+                  {canAsk && check.data?.otherLanguage && (!ofOther || stale) && (
+                    <OtherLanguage
+                      again={ofOther}
+                      busy={translated.isPending}
+                      error={translated.error?.message}
+                      onCheck={translate}
+                    />
+                  )}
+                </>
               )
             }
           />

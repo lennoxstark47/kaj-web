@@ -46,7 +46,8 @@ export function MarkdownField({
     return {
       add: (lines) => {
         const before = value.trimEnd() === '' ? '' : `${value.trimEnd()}\n\n`;
-        const spaced = lines.split('\n').map((line) => `${line} `);
+        // A label is to be finished, so there is a space after it.
+        const spaced = lines.split('\n').map((line) => (line.endsWith(':') ? `${line} ` : line));
         onChange(before + spaced.join('\n'));
         const end = before.length + spaced[0]!.length;
         go(end, end);

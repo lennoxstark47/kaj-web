@@ -63,6 +63,8 @@ export type PullRequest = NonNullable<Issue['pullRequests']>[number];
 export type Report = Ok<`${typeof w}/projects/{key}/reports/{sprint}`, 'get'>;
 export type Suggestions = Ok<`${typeof w}/projects/{key}/suggestions`, 'post'>;
 export type TicketCheck = Ok<`${typeof w}/projects/{key}/ticket-check`, 'post'>;
+export type WrittenForMe = Ok<`${typeof w}/projects/{key}/ticket-check/write`, 'post'>;
+export type AiSettings = Ok<`${typeof w}/ai/settings`, 'get'>;
 export type TicketFinding = TicketCheck['findings'][number];
 export type SuggestedPerson = NonNullable<Suggestions['person']>;
 export type ListSuggestions = Ok<`${typeof w}/projects/{key}/suggestions/backlog`, 'post'>;
@@ -117,6 +119,7 @@ export const keys = {
   sprints: (slug: string, key: string) => ['w', slug, 'project', key, 'sprints'],
   suggestions: (slug: string, key: string) => ['w', slug, 'project', key, 'suggestions'],
   ticketCheck: (slug: string, key: string) => ['w', slug, 'project', key, 'ticket-check'],
+  ai: (slug: string) => ['w', slug, 'ai'],
   time: (slug: string, key: string) => ['w', slug, 'project', key, 'time'],
   reports: (slug: string, key: string) => ['w', slug, 'project', key, 'reports'],
   lists: (slug: string) => ['w', slug, 'list'],
@@ -602,6 +605,35 @@ export function useTicketCheck(
     retry: false,
   });
 }
+/**
+ * The same for an issue in another language, which AI translates. It costs tokens, so only a button
+ * starts it, and nothing asks again by itself.
+ */
+export function useTranslatedCheck(key: string) {
+  const { workspace } = useAddress();
+  return useMutation({
+    mutationFn: (body: Body<`${typeof w}/projects/{key}/ticket-check/translated`, 'post'>) =>
+      read(
+        api.POST(`${w}/projects/{key}/ticket-check/translated`, {
+          params: { path: { workspace, key } },
+          body,
+        }),
+      ),
+  });
+}
+/** A draft from AI. It changes nothing: what is used goes into the form first. */
+export function useWriteForMe(key: string) {
+  const { workspace } = useAddress();
+  return useMutation({
+    mutationFn: (body: Body<`${typeof w}/projects/{key}/ticket-check/write`, 'post'>) =>
+      read(
+        api.POST(`${w}/projects/{key}/ticket-check/write`, {
+          params: { path: { workspace, key } },
+          body,
+        }),
+      ),
+  });
+}
 /** The same for every open issue in a sprint or the backlog that nobody has. */
 export function useListSuggestions(sprintId: string | null) {
   const { workspace, key } = useAddress();
@@ -960,6 +992,23 @@ export function useDeleteComment() {
 // GitHub
 
 /** The accounts that are connected, for workspace admins. */
+export function useAiSettings() {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: keys.ai(workspace),
+    queryFn: () => read(api.GET(`${w}/ai/settings`, { params: { path: { workspace } } })),
+  });
+}
+export type AiChanges = Body<`${typeof w}/ai/settings`, 'patch'>;
+export function useUpdateAiSettings() {
+  const { workspace } = useAddress();
+  return useChange(
+    (body: AiChanges) =>
+      read(api.PATCH(`${w}/ai/settings`, { params: { path: { workspace } }, body })),
+    // The workspace says whether the buttons are shown.
+    [keys.ai(workspace), keys.workspace(workspace)],
+  );
+}
 export function useGithub() {
   const { workspace } = useAddress();
   return useQuery({

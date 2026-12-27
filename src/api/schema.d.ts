@@ -669,6 +669,7 @@ export interface paths {
               role: 'admin' | 'member';
               permissions: string[];
               mcpEnabled: boolean;
+              ai: boolean;
             };
           };
         };
@@ -727,6 +728,7 @@ export interface paths {
               role: 'admin' | 'member';
               permissions: string[];
               mcpEnabled: boolean;
+              ai: boolean;
             };
           };
         };
@@ -1244,6 +1246,160 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/ai/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Whether AI is on, its models, and what it cost */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              enabled: boolean;
+              key: {
+                setBy: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                setAt: string;
+              } | null;
+              first: string;
+              second: string;
+              choices: {
+                id: string;
+                name: string;
+              }[];
+              problems: {
+                model: string;
+                /** @enum {string} */
+                problem: 'gone' | 'dearer';
+              }[];
+              monthlyLimitCents: number;
+              spentThisMonth: number;
+              month: string;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Turn AI on or off, replace the key, change the models or the limit */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            enabled?: boolean;
+            key?: string | null;
+            first?: string;
+            second?: string;
+            monthlyLimitCents?: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              enabled: boolean;
+              key: {
+                setBy: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                setAt: string;
+              } | null;
+              first: string;
+              second: string;
+              choices: {
+                id: string;
+                name: string;
+              }[];
+              problems: {
+                model: string;
+                /** @enum {string} */
+                problem: 'gone' | 'dearer';
+              }[];
+              monthlyLimitCents: number;
+              spentThisMonth: number;
+              month: string;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
     trace?: never;
   };
   '/api/v1/w/{workspace}/github': {
@@ -4962,6 +5118,161 @@ export interface paths {
                 pieces: string[];
                 words: string[];
               }[];
+              otherLanguage: boolean;
+              longParagraph: boolean;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/projects/{key}/ticket-check/translated': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** The same for an issue in another language. AI translates it for the check */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+            title: string;
+            /** @default  */
+            description?: string;
+            /** @default [] */
+            dismissed?: ('steps' | 'end' | 'pieces' | 'vague' | 'short')[];
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              checked: boolean;
+              findings: {
+                /** @enum {string} */
+                kind: 'steps' | 'end' | 'pieces' | 'vague' | 'short';
+                title: string;
+                detail: string | null;
+                add: string | null;
+                pieces: string[];
+                words: string[];
+              }[];
+              otherLanguage: boolean;
+              longParagraph: boolean;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/projects/{key}/ticket-check/write': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Draft a “done when” line, or split a paragraph, with AI */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+            title: string;
+            /** @default  */
+            description?: string;
+            /** @enum {string} */
+            want: 'end' | 'pieces';
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              line: string | null;
+              pieces: string[];
+              question: string | null;
             };
           };
         };
