@@ -35,6 +35,7 @@ export function WorkspaceSegments() {
       options={[
         { to: `${base}/people`, label: 'People' },
         { to: `${base}/github`, label: 'GitHub' },
+        { to: `${base}/ai`, label: 'AI' },
       ]}
     />
   );

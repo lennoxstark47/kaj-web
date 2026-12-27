@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 const url = 'http://localhost:47174';
-/** The API's test server plays GitHub too, so nothing leaves this computer. */
+/** The API's test server plays GitHub and OpenRouter too, so nothing leaves this computer. */
 process.env.GITHUB_URL ??= 'http://127.0.0.1:47180';
 process.env.MAIL_OUTBOX_DIR ??= join(tmpdir(), `kaj-e2e-mail-${process.pid}`);
 
@@ -39,6 +39,7 @@ export default defineConfig({
         MAIL_OUTBOX_DIR: process.env.MAIL_OUTBOX_DIR,
         GITHUB_URL: process.env.GITHUB_URL,
         GITHUB_API_URL: 'http://127.0.0.1:47181',
+        OPENROUTER_URL: 'http://127.0.0.1:47182',
       },
       gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
       timeout: 60_000,

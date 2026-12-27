@@ -9,6 +9,7 @@ import { BoardPage } from './pages/board/index';
 import { BoardSettings } from './pages/board-settings';
 import { ClaudeConnection } from './pages/claude-connection';
 import { ForgotPassword } from './pages/forgot-password';
+import { AiSettingsPage } from './pages/ai/index';
 import { GithubSettings } from './pages/github/index';
 import { GithubCallback, GithubInstalled } from './pages/github/return';
 import { Home } from './pages/home';
@@ -55,6 +56,7 @@ export const routes: RouteObject[] = [
           { path: 'settings', caseSensitive: true, element: <Navigate to="people" replace /> },
           { path: 'settings/people', caseSensitive: true, element: <People /> },
           { path: 'settings/github', caseSensitive: true, element: <GithubSettings /> },
+          { path: 'settings/ai', caseSensitive: true, element: <AiSettingsPage /> },
           {
             path: ':key',
             element: <ProjectLayout />,
