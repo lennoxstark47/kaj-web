@@ -64,6 +64,8 @@ export type Report = Ok<`${typeof w}/projects/{key}/reports/{sprint}`, 'get'>;
 export type Suggestions = Ok<`${typeof w}/projects/{key}/suggestions`, 'post'>;
 export type TicketCheck = Ok<`${typeof w}/projects/{key}/ticket-check`, 'post'>;
 export type WrittenForMe = Ok<`${typeof w}/projects/{key}/ticket-check/write`, 'post'>;
+export type CatchUp = Ok<`${typeof w}/issues/{key}/catch-up`, 'post'>;
+export type CatchUpDiscussion = Ok<`${typeof w}/issues/{key}/catch-up/discussion`, 'post'>;
 export type AiSettings = Ok<`${typeof w}/ai/settings`, 'get'>;
 export type TicketFinding = TicketCheck['findings'][number];
 export type SuggestedPerson = NonNullable<Suggestions['person']>;
@@ -488,6 +490,43 @@ export function useIssueActivity(show: 'all' | 'comments' | 'history', limit: nu
     placeholderData: keepPreviousData,
     refetchInterval: 10_000,
     refetchOnWindowFocus: 'always',
+  });
+}
+
+/** Where an issue stands, as far as Kaj can tell by itself. Costs nothing, so it follows the issue. */
+export function useCatchUp(key: string) {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: [...keys.issue(workspace, key), 'catch-up'],
+    queryFn: () =>
+      read(api.POST(`${w}/issues/{key}/catch-up`, { params: { path: { workspace, key } } })),
+    // Whoever opens it wants to know how it is now.
+    refetchOnMount: 'always',
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: 'always',
+  });
+}
+/**
+ * What AI reads in the comments. It can cost tokens, so it is asked once when the panel opens and then
+ * only by a button. Its key isn't under the workspace, where other changes refresh everything. It is
+ * forgotten when the panel closes, because the server remembers it for as long as it is true.
+ */
+export function useCatchUpDiscussion(key: string, enabled: boolean) {
+  const { workspace } = useAddress();
+  return useQuery({
+    enabled,
+    queryKey: ['catch-up-discussion', workspace, key],
+    queryFn: () =>
+      read(
+        api.POST(`${w}/issues/{key}/catch-up/discussion`, {
+          params: { path: { workspace, key } },
+        }),
+      ),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 

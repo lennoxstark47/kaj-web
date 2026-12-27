@@ -192,6 +192,80 @@ test('a ticket in Bangla is made clear with only what the check offers', async (
   await expect(page.getByText('টাকা ফেরত, with 3 subtasks').first()).toBeVisible();
 });
 
+test('a long discussion is read once, and again only with a button', async ({ page }) => {
+  await signIn(page, 'lake');
+  const send = async (path: string, data: object) => {
+    const answer = await page.request.post(`${base}${path}`, { headers, data });
+    expect(answer.ok(), await answer.text()).toBe(true);
+    return (await answer.json()) as { key: string };
+  };
+  const spent = async () => {
+    const answer = await page.request.get(`${base}/ai/settings`);
+    return ((await answer.json()) as { spentThisMonth: number }).spentThisMonth;
+  };
+  await send('/projects', { name: 'AI CAT', key: 'CAT' });
+  const { key: issue } = await send('/issues', { project: 'CAT', type: 'task', title: 'Split it' });
+  const say = (body: string) => send(`/issues/${issue}/comments`, { body });
+  for (const text of [
+    'Three pharmacies made the fee confusing.',
+    'Agreed: Two pharmacies at most.',
+    'The matching is merged.',
+    'Open: Who pays the second delivery fee is not settled.',
+    'I will look at the page tomorrow.',
+  ]) {
+    await say(text);
+  }
+  await page.goto(`/w/lake/CAT/issues/${issue}`);
+  const open = page.getByRole('button', { name: 'Catch me up' });
+  const panel = page.getByRole('region', { name: 'Where this stands' });
+  await open.click();
+  await expect(panel).toContainText('With only a few comments, nothing is sent to AI.');
+  await expect(panel).toContainText('Without AI');
+  await open.click();
+  await expect(panel).toHaveCount(0);
+
+  await say('The page is ready.');
+  await open.press('Enter');
+  await expect(panel).toContainText('From AI');
+  await expect(panel).toContainText('Two pharmacies at most.');
+  await expect(panel).toContainText('Who pays the second delivery fee is not settled.');
+  await expect(panel).toContainText('Someone to take it. Nobody has it now.');
+  await expect(panel).toContainText('Written just now. It isn’t written again until');
+  await accessible(page);
+
+  // From the keyboard to the comment that says so.
+  const source = panel.getByRole('button', { name: /^Lake Admin’s comment, just now/ }).first();
+  await source.press('Enter');
+  const comment = page.getByRole('listitem').filter({ hasText: 'Agreed: Two pharmacies' });
+  await expect(comment).toBeFocused();
+
+  const before = await spent();
+  await panel.getByRole('button', { name: 'Close' }).press('Enter');
+  await expect(panel).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(panel).toContainText('Two pharmacies at most.');
+  expect(await spent()).toBe(before);
+
+  await say('Agreed: The customer pays it.');
+  await expect(panel).toContainText('The comments changed since.', { timeout: 15_000 });
+  await expect(panel).not.toContainText('The customer pays it.');
+  expect(await spent()).toBe(before);
+  await panel.getByRole('button', { name: 'Read them again' }).click();
+  await expect(panel).toContainText('The customer pays it.');
+  await expect(panel).toContainText('Written just now');
+  expect(await spent()).toBeGreaterThan(before);
+
+  await say('Nobody can read this.');
+  await page.reload();
+  await open.click();
+  await expect(panel).toContainText('AI couldn’t do this. The comments are still there to read.');
+  // What code found is there all the same.
+  await expect(panel).toContainText('Someone to take it.');
+  await expect(panel.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await accessible(page);
+});
+
 test('at the limit the buttons say so, and the check goes on', async ({ page }) => {
   await signIn(page, 'lake');
   await turn(page, { monthlyLimitCents: 0 });

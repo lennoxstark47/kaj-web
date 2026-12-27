@@ -235,16 +235,17 @@ function WhatLeaves() {
         {list('Sent to the AI', Check, [
           'The issue’s title and description, for “Write it for me” and “Split it for me”',
           'Its sentences that aren’t in English, for “Check it with AI”',
+          'The title and comments of an issue, for “Catch me up”',
         ])}
         {list('Never sent', X, [
-          'Who did the work, and their email addresses',
+          'Who did the work, who wrote a comment, and their email addresses',
           'Hours, tries and points',
           'Code',
         ])}
       </div>
       <p className="text-body-sm text-text-subtle">
-        If a name is written inside a description, it is sent with that text. Only companies that
-        keep nothing and learn nothing from it are asked.
+        If a name is written inside a description or comment, it is sent with that text. Only
+        companies that keep nothing and learn nothing from it are asked.
       </p>
     </section>
   );
