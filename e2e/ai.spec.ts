@@ -49,7 +49,7 @@ test('without AI, no button for it is shown', async ({ page }) => {
   await title.fill('Refunds for cancelled orders');
   await description.fill('Give the money back to people who cancelled an order in time.');
   await description.blur();
-  await expect(panel).toContainText('It doesn’t say when it’s done');
+  await expect(panel).toContainText('How will you know it’s finished?');
   await expect(button('Write it for me')).toHaveCount(0);
   await title.fill('টাকা ফেরত');
   await description.fill('টাকা ফেরত দিন।');
@@ -105,6 +105,15 @@ test('a draft is shown first, and goes into the form with a button', async ({ pa
   await title.fill('Refunds for cancelled orders');
   await description.fill('Give the money back to people who cancelled an order in time.');
   await description.blur();
+  // With nothing written there is one hint, and nothing to ask AI.
+  const text = await description.inputValue();
+  await description.fill('');
+  await description.blur();
+  await expect(panel).toContainText('Describe what should happen');
+  await expect(panel).not.toContainText('How will you know it’s finished?');
+  await expect(button('Write it for me')).toHaveCount(0);
+  await description.fill(text);
+  await description.blur();
   await button('Write it for me').press('Enter');
   await expect(panel).toContainText('Done when: the customer sees the money in the order history');
   await expect(panel).toContainText('From AI');
@@ -123,6 +132,7 @@ test('a draft is shown first, and goes into the form with a button', async ({ pa
   await description.blur();
   await button('Write it for me').click();
   await expect(panel).toContainText('AI asks: Who gets the refund?');
+  await expect(panel).toContainText('Write the answer in the description, then try again.');
   await description.fill('Nobody can do this by hand at the end of a week.');
   await description.blur();
   await expect(panel).not.toContainText('AI asks');
@@ -160,7 +170,7 @@ test('a ticket in Bangla is made clear with only what the check offers', async (
   await expect(panel).toContainText('Kaj only reads English by itself');
   await accessible(page);
   await button('Check it with AI').click();
-  await expect(panel).toContainText('It doesn’t say when it’s done');
+  await expect(panel).toContainText('How will you know it’s finished?');
   await expect(panel.getByRole('listitem').filter({ hasText: /^টাকা ফেরত দিন$/ })).toBeVisible();
 
   await button('Add line').click();

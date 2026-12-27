@@ -2,9 +2,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-const url = 'http://localhost:47174';
+/**
+ * All ports here are below 32768. Above it, Linux gives them to outgoing connections at random, and the
+ * test server opens many while it fills its database. One that got 47100 stopped a run on GitHub.
+ */
+const url = 'http://localhost:17174';
 /** The API's test server plays GitHub and OpenRouter too, so nothing leaves this computer. */
-process.env.GITHUB_URL ??= 'http://127.0.0.1:47180';
+process.env.GITHUB_URL ??= 'http://127.0.0.1:17180';
 process.env.MAIL_OUTBOX_DIR ??= join(tmpdir(), `kaj-e2e-mail-${process.pid}`);
 
 /** Runs the real API from ../kaj-api on a new database, and the built web app. */
@@ -32,22 +36,22 @@ export default defineConfig({
   webServer: [
     {
       command: 'npm --prefix ../kaj-api run e2e:server',
-      url: 'http://localhost:47100/api/v1/health',
+      url: 'http://localhost:17100/api/v1/health',
       env: {
         KAJ_URL: url,
-        PORT: '47100',
+        PORT: '17100',
         MAIL_OUTBOX_DIR: process.env.MAIL_OUTBOX_DIR,
         GITHUB_URL: process.env.GITHUB_URL,
-        GITHUB_API_URL: 'http://127.0.0.1:47181',
-        OPENROUTER_URL: 'http://127.0.0.1:47182',
+        GITHUB_API_URL: 'http://127.0.0.1:17181',
+        OPENROUTER_URL: 'http://127.0.0.1:17182',
       },
       gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
       timeout: 60_000,
     },
     {
-      command: 'npx vite build --logLevel error && npx vite preview --port 47174',
+      command: 'npx vite build --logLevel error && npx vite preview --port 17174',
       url,
-      env: { KAJ_API_URL: 'http://localhost:47100' },
+      env: { KAJ_API_URL: 'http://localhost:17100' },
       timeout: 60_000,
     },
   ],

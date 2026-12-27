@@ -69,7 +69,7 @@ test('a token is made, shown once, used and revoked', async ({ page, context }) 
   expect(token).toMatch(/^kaj_pat_/);
   await dialog.getByRole('button', { name: 'Copy command' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    `claude mcp add --transport http kaj http://localhost:47174/mcp --header "Authorization: Bearer ${token}"`,
+    `claude mcp add --transport http kaj http://localhost:17174/mcp --header "Authorization: Bearer ${token}"`,
   );
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('link', { name: 'Claude connected' })).toBeVisible();

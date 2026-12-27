@@ -44,13 +44,13 @@ test('a badly written issue is made clear with only what the check offers', asyn
   await description.fill(rough);
   await expect(panel).not.toContainText('Make it clearer');
   await description.blur();
-  await expect(panel).toContainText('It doesn’t say when it’s done');
+  await expect(panel).toContainText('How will you know it’s finished?');
   await expect(panel).toContainText('This looks like 3 pieces of work');
   await accessible(page);
 
   await panel.getByRole('button', { name: 'Add line' }).click();
   await expect(description).toBeFocused();
-  await expect(panel).not.toContainText('It doesn’t say when it’s done');
+  await expect(panel).not.toContainText('How will you know it’s finished?');
   await expect(panel).toContainText('This looks like 3 pieces of work');
   // The cursor is where the sentence goes on.
   await page.keyboard.type('the customer has the full amount back.');

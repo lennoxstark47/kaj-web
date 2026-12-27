@@ -16,7 +16,7 @@ import { dashed } from './suggestion';
 export function sayFindings(findings: TicketFinding[]) {
   if (findings.length === 0) return 'Clear enough to start.';
   const things = findings.length === 1 ? 'One thing' : `${findings.length} things`;
-  return `${things} could be clearer: ${findings.map((finding) => finding.title).join('. ')}.`;
+  return `${things} could be clearer: ${findings.map(({ title }) => (title.endsWith('?') ? title : `${title}.`)).join(' ')}`;
 }
 
 /** What AI was asked to write about the text as it is now. */
@@ -50,10 +50,14 @@ function FromAi({
           {children}
         </>
       )}
-      {empty && (
-        <p className="wrap-anywhere text-text-subtle">
-          {draft.question ? `AI asks: ${draft.question}` : nothing}
-        </p>
+      {empty && !draft.question && <p className="text-text-subtle">{nothing}</p>}
+      {empty && draft.question && (
+        <>
+          <p className="wrap-anywhere">AI asks: {draft.question}</p>
+          <p className="text-body-sm text-text-subtle">
+            Write the answer in the description, then try again.
+          </p>
+        </>
       )}
     </div>
   );
