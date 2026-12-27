@@ -66,6 +66,10 @@ export type TicketCheck = Ok<`${typeof w}/projects/{key}/ticket-check`, 'post'>;
 export type WrittenForMe = Ok<`${typeof w}/projects/{key}/ticket-check/write`, 'post'>;
 export type CatchUp = Ok<`${typeof w}/issues/{key}/catch-up`, 'post'>;
 export type CatchUpDiscussion = Ok<`${typeof w}/issues/{key}/catch-up/discussion`, 'post'>;
+export type ProjectDraft = Ok<`${typeof w}/project-drafts/{id}`, 'get'>;
+export type DraftedProject = NonNullable<ProjectDraft['draft']>;
+export type DraftChoices = ProjectDraft['choices'];
+export type DraftSummary = Ok<`${typeof w}/project-drafts`, 'get'>[number];
 export type AiSettings = Ok<`${typeof w}/ai/settings`, 'get'>;
 export type TicketFinding = TicketCheck['findings'][number];
 export type SuggestedPerson = NonNullable<Suggestions['person']>;
@@ -75,6 +79,7 @@ type Body<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends
 }
   ? T
   : never;
+export type DraftRequest = Body<`${typeof w}/project-drafts`, 'post'>;
 export type NewRule = Body<`${typeof w}/projects/{key}/rules`, 'post'>;
 export type NewIssue = Body<`${typeof w}/issues`, 'post'>;
 export type IssueChanges = Omit<Body<`${typeof w}/issues/{key}`, 'patch'>, 'version'>;
@@ -122,6 +127,8 @@ export const keys = {
   suggestions: (slug: string, key: string) => ['w', slug, 'project', key, 'suggestions'],
   ticketCheck: (slug: string, key: string) => ['w', slug, 'project', key, 'ticket-check'],
   ai: (slug: string) => ['w', slug, 'ai'],
+  drafts: (slug: string) => ['w', slug, 'drafts'],
+  draft: (slug: string, id: string) => ['w', slug, 'drafts', id],
   time: (slug: string, key: string) => ['w', slug, 'project', key, 'time'],
   reports: (slug: string, key: string) => ['w', slug, 'project', key, 'reports'],
   lists: (slug: string) => ['w', slug, 'list'],
@@ -221,6 +228,104 @@ export function useCreateProject() {
       read(api.POST(`${w}/projects`, { params: { path: { workspace } }, body })),
     [keys.projects(workspace)],
   );
+}
+/** Your own drafts of projects. Nobody else sees them. */
+export function useDrafts() {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: keys.drafts(workspace),
+    queryFn: () => read(api.GET(`${w}/project-drafts`, { params: { path: { workspace } } })),
+  });
+}
+/** Looks again every second while it is being written. */
+export function useDraft(id: string) {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: keys.draft(workspace, id),
+    queryFn: () =>
+      read(api.GET(`${w}/project-drafts/{id}`, { params: { path: { workspace, id } } })),
+    refetchInterval: ({ state }) => (state.data?.state === 'reading' ? 1000 : false),
+    // What the person ticked is newer here than on the server.
+    refetchOnWindowFocus: false,
+  });
+}
+/** Sends a file as it is. Kaj reads it and answers how long it is. */
+export function useReadDocument() {
+  const { workspace } = useAddress();
+  return useMutation({
+    mutationFn: (file: File) =>
+      read(
+        api.POST(`${w}/project-drafts/files`, {
+          params: {
+            path: { workspace },
+            // In a header, because addresses are written into logs.
+            header: { 'x-kaj-file-name': encodeURIComponent(file.name) },
+          },
+          headers: { 'content-type': 'application/octet-stream' },
+          body: file as unknown as string,
+          bodySerializer: (body) => body,
+        }),
+      ),
+  });
+}
+export function useForgetDocument() {
+  const { workspace } = useAddress();
+  return useMutation({
+    mutationFn: (id: string) =>
+      read(api.DELETE(`${w}/project-drafts/files/{id}`, { params: { path: { workspace, id } } })),
+  });
+}
+export function useStartDraft() {
+  const { workspace } = useAddress();
+  return useChange(
+    (body: DraftRequest) =>
+      read(api.POST(`${w}/project-drafts`, { params: { path: { workspace } }, body })),
+    [keys.drafts(workspace)],
+  );
+}
+export function useSaveDraftChoices(id: string) {
+  const { workspace } = useAddress();
+  const client = useQueryClient();
+  return useMutation({
+    // One after the other, so that an older one never arrives last.
+    scope: { id: `draft ${id}` },
+    // Whoever leaves the page and comes back finds what they chose, not what was loaded first.
+    onMutate: (choices) =>
+      client.setQueryData<ProjectDraft>(
+        keys.draft(workspace, id),
+        (old) => old && { ...old, choices },
+      ),
+    mutationFn: (body: DraftChoices) =>
+      read(
+        api.PUT(`${w}/project-drafts/{id}/choices`, { params: { path: { workspace, id } }, body }),
+      ),
+  });
+}
+export function useDiscardDraft() {
+  const { workspace } = useAddress();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      read(api.DELETE(`${w}/project-drafts/{id}`, { params: { path: { workspace, id } } })),
+    onSuccess: (_nothing, id) => {
+      client.removeQueries({ queryKey: keys.draft(workspace, id) });
+      return client.invalidateQueries({ queryKey: keys.drafts(workspace), exact: true });
+    },
+  });
+}
+export function useCreateDrafted(id: string) {
+  const { workspace } = useAddress();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: DraftChoices & { name?: string; key?: string }) =>
+      read(
+        api.POST(`${w}/project-drafts/{id}/create`, { params: { path: { workspace, id } }, body }),
+      ),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: keys.projects(workspace) });
+      void client.invalidateQueries({ queryKey: keys.drafts(workspace), exact: true });
+    },
+  });
 }
 export function useUpdateProject() {
   const { workspace, key } = useAddress();

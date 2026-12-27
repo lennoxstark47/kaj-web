@@ -1,21 +1,31 @@
 import clsx from 'clsx';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { useAddress, useProjects, useWorkspace, type ProjectSummary } from '../api/queries';
+import {
+  useAddress,
+  useDrafts,
+  useProjects,
+  useWorkspace,
+  type DraftSummary,
+  type ProjectSummary,
+} from '../api/queries';
 import { Button } from '../components/button';
 import { Avatar, ClaudeMark, Mark } from '../components/identity';
 import { LoadProblem, PageNote } from '../components/notes';
 import { Search } from '../components/search';
-import { pointsDone, SprintBar } from '../components/sprint';
+import { TextLabel } from '../components/issue';
+import { count, pointsDone, SprintBar } from '../components/sprint';
+import { dashed } from '../components/suggestion';
 import { rowStyle, Table, Th } from '../components/table';
 import { useLayout } from '../layout/app-layout';
-import { createdOn, timeAgo } from '../time';
+import { createdOn, dayOf, timeAgo } from '../time';
 import { useTitle } from '../use-title';
 
 export function AllProjects() {
   const { data: workspace } = useWorkspace();
   useTitle('All projects', workspace?.name);
   const projects = useProjects();
+  const drafts = useDrafts();
   const { createProject } = useLayout();
   const [search, setSearch] = useState('');
 
@@ -23,7 +33,8 @@ export function AllProjects() {
     return <LoadProblem error={projects.error} retry={() => void projects.refetch()} />;
   }
   if (!projects.data) return null;
-  if (projects.data.length === 0) {
+  const yours = drafts.data ?? [];
+  if (projects.data.length === 0 && yours.length === 0) {
     return (
       <PageNote
         title="No projects yet"
@@ -44,6 +55,13 @@ export function AllProjects() {
         <h1 className="flex-1 text-title-lg">All projects</h1>
         <Button onClick={createProject}>Create project</Button>
       </div>
+      {yours.length > 0 && (
+        <ul aria-label="Your drafts" className="flex flex-col gap-2">
+          {yours.map((draft) => (
+            <Draft key={draft.id} draft={draft} />
+          ))}
+        </ul>
+      )}
       <Search label="Search projects" value={search} onChange={setSearch} className="w-50" />
       <p role="status" className={found.length > 0 ? 'sr-only' : 'text-text-subtle'}>
         {found.length > 0
@@ -70,6 +88,35 @@ export function AllProjects() {
         </Table>
       )}
     </div>
+  );
+}
+
+const states: Record<DraftSummary['state'], (draft: DraftSummary) => string> = {
+  reading: () => 'Kaj is reading the documents',
+  ready: ({ issues, expiresAt }) => `${count(issues, 'issue')}, kept until ${dayOf(expiresAt)}`,
+  failed: () => 'Kaj couldn’t draft it',
+};
+
+/** A project that doesn't exist yet. Only the person who drafted it sees it. */
+function Draft({ draft }: { draft: DraftSummary }) {
+  const { workspace } = useAddress();
+  return (
+    <li
+      className={clsx(
+        'relative flex min-h-12 flex-wrap items-center gap-x-3 rounded-8 px-4 py-2 hover:bg-brand-50 has-focus-visible:shadow-[inset_0_0_0_2px_var(--color-brand-600)]',
+        dashed,
+      )}
+    >
+      <Link
+        to={`/w/${workspace}/projects/drafts/${draft.id}`}
+        className="min-w-0 truncate text-body-md-strong after:absolute after:inset-0 focus-visible:shadow-none"
+      >
+        {draft.name}
+      </Link>
+      <span className="text-body-sm text-text-subtle">{draft.key}</span>
+      <TextLabel>Draft</TextLabel>
+      <span className="text-body-sm text-text-subtle">{states[draft.state](draft)}</span>
+    </li>
   );
 }
 

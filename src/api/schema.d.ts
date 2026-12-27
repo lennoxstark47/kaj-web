@@ -2070,6 +2070,714 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/w/{workspace}/project-drafts/files': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Read a document. Its text is kept in memory for an hour, and the file not at all */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description The name of the file, as encodeURIComponent writes it */
+          'x-kaj-file-name': string;
+        };
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/octet-stream': string;
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              pages: number;
+              withoutText: number[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/project-drafts/files/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Forget a document that was read */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/project-drafts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List your drafts of projects */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              key: string;
+              /** @enum {string} */
+              state: 'reading' | 'ready' | 'failed';
+              /** Format: date-time */
+              createdAt: string;
+              /** Format: date-time */
+              expiresAt: string;
+              issues: number;
+            }[];
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    /** Draft a project from documents that were read. Read it again until it is ready */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name: string;
+            key: string;
+            sprintWeeks: number;
+            /** Format: date */
+            startsOn: string;
+            sprintPoints: number;
+            /** @default true */
+            sprints?: boolean;
+            /** @default true */
+            workflow?: boolean;
+            files: string[];
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              key: string;
+              /** @enum {string} */
+              state: 'reading' | 'ready' | 'failed';
+              problem: string | null;
+              progress: {
+                done: number;
+                of: number;
+              } | null;
+              /** Format: date-time */
+              createdAt: string;
+              /** Format: date-time */
+              expiresAt: string;
+              draft: {
+                byAi: boolean;
+                compared: boolean;
+                documents: {
+                  name: string;
+                  pages: number;
+                  withoutText: number[];
+                }[];
+                epics: {
+                  id: string;
+                  name: string;
+                  notes: string;
+                }[];
+                sprints: {
+                  id: string;
+                  name: string;
+                  startsOn: string;
+                  endsOn: string;
+                }[];
+                tickets: {
+                  id: string;
+                  /** @enum {string} */
+                  type: 'story' | 'task' | 'bug';
+                  title: string;
+                  notes: string;
+                  doneWhen: string | null;
+                  points: number | null;
+                  epic: string | null;
+                  sprint: string | null;
+                  sources: {
+                    document: number;
+                    page: number | null;
+                    under: string | null;
+                    text: string;
+                  }[];
+                  byAi: boolean;
+                  findings: string[];
+                }[];
+                leftOut: {
+                  id: string;
+                  /** @enum {string} */
+                  type: 'story' | 'task' | 'bug';
+                  title: string;
+                  notes: string;
+                  doneWhen: string | null;
+                  points: number | null;
+                  epic: string | null;
+                  sprint: string | null;
+                  sources: {
+                    document: number;
+                    page: number | null;
+                    under: string | null;
+                    text: string;
+                  }[];
+                  byAi: boolean;
+                  findings: string[];
+                  /** @enum {string} */
+                  why: 'later' | 'done' | 'no_work' | 'too_many';
+                }[];
+                questions: {
+                  id: string;
+                  /** @enum {string} */
+                  kind: 'conflict' | 'no_date' | 'late';
+                  question: string;
+                  detail: string;
+                  sources: {
+                    document: number;
+                    page: number | null;
+                    under: string | null;
+                    text: string;
+                  }[];
+                  tickets: string[];
+                }[];
+                workflow: {
+                  /** @enum {string} */
+                  id: 'managers_finish' | 'review_first' | 'subtasks_first';
+                  source: {
+                    document: number;
+                    page: number | null;
+                    under: string | null;
+                    text: string;
+                  };
+                }[];
+              } | null;
+              choices: {
+                /** @default [] */
+                unticked: string[];
+                /** @default [] */
+                added: string[];
+                /** @default [] */
+                dismissed: string[];
+                /** @default {} */
+                answers: {
+                  [key: string]: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/project-drafts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read one of your drafts */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              key: string;
+              /** @enum {string} */
+              state: 'reading' | 'ready' | 'failed';
+              problem: string | null;
+              progress: {
+                done: number;
+                of: number;
+              } | null;
+              /** Format: date-time */
+              createdAt: string;
+              /** Format: date-time */
+              expiresAt: string;
+              draft: {
+                byAi: boolean;
+                compared: boolean;
+                documents: {
+                  name: string;
+                  pages: number;
+                  withoutText: number[];
+                }[];
+                epics: {
+                  id: string;
+                  name: string;
+                  notes: string;
+                }[];
+                sprints: {
+                  id: string;
+                  name: string;
+                  startsOn: string;
+                  endsOn: string;
+                }[];
+                tickets: {
+                  id: string;
+                  /** @enum {string} */
+                  type: 'story' | 'task' | 'bug';
+                  title: string;
+                  notes: string;
+                  doneWhen: string | null;
+                  points: number | null;
+                  epic: string | null;
+                  sprint: string | null;
+                  sources: {
+                    document: number;
+                    page: number | null;
+                    under: string | null;
+                    text: string;
+                  }[];
+                  byAi: boolean;
+                  findings: string[];
+                }[];
+                leftOut: {
+                  id: string;
+                  /** @enum {string} */
+                  type: 'story' | 'task' | 'bug';
+                  title: string;
+                  notes: string;
+                  doneWhen: string | null;
+                  points: number | null;
+                  epic: string | null;
+                  sprint: string | null;
+                  sources: {
+                    document: number;
+                    page: number | null;
+                    under: string | null;
+                    text: string;
+                  }[];
+                  byAi: boolean;
+                  findings: string[];
+                  /** @enum {string} */
+                  why: 'later' | 'done' | 'no_work' | 'too_many';
+                }[];
+                questions: {
+                  id: string;
+                  /** @enum {string} */
+                  kind: 'conflict' | 'no_date' | 'late';
+                  question: string;
+                  detail: string;
+                  sources: {
+                    document: number;
+                    page: number | null;
+                    under: string | null;
+                    text: string;
+                  }[];
+                  tickets: string[];
+                }[];
+                workflow: {
+                  /** @enum {string} */
+                  id: 'managers_finish' | 'review_first' | 'subtasks_first';
+                  source: {
+                    document: number;
+                    page: number | null;
+                    under: string | null;
+                    text: string;
+                  };
+                }[];
+              } | null;
+              choices: {
+                /** @default [] */
+                unticked: string[];
+                /** @default [] */
+                added: string[];
+                /** @default [] */
+                dismissed: string[];
+                /** @default {} */
+                answers: {
+                  [key: string]: string;
+                };
+              };
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /** Discard one of your drafts */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/project-drafts/{id}/choices': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Keep what you ticked, answered and dismissed */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @default [] */
+            unticked?: string[];
+            /** @default [] */
+            added?: string[];
+            /** @default [] */
+            dismissed?: string[];
+            /** @default {} */
+            answers?: {
+              [key: string]: string;
+            };
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/project-drafts/{id}/create': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Create the project with what is ticked, all of it or nothing */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @default [] */
+            unticked?: string[];
+            /** @default [] */
+            added?: string[];
+            /** @default [] */
+            dismissed?: string[];
+            /** @default {} */
+            answers?: {
+              [key: string]: string;
+            };
+            name?: string;
+            key?: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              key: string;
+              name: string;
+              issues: number;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/w/{workspace}/projects/{key}': {
     parameters: {
       query?: never;
