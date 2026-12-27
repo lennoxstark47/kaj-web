@@ -7,7 +7,7 @@ The server has its own pipeline, described in `deploy/PIPELINE.md` of `kaj-api`.
 ## What happens
 
 1. Types, lint, formatting, unit tests and the build.
-2. The browser tests, against the real API and a new database. They also check that `src/api/schema.d.ts` matches the API. The speed test of a full board only warns, because GitHub's machines vary in speed.
+2. The browser tests, against the real API and a new database. Four machines share them, each with its own database, so a test can't rely on what another one left behind. They also check that `src/api/schema.d.ts` matches the API. The speed test of a full board only warns, because GitHub's machines vary in speed.
 3. The files that were checked go to S3, and CloudFront's copy is cleared.
 4. GitHub checks that the address serves the new version.
 
