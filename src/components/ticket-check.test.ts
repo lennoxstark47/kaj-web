@@ -36,5 +36,8 @@ describe('sayFindings', () => {
       'One thing could be clearer: It’s very short.',
     );
     expect(sayFindings([finding('A'), finding('B')])).toBe('2 things could be clearer: A. B.');
+    expect(sayFindings([finding('Finished?'), finding('B')])).toBe(
+      '2 things could be clearer: Finished? B.',
+    );
   });
 });
