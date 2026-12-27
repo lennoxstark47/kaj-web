@@ -116,7 +116,7 @@ function OpenRouter({
     const found = problems.find((one) => one.model === id)?.problem;
     if (!found) return null;
     return found === 'gone'
-      ? 'OpenRouter doesn’t offer this model any more. Choose another.'
+      ? 'No provider that Kaj may use has this model any more. Choose another.'
       : 'This model costs more than when Kaj chose it.';
   };
   const row = (label: string, value: ReactNode, action: string, what: Changing, about: string) => (

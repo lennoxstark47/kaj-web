@@ -144,12 +144,17 @@ function useShowEntry(entries: Entry[] | undefined) {
   };
 }
 
+/** What stays in the field once a comment is saved: anything that was typed since. */
+export const leftAfter = (saved: string, now: string) =>
+  now.startsWith(saved) ? now.slice(saved.length).trimStart() : now;
+
 function NewComment() {
   const { data: me } = useMe();
   const [body, setBody] = useState('');
   const add = useAddComment();
   const send = () => {
-    if (body.trim() && !add.isPending) add.mutate(body, { onSuccess: () => setBody('') });
+    if (!body.trim() || add.isPending) return;
+    add.mutate(body, { onSuccess: () => setBody((now) => leftAfter(body, now)) });
   };
   return (
     <form
