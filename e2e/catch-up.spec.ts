@@ -30,6 +30,7 @@ test('says what an issue waits for, with sources, from the keyboard', async ({ p
   await expect(panel).toContainText('An answer to “Which pharmacy goes first?”');
   await expect(panel).toContainText('1 of 1 subtask to be finished.');
   await expect(panel).toContainText('Someone to take it.');
+  await expect(panel.getByText('Changes', { exact: true })).toBeVisible();
   await expect(panel).toContainText('created this issue');
   await expect(panel).not.toContainText('Decided');
   for (const colorScheme of ['light', 'dark'] as const) {

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, signIn, test } from './helpers';
+import { expect, signIn, slowDown, test } from './helpers';
 
 const headers = { 'x-kaj-request': '1' };
 async function newIssue(page: Page, fields: object) {
@@ -147,4 +147,21 @@ test('a viewer reads plain text and can comment', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Add a comment' }).fill('Looks right to me');
   await page.keyboard.press('ControlOrMeta+Enter');
   await expect(activity(page)).toContainText('Looks right to me');
+});
+
+test('what is typed while a comment is saved stays in the field', async ({ page }) => {
+  await signIn(page, 'priya');
+  const key = await newIssue(page, { title: 'Two quick comments' });
+  await page.goto(`/w/shebok/PHR/issues/${key}`);
+  await slowDown(page, `**/issues/${key}/comments`);
+  const field = page.getByLabel('Add a comment');
+  await field.fill('The first one.');
+  await page.getByRole('button', { name: 'Add comment' }).click();
+  await field.pressSequentially(' And the second.');
+  const comments = activity(page).getByRole('listitem');
+  await expect(comments.filter({ hasText: 'The first one.' })).toHaveCount(1);
+  await expect(field).toHaveValue('And the second.');
+  await page.getByRole('button', { name: 'Add comment' }).click();
+  await expect(comments.filter({ hasText: 'And the second.' })).toHaveCount(1);
+  await expect(field).toHaveValue('');
 });

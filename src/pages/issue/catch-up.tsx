@@ -251,7 +251,7 @@ export function CatchUpPanel({
             />
           </Row>
           {known.changes.length > 0 && (
-            <Row name="Latest">
+            <Row name="Changes">
               <LatestChanges changes={known.changes} onShow={onShow} />
             </Row>
           )}
