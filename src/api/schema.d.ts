@@ -7358,6 +7358,356 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/w/{workspace}/issues/{key}/catch-up': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Where an issue stands: what it waits for, and what changed last */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              finishedAt: string | null;
+              waitingFor: {
+                text: string;
+                sources: (
+                  | {
+                      /** Format: uuid */
+                      id: string;
+                      /** Format: date-time */
+                      at: string;
+                      by: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                      };
+                      throughClaude: boolean;
+                      rule: {
+                        id: string | null;
+                        name: string | null;
+                      } | null;
+                      /** @constant */
+                      kind: 'comment';
+                    }
+                  | {
+                      /** Format: uuid */
+                      id: string;
+                      /** Format: date-time */
+                      at: string;
+                      by: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                      };
+                      throughClaude: boolean;
+                      rule: {
+                        id: string | null;
+                        name: string | null;
+                      } | null;
+                      /** @constant */
+                      kind: 'change';
+                      throughGithub: boolean;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'pull';
+                      repository: string;
+                      number: number;
+                      url: string;
+                      /** Format: date-time */
+                      updatedAt: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'issue';
+                      key: string;
+                      title: string;
+                      status: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        category: 'todo' | 'active' | 'done';
+                      };
+                    }
+                )[];
+                /** @enum {string} */
+                kind:
+                  | 'status'
+                  | 'changes'
+                  | 'checks'
+                  | 'review'
+                  | 'merge'
+                  | 'answer'
+                  | 'subtask'
+                  | 'assignee';
+              }[];
+              changes: {
+                /** Format: uuid */
+                id: string;
+                /** Format: date-time */
+                at: string;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                throughClaude: boolean;
+                rule: {
+                  id: string | null;
+                  name: string | null;
+                } | null;
+                /** @constant */
+                kind: 'change';
+                throughGithub: boolean;
+                action: string;
+                field: string | null;
+                oldValue: unknown;
+                newValue: unknown;
+              }[];
+              discussion: {
+                /** @enum {string} */
+                ai: 'few' | 'off' | 'ready';
+                version: string;
+              };
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/issues/{key}/catch-up/discussion': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** What a long discussion decided and left open, read by AI */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              decided: {
+                text: string;
+                sources: (
+                  | {
+                      /** Format: uuid */
+                      id: string;
+                      /** Format: date-time */
+                      at: string;
+                      by: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                      };
+                      throughClaude: boolean;
+                      rule: {
+                        id: string | null;
+                        name: string | null;
+                      } | null;
+                      /** @constant */
+                      kind: 'comment';
+                    }
+                  | {
+                      /** Format: uuid */
+                      id: string;
+                      /** Format: date-time */
+                      at: string;
+                      by: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                      };
+                      throughClaude: boolean;
+                      rule: {
+                        id: string | null;
+                        name: string | null;
+                      } | null;
+                      /** @constant */
+                      kind: 'change';
+                      throughGithub: boolean;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'pull';
+                      repository: string;
+                      number: number;
+                      url: string;
+                      /** Format: date-time */
+                      updatedAt: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'issue';
+                      key: string;
+                      title: string;
+                      status: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        category: 'todo' | 'active' | 'done';
+                      };
+                    }
+                )[];
+              }[];
+              open: {
+                text: string;
+                sources: (
+                  | {
+                      /** Format: uuid */
+                      id: string;
+                      /** Format: date-time */
+                      at: string;
+                      by: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                      };
+                      throughClaude: boolean;
+                      rule: {
+                        id: string | null;
+                        name: string | null;
+                      } | null;
+                      /** @constant */
+                      kind: 'comment';
+                    }
+                  | {
+                      /** Format: uuid */
+                      id: string;
+                      /** Format: date-time */
+                      at: string;
+                      by: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                      };
+                      throughClaude: boolean;
+                      rule: {
+                        id: string | null;
+                        name: string | null;
+                      } | null;
+                      /** @constant */
+                      kind: 'change';
+                      throughGithub: boolean;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'pull';
+                      repository: string;
+                      number: number;
+                      url: string;
+                      /** Format: date-time */
+                      updatedAt: string;
+                    }
+                  | {
+                      /** @constant */
+                      kind: 'issue';
+                      key: string;
+                      title: string;
+                      status: {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        category: 'todo' | 'active' | 'done';
+                      };
+                    }
+                )[];
+              }[];
+              /** Format: date-time */
+              writtenAt: string;
+              version: string;
+              read: number;
+              total: number;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/w/{workspace}/issues/{key}/comments': {
     parameters: {
       query?: never;
