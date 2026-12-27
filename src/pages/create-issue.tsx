@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { formErrors } from '../api/errors';
 import {
@@ -11,17 +11,23 @@ import {
   useProjects,
   useSprints,
   useSuggestions,
+  useTicketCheck,
   type IssueType,
   type Priority,
+  type TicketFinding,
 } from '../api/queries';
 import { issuePath } from '../components/copy';
 import { FormDialog } from '../components/dialog';
 import { controlStyle, Field, TextField } from '../components/field';
 import { issueTypes, priorities } from '../components/issue';
-import { MarkdownField } from '../components/markdown-field';
+import { findWord } from '../components/find-word';
+import { MarkdownField, type MarkdownHandle } from '../components/markdown-field';
+import { ErrorNote } from '../components/notes';
 import { Select } from '../components/select';
 import { SuggestionsPanel } from '../components/suggestion';
+import { NewSubtasks, TicketCheckPart } from '../components/ticket-check';
 import { useToast } from '../components/toast';
+import { useAfterPress } from '../use-after-press';
 import { useLater } from '../use-later';
 
 /** What the dialog starts with. A subtask always comes from its parent's page. */
@@ -47,6 +53,9 @@ export function readPoints(text: string) {
   return /^\d{1,3}$/.test(text.trim()) ? Number(text) : undefined;
 }
 export const pointsHelp = 'Enter a whole number from 0 to 999';
+
+const sayWith = (subtasks: number) =>
+  subtasks === 0 ? '' : `, with ${subtasks} ${subtasks === 1 ? 'subtask' : 'subtasks'}`;
 
 export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: () => void }) {
   const address = useAddress();
@@ -81,6 +90,7 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
     'sprintId',
     'points',
     'dueOn',
+    'subtasks',
   ]);
   const [tried, setTried] = useState(false);
   const pointsWanted = readPoints(points);
@@ -98,6 +108,39 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
         }
       : null;
   const suggestions = useSuggestions(projectKey, about);
+  // What could be clearer, once the person has left the description. Not while they type.
+  const field = useRef<MarkdownHandle>(null);
+  const titleBox = useRef<HTMLInputElement>(null);
+  const [described, setDescribed] = useState(false);
+  const [text, setText] = useState<{ title: string; description: string } | null>(null);
+  const [dismissed, setDismissed] = useState<TicketFinding['kind'][]>([]);
+  /** Its line was added. It stays away until the person has left again and there is a new answer. */
+  const [added, setAdded] = useState<{ kind: TicketFinding['kind']; left: boolean } | null>(null);
+  const [subtasks, setSubtasks] = useState<string[]>([]);
+  const canSplit = !isSubtask && type !== 'epic';
+  const checks = suggests && canSplit && (project.data?.ticketCheck ?? false);
+  const readText = () => {
+    // Back in the description already, because the button that was pressed put a line there.
+    if (field.current?.focused()) return;
+    setAdded(added && { ...added, left: true });
+    setText(title.trim() === '' ? null : { title: title.trim(), description });
+  };
+  const latest = useRef(readText);
+  useEffect(() => {
+    latest.current = readText;
+  });
+  const afterPress = useAfterPress();
+  const leave = () => afterPress(() => latest.current());
+  const unwanted = subtasks.length > 0 ? [...dismissed, 'pieces' as const] : dismissed;
+  const check = useTicketCheck(
+    projectKey,
+    checks && text ? { type, ...text, dismissed: unwanted } : null,
+  );
+  const checked = checks && text && check.data;
+  const finishing = added !== null && (!added.left || check.isPlaceholderData);
+  const findings = (checked ? checked.findings : []).filter(
+    ({ kind }) => !unwanted.includes(kind) && !(finishing && kind === added.kind),
+  );
   const submit = () => {
     setTried(true);
     if (pointsWanted === undefined) return;
@@ -114,13 +157,14 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
         labels: splitLabels(labels),
         points: pointsWanted,
         dueOn: dueOn || null,
+        ...(canSplit && { subtasks: subtasks.map((name) => ({ title: name })) }),
       },
       {
         onSuccess: (issue) => {
           onClose();
           toast({
             title: 'Issue created',
-            detail: `${issue.key} ${issue.title}`,
+            detail: `${issue.key} ${issue.title}${sayWith(issue.children.length)}`,
             action: {
               label: 'View issue',
               run: () => void navigate(issuePath(address.workspace, issue.key)),
@@ -158,6 +202,30 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
             points={pointsWanted}
             onAssign={setAssignee}
             onPoints={(next) => setPoints(String(next))}
+            brief={findings.length > 0}
+            check={
+              checked &&
+              // While a line is being finished, "Clear enough" would come too early.
+              (!finishing || findings.length > 0) && (
+                <TicketCheckPart
+                  check={{ ...checked, findings }}
+                  onAdd={({ kind }, lines) => {
+                    field.current?.add(lines);
+                    setAdded({ kind, left: false });
+                  }}
+                  onSplit={setSubtasks}
+                  onShow={(words) => {
+                    const place = findWord(description, words);
+                    if (place) return field.current?.select(place.from, place.to);
+                    const inTitle = findWord(title, words);
+                    titleBox.current?.focus();
+                    if (inTitle) titleBox.current?.setSelectionRange(inTitle.from, inTitle.to);
+                  }}
+                  onDismiss={(kind) => setDismissed([...dismissed, kind])}
+                  onAgain={readText}
+                />
+              )
+            }
           />
         )
       }
@@ -201,19 +269,34 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
       )}
       <TextField
         data-start
+        ref={titleBox}
         label="Title"
         autoComplete="off"
         value={title}
         maxLength={255}
         onChange={(event) => setTitle(event.target.value)}
+        onBlur={() => described && leave()}
         error={fields.title}
       />
       <MarkdownField
         label="Description"
         value={description}
         onChange={setDescription}
+        handle={field}
+        onBlur={() => {
+          setDescribed(true);
+          leave();
+        }}
         error={fields.description}
       />
+      {canSplit && subtasks.length > 0 && (
+        <NewSubtasks
+          titles={subtasks}
+          onRemove={(index) => setSubtasks(subtasks.filter((_, at) => at !== index))}
+          onEmpty={() => field.current?.select(description.length, description.length)}
+        />
+      )}
+      {fields.subtasks && <ErrorNote>{fields.subtasks}</ErrorNote>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Assignee" error={fields.assigneeId}>
           {(control) => (

@@ -1877,6 +1877,7 @@ export interface paths {
                 sharedFrom: string | null;
                 approval: boolean;
               };
+              ticketCheck: boolean;
               timeNotice: {
                 /** Format: uuid */
                 id: string;
@@ -1970,6 +1971,7 @@ export interface paths {
                 sharedFrom: string | null;
                 approval: boolean;
               };
+              ticketCheck: boolean;
               timeNotice: {
                 /** Format: uuid */
                 id: string;
@@ -2023,6 +2025,7 @@ export interface paths {
             archived?: boolean;
             timeShared?: boolean;
             timesheetApproval?: boolean;
+            ticketCheck?: boolean;
           };
         };
       };
@@ -2064,6 +2067,7 @@ export interface paths {
                 sharedFrom: string | null;
                 approval: boolean;
               };
+              ticketCheck: boolean;
               timeNotice: {
                 /** Format: uuid */
                 id: string;
@@ -4907,6 +4911,85 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/w/{workspace}/projects/{key}/ticket-check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** What could be clearer in an issue before it is created */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** @enum {string} */
+            type: 'epic' | 'story' | 'task' | 'bug' | 'subtask';
+            title: string;
+            /** @default  */
+            description?: string;
+            /** @default [] */
+            dismissed?: ('steps' | 'end' | 'pieces' | 'vague' | 'short')[];
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              checked: boolean;
+              findings: {
+                /** @enum {string} */
+                kind: 'steps' | 'end' | 'pieces' | 'vague' | 'short';
+                title: string;
+                detail: string | null;
+                add: string | null;
+                pieces: string[];
+                words: string[];
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/w/{workspace}/projects/{key}/sprints': {
     parameters: {
       query?: never;
@@ -5482,6 +5565,9 @@ export interface paths {
             sprintId?: string | null;
             labels?: string[];
             project: string;
+            subtasks?: {
+              title: string;
+            }[];
           };
         };
       };

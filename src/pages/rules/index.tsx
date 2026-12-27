@@ -1,11 +1,12 @@
 import { ArrowDown, ArrowUp, ChevronLeft, Ellipsis, Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   useAddress,
   useOrderRules,
   useRemoveRule,
   useRules,
+  useUpdateProject,
   useUpdateRule,
   type Rule,
   type RuleChoices,
@@ -100,7 +101,50 @@ export function RulesPage() {
           </p>
         </>
       )}
+      {project.permissions.includes('project.settings') && !project.archived && <CheckNewIssues />}
     </div>
+  );
+}
+
+/** It isn't a rule, but it is also something Kaj does by itself. */
+function CheckNewIssues() {
+  const project = useCurrentProject();
+  const update = useUpdateProject();
+  const toast = useToast();
+  const id = useId();
+  const turn = (ticketCheck: boolean) => {
+    if (update.isPending) return;
+    update.mutate(
+      { ticketCheck },
+      {
+        onSuccess: () =>
+          toast({ brief: true, title: `The check of new issues is ${ticketCheck ? 'on' : 'off'}` }),
+        onError: (error) =>
+          toast({ problem: true, title: 'Nothing changed', detail: error.message }),
+      },
+    );
+  };
+  return (
+    <section aria-label="New issues" className="flex max-w-180 flex-col gap-3">
+      <h2 className="text-title-sm">New issues</h2>
+      <div className="flex items-center gap-10 rounded-6 border border-line px-4 py-3">
+        <div className="flex flex-1 flex-col gap-1">
+          <label htmlFor={id} className="text-body-md-strong">
+            Say what could be clearer
+          </label>
+          <p id={`${id}-note`} className="text-text-subtle">
+            While someone writes an issue, Kaj points out what is missing, such as when it is done.
+            It works without AI, and never stops anyone from creating the issue.
+          </p>
+        </div>
+        <Switch
+          id={id}
+          checked={update.isPending ? update.variables.ticketCheck! : project.ticketCheck}
+          onChange={turn}
+          aria-describedby={`${id}-note`}
+        />
+      </div>
+    </section>
   );
 }
 
