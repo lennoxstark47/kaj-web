@@ -62,6 +62,8 @@ export type Github = Ok<`${typeof w}/github`, 'get'>;
 export type PullRequest = NonNullable<Issue['pullRequests']>[number];
 export type Report = Ok<`${typeof w}/projects/{key}/reports/{sprint}`, 'get'>;
 export type Suggestions = Ok<`${typeof w}/projects/{key}/suggestions`, 'post'>;
+export type TicketCheck = Ok<`${typeof w}/projects/{key}/ticket-check`, 'post'>;
+export type TicketFinding = TicketCheck['findings'][number];
 export type SuggestedPerson = NonNullable<Suggestions['person']>;
 export type ListSuggestions = Ok<`${typeof w}/projects/{key}/suggestions/backlog`, 'post'>;
 type Body<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends {
@@ -114,6 +116,7 @@ export const keys = {
   backlog: (slug: string, key: string) => ['w', slug, 'project', key, 'backlog'],
   sprints: (slug: string, key: string) => ['w', slug, 'project', key, 'sprints'],
   suggestions: (slug: string, key: string) => ['w', slug, 'project', key, 'suggestions'],
+  ticketCheck: (slug: string, key: string) => ['w', slug, 'project', key, 'ticket-check'],
   time: (slug: string, key: string) => ['w', slug, 'project', key, 'time'],
   reports: (slug: string, key: string) => ['w', slug, 'project', key, 'reports'],
   lists: (slug: string) => ['w', slug, 'list'],
@@ -571,6 +574,31 @@ export function useSuggestions(
       project.every((part, index) => query?.queryKey[index] === part) ? last : undefined,
     staleTime: 60_000,
     // Nobody waits for it, and typing asks again.
+    retry: false,
+  });
+}
+/** What could be clearer in an issue that is being written. The last answer stays while a new one comes. */
+export function useTicketCheck(
+  key: string,
+  about: Body<`${typeof w}/projects/{key}/ticket-check`, 'post'> | null,
+) {
+  const { workspace } = useAddress();
+  const project = keys.ticketCheck(workspace, key);
+  return useQuery({
+    enabled: about !== null && key !== '',
+    queryKey: [...project, about],
+    queryFn: () =>
+      read(
+        api.POST(`${w}/projects/{key}/ticket-check`, {
+          params: { path: { workspace, key } },
+          body: about!,
+        }),
+      ),
+    placeholderData: (last, query) =>
+      project.every((part, index) => query?.queryKey[index] === part) ? last : undefined,
+    staleTime: 60_000,
+    // What was typed isn't kept once the dialog is gone, and nobody waits for the answer.
+    gcTime: 0,
     retry: false,
   });
 }

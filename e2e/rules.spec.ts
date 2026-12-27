@@ -216,11 +216,11 @@ test('removing a status says which rules pause, and a paused rule says why', asy
   await expect(page.getByText('Board saved', { exact: true })).toBeVisible();
   await page.goto('/w/shebok/RLD/settings/rules');
   await expect(rows(page)).toContainText('Paused because a status it uses was removed.');
-  await expect(page.getByRole('switch')).not.toBeChecked();
+  await expect(rows(page).getByRole('switch')).not.toBeChecked();
   // Turning it on is refused until it names a status that is there.
-  await page.getByRole('switch').click();
+  await rows(page).getByRole('switch').click();
   await expect(page.getByText('Talk means review is still off', { exact: true })).toBeVisible();
-  await expect(page.getByRole('switch')).not.toBeChecked();
+  await expect(rows(page).getByRole('switch')).not.toBeChecked();
 });
 
 test('a developer sees rules but can’t change them, and a viewer sees only that one did it', async ({

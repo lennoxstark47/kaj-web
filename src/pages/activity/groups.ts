@@ -211,6 +211,9 @@ function describeOne({
     }
     return [`turned timesheet approval ${on ? 'on' : 'off'}`];
   }
+  if (action === 'project.ticket_check') {
+    return [`turned the check of new issues ${newValue === true ? 'on' : 'off'}`];
+  }
   if (action.startsWith('rule.')) {
     const rule = (newValue ?? oldValue) as { name: string; reason?: string } | null;
     const name = `the rule “${rule?.name ?? ''}”`;

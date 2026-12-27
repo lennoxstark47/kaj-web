@@ -123,8 +123,10 @@ export function FormDialog({
                 {error && <ErrorNote>{error}</ErrorNote>}
               </div>
               {aside && (
-                <div className="border-t border-line bg-bg-sunken p-4 lg:w-90 lg:shrink-0 lg:overflow-y-auto lg:border-l">
-                  {aside}
+                // Beside the form it is as high as the form and scrolls. If it made the dialog grow,
+                // the buttons would move away from under a mouse that is about to press one.
+                <div className="border-t border-line bg-bg-sunken lg:relative lg:w-90 lg:shrink-0 lg:border-l">
+                  <div className="p-4 lg:absolute lg:inset-0 lg:overflow-y-auto">{aside}</div>
                 </div>
               )}
             </div>

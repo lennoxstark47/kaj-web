@@ -532,10 +532,13 @@ test('a whole workflow is built with the keyboard only', async ({ page }) => {
   await newProject(page, 'CNK');
   await open(page, 'CNK');
   const press = (key: string) => page.keyboard.press(key);
-  /** Nothing here is clicked or focused by the test: Tab has to get there. */
+  /**
+   * Nothing here is clicked or focused by the test: Tab has to get there. The sidebar has a stop for
+   * every project that other tests made, so there can be many before it.
+   */
   const tabTo = async (target: Locator) => {
     await expect(target).toHaveCount(1);
-    for (let i = 0; i < 120; i += 1) {
+    for (let i = 0; i < 400; i += 1) {
       if (await target.evaluate((element) => element === document.activeElement)) return;
       await press('Tab');
     }
@@ -972,8 +975,8 @@ test('the keyboard shows where it is, and is never left without a place', async 
   await expect(page.locator('[data-canvas]')).toBeFocused();
 
   // Buttons that have nothing left to do keep the focus.
-  await undo(page).focus();
-  await press('Enter');
+  // With a key at once: the canvas may still be about to take the focus, and only a key stops that.
+  await undo(page).press('Enter');
   await press('Enter');
   await expect(undo(page)).toBeDisabled();
   await expect(undo(page)).toBeFocused();

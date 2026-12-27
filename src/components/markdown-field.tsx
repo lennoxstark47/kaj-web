@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { controlStyle, Field } from './field';
 import { Prose } from './markdown';
 
@@ -11,11 +11,56 @@ type Props = {
   /** Start typing here at once. */
   autoFocus?: boolean;
   tall?: boolean;
+  onBlur?: () => void;
+  handle?: Ref<MarkdownHandle>;
+};
+
+/** What something outside the field can do in it. */
+export type MarkdownHandle = {
+  /** Puts lines at the end, and the cursor after the first of them. */
+  add: (lines: string) => void;
+  /** Goes to a part of the text. */
+  select: (from: number, to: number) => void;
+  focused: () => boolean;
 };
 
 /** Plain Markdown with a preview. The box grows with the text. */
-export function MarkdownField({ label, value, onChange, error, autoFocus, tall }: Props) {
+export function MarkdownField({
+  label,
+  value,
+  onChange,
+  error,
+  autoFocus,
+  tall,
+  onBlur,
+  handle,
+}: Props) {
   const [preview, setPreview] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [place, setPlace] = useState<{ from: number; to: number } | null>(null);
+  useImperativeHandle(handle, () => {
+    const go = (from: number, to: number) => {
+      setPreview(false);
+      setPlace({ from, to });
+    };
+    return {
+      add: (lines) => {
+        const before = value.trimEnd() === '' ? '' : `${value.trimEnd()}\n\n`;
+        const spaced = lines.split('\n').map((line) => `${line} `);
+        onChange(before + spaced.join('\n'));
+        const end = before.length + spaced[0]!.length;
+        go(end, end);
+      },
+      select: go,
+      focused: () => area.current !== null && document.activeElement === area.current,
+    };
+  });
+  // Once the text is there, because the preview may have been open.
+  useEffect(() => {
+    if (!place || !area.current) return;
+    area.current.focus();
+    area.current.setSelectionRange(place.from, place.to);
+  }, [place]);
   const box = tall ? 'min-h-50' : 'min-h-22';
   return (
     <div className="relative">
@@ -40,6 +85,8 @@ export function MarkdownField({ label, value, onChange, error, autoFocus, tall }
           ) : (
             <textarea
               {...control}
+              ref={area}
+              onBlur={onBlur}
               autoFocus={autoFocus}
               value={value}
               onChange={(event) => onChange(event.target.value)}

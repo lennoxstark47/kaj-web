@@ -102,6 +102,8 @@ export function SuggestionsPanel({
   project,
   data,
   waiting,
+  check,
+  brief = false,
   ...taking
 }: Taking & {
   project: string;
@@ -109,6 +111,10 @@ export function SuggestionsPanel({
   data: Suggestions | undefined;
   /** What to say until then. */
   waiting: string;
+  /** What could be clearer in the issue comes first. */
+  check?: ReactNode;
+  /** While something could be clearer, only who could take it, in a line. */
+  brief?: boolean;
 }) {
   const heading = useId();
   return (
@@ -120,8 +126,9 @@ export function SuggestionsPanel({
       <p role="status" className="sr-only">
         {data && announce(data)}
       </p>
+      {check}
       {data ? (
-        <Answer project={project} data={data} {...taking} />
+        <Answer project={project} data={data} brief={brief} {...taking} />
       ) : (
         <p className="text-body-sm text-text-subtle">{waiting}</p>
       )}
@@ -151,13 +158,54 @@ function Answer({
   points,
   onAssign,
   onPoints,
-}: Taking & { project: string; data: Suggestions }) {
+  brief,
+}: Taking & { project: string; data: Suggestions; brief: boolean }) {
   const { person, others, alike, open } = data;
   const reason = howMuch(data, project);
   const showTries = ({ tries, minutes }: Suggestions['alike'][number]) => [
     tries,
     ...(minutes === null ? [] : [sayTime(minutes)]),
   ];
+  const possible = (who: SuggestedPerson) => (
+    <li key={who.id} className="flex gap-2">
+      <Avatar id={who.id} name={who.name} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-body-md-strong">{who.name}</p>
+        <p className="text-body-sm text-text-subtle">
+          {who.short}. {pointsOpen(who.openPoints)}
+        </p>
+      </div>
+      <TakeButton
+        kind="subtle"
+        taken={assignee === who.id}
+        onTake={() => onAssign(who.id)}
+        words={['Assign', 'Assigned']}
+        about={who.name}
+      />
+    </li>
+  );
+  const copies = open.length > 0 && (
+    <Part title="Already open, and much the same">
+      {open.map((issue) => (
+        <IssueLine
+          key={issue.key}
+          issue={issue}
+          details={[
+            issue.status.name,
+            issue.assignee ? `${issue.assignee.name} has it` : 'nobody has it',
+          ]}
+        />
+      ))}
+    </Part>
+  );
+  if (brief) {
+    return (
+      <>
+        {person && <Part title="Who could take it">{possible(person)}</Part>}
+        {copies}
+      </>
+    );
+  }
   return (
     <>
       {reason && (
@@ -208,42 +256,8 @@ function Answer({
           </Part>
         )
       )}
-      {others.length > 0 && (
-        <Part title="Also possible">
-          {others.map((other) => (
-            <li key={other.id} className="flex gap-2">
-              <Avatar id={other.id} name={other.name} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-body-md-strong">{other.name}</p>
-                <p className="text-body-sm text-text-subtle">
-                  {other.short}. {pointsOpen(other.openPoints)}
-                </p>
-              </div>
-              <TakeButton
-                kind="subtle"
-                taken={assignee === other.id}
-                onTake={() => onAssign(other.id)}
-                words={['Assign', 'Assigned']}
-                about={other.name}
-              />
-            </li>
-          ))}
-        </Part>
-      )}
-      {open.length > 0 && (
-        <Part title="Already open, and much the same">
-          {open.map((issue) => (
-            <IssueLine
-              key={issue.key}
-              issue={issue}
-              details={[
-                issue.status.name,
-                issue.assignee ? `${issue.assignee.name} has it` : 'nobody has it',
-              ]}
-            />
-          ))}
-        </Part>
-      )}
+      {others.length > 0 && <Part title="Also possible">{others.map(possible)}</Part>}
+      {copies}
       {data.points && (
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
