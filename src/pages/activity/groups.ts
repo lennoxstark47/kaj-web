@@ -172,6 +172,8 @@ function describeOne({
       'comment.added': 'commented on ',
       'comment.edited': 'edited a comment on ',
       'comment.deleted': 'deleted a comment on ',
+      'attachment.added': 'attached a file to ',
+      'attachment.removed': 'deleted a file from ',
     }[action];
     return [verb ?? 'changed ', it];
   }
@@ -284,6 +286,8 @@ export function rowsOf({ changes }: Group): Row[] {
       has('issue.created') && 'created',
       fields.size > 0 && !has('issue.created') && `changed ${listed([...fields].reverse())}`,
       has('comment.added') && 'commented',
+      has('attachment.added') && 'attached a file',
+      has('attachment.removed') && 'deleted a file',
       has('issue.archived') && 'archived',
       has('issue.restored') && 'restored',
     ].filter((note) => typeof note === 'string');

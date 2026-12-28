@@ -135,3 +135,34 @@ export async function restrictWorkflow(
   expect(saved.status(), await saved.text()).toBe(200);
   return ids;
 }
+
+type Clip = {
+  html?: string;
+  text?: string;
+  files?: { name: string; type: string; data: Buffer }[];
+};
+
+/** What the browser does when something is pasted. The real clipboard is shared by all tests. */
+export const paste = (field: Locator, { html = '', text = '', files = [] }: Clip) =>
+  field.evaluate(
+    (element, clip) => {
+      const data = new DataTransfer();
+      if (clip.html) data.setData('text/html', clip.html);
+      if (clip.text) data.setData('text/plain', clip.text);
+      for (const { name, type, data: bytes } of clip.files) {
+        const file = Uint8Array.from(atob(bytes), (letter) => letter.charCodeAt(0));
+        data.items.add(new File([file], name, { type }));
+      }
+      const event = { clipboardData: data, bubbles: true, cancelable: true };
+      element.dispatchEvent(new ClipboardEvent('paste', event));
+    },
+    { html, text, files: files.map((file) => ({ ...file, data: file.data.toString('base64') })) },
+  );
+
+/** Puts Markdown in the editor in place of what was there. */
+export async function write(field: Locator, text: string) {
+  await field.focus();
+  await field.press('ControlOrMeta+a');
+  await field.press('Backspace');
+  if (text) await paste(field, { text });
+}

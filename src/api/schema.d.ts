@@ -670,6 +670,7 @@ export interface paths {
               permissions: string[];
               mcpEnabled: boolean;
               ai: boolean;
+              mostFileBytes: number | null;
             };
           };
         };
@@ -729,6 +730,7 @@ export interface paths {
               permissions: string[];
               mcpEnabled: boolean;
               ai: boolean;
+              mostFileBytes: number | null;
             };
           };
         };
@@ -6621,6 +6623,7 @@ export interface paths {
             subtasks?: {
               title: string;
             }[];
+            attachments?: string[];
           };
         };
       };
@@ -6725,6 +6728,21 @@ export interface paths {
                   at: string;
                   by: string;
                 } | null;
+              }[];
+              attachments: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                bytes: number;
+                image: boolean;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                at: string;
+                canDelete: boolean;
               }[];
               version: number;
               pullRequests?: {
@@ -7078,6 +7096,21 @@ export interface paths {
                   by: string;
                 } | null;
               }[];
+              attachments: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                bytes: number;
+                image: boolean;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                at: string;
+                canDelete: boolean;
+              }[];
               version: number;
               pullRequests?: {
                 /** Format: uuid */
@@ -7293,6 +7326,21 @@ export interface paths {
                   by: string;
                 } | null;
               }[];
+              attachments: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                bytes: number;
+                image: boolean;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                at: string;
+                canDelete: boolean;
+              }[];
               version: number;
               pullRequests?: {
                 /** Format: uuid */
@@ -7504,6 +7552,21 @@ export interface paths {
                   by: string;
                 } | null;
               }[];
+              attachments: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                bytes: number;
+                image: boolean;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                at: string;
+                canDelete: boolean;
+              }[];
               version: number;
               pullRequests?: {
                 /** Format: uuid */
@@ -7708,6 +7771,21 @@ export interface paths {
                   by: string;
                 } | null;
               }[];
+              attachments: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                bytes: number;
+                image: boolean;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                at: string;
+                canDelete: boolean;
+              }[];
               version: number;
               pullRequests?: {
                 /** Format: uuid */
@@ -7911,6 +7989,21 @@ export interface paths {
                   at: string;
                   by: string;
                 } | null;
+              }[];
+              attachments: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                bytes: number;
+                image: boolean;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                at: string;
+                canDelete: boolean;
               }[];
               version: number;
               pullRequests?: {
@@ -8450,6 +8543,264 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/w/{workspace}/projects/{key}/attachments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Begin to attach a file, to an issue or to one that is still being written */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name: string;
+            bytes: number;
+            issue: string | null;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              partBytes: number;
+              parts: number;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/attachments/{id}/parts/{part}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Send one part of a file. The answer to the last part is the file */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+          part: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/octet-stream': string;
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              attachment: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                bytes: number;
+                image: boolean;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                at: string;
+                canDelete: boolean;
+              } | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/attachments/{id}/file': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The attached file itself, or a redirect to where it can be opened for a few minutes. Pictures can be shown, everything else is only saved */
+    get: {
+      parameters: {
+        query?: {
+          download?: '1';
+        };
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/octet-stream': string;
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/attachments/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a file from an issue */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/w/{workspace}/issues/{key}/comments': {
     parameters: {
       query?: never;
@@ -8780,6 +9131,21 @@ export interface paths {
                   at: string;
                   by: string;
                 } | null;
+              }[];
+              attachments: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                bytes: number;
+                image: boolean;
+                by: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                };
+                /** Format: date-time */
+                at: string;
+                canDelete: boolean;
               }[];
               version: number;
               pullRequests?: {

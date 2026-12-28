@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, signIn, test } from './helpers';
+import { expect, signIn, test, write } from './helpers';
 
 /* What could be clearer in a new issue: screens 46 and 47, and the switch for a project. */
 
@@ -41,7 +41,7 @@ test('a badly written issue is made clear with only what the check offers', asyn
   await newProject(page, 'TCA');
   const { dialog, title, description, panel, subtasks, create } = await openForm(page, 'TCA');
   await title.fill('Refunds for cancelled orders');
-  await description.fill(rough);
+  await write(description, rough);
   await expect(panel).not.toContainText('Make it clearer');
   await description.blur();
   await expect(panel).toContainText('How will you know it’s finished?');
@@ -54,8 +54,9 @@ test('a badly written issue is made clear with only what the check offers', asyn
   await expect(panel).toContainText('This looks like 3 pieces of work');
   // The cursor is where the sentence goes on.
   await page.keyboard.type('the customer has the full amount back.');
-  await expect(description).toHaveValue(
-    `${rough}\n\nDone when: the customer has the full amount back.`,
+  await expect(description.getByRole('listitem')).toHaveCount(3);
+  await expect(description.locator('> p').last()).toHaveText(
+    'Done when: the customer has the full amount back.',
   );
   await panel.getByRole('button', { name: 'Add 3 subtasks' }).click();
   await expect(subtasks.getByRole('listitem')).toHaveText([
@@ -86,7 +87,7 @@ test('an issue is created in one click, without reading a finding', async ({ pag
   await newProject(page, 'TCB');
   const { dialog, title, description, panel, create } = await openForm(page, 'TCB');
   await title.fill('Improve it');
-  await description.fill('Make it better, etc.');
+  await write(description, 'Make it better, etc.');
   // Leaving the description asks for the check, and its answer must not move the button.
   const before = await create.boundingBox();
   await description.blur();
@@ -102,7 +103,7 @@ test('a button stays under the mouse while it is pressed', async ({ page }) => {
   await newProject(page, 'TCF');
   const { title, description, panel, subtasks } = await openForm(page, 'TCF');
   await title.fill('Refunds for cancelled orders');
-  await description.fill(rough);
+  await write(description, rough);
   await description.blur();
   await panel.getByRole('button', { name: 'Add line' }).click();
   await page.keyboard.type('the money is back.');
@@ -134,7 +135,7 @@ test('an issue is created although the check fails or never answers', async ({ p
     );
     const { dialog, title, description, panel, create } = await openForm(page, 'TCC');
     await title.fill(name);
-    await description.fill('Short');
+    await write(description, 'Short');
     await description.blur();
     await expect(panel).not.toContainText('Make it clearer');
     await create.click();
@@ -147,7 +148,7 @@ test('everything works with the keyboard, and the focus is never lost', async ({
   await newProject(page, 'TCD');
   const { title, description, panel, subtasks } = await openForm(page, 'TCD');
   await title.fill('Improve refunds');
-  await description.fill(rough);
+  await write(description, rough);
   await description.press('Tab');
   await expect(panel).toContainText('“improve” can mean many things');
   const group = panel.getByRole('group');
@@ -188,7 +189,7 @@ test('a project manager turns the check off, and history says so', async ({ page
   await expect(toggle).not.toBeChecked();
   const { title, description, panel, create } = await openForm(page, 'TCE');
   await title.fill('Improve it');
-  await description.fill('Etc.');
+  await write(description, 'Etc.');
   await description.blur();
   await expect(panel).toContainText('Nothing is finished in Ticket check TCE yet');
   await expect(panel).not.toContainText('clearer');

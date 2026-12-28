@@ -12,9 +12,9 @@ import {
   type Issue,
   type Project,
 } from '../../api/queries';
+import type { Uploads } from '../../api/files';
 import { Button, IconButton } from '../../components/button';
 import { FormDialog } from '../../components/dialog';
-import { controlStyle } from '../../components/field';
 import { useClaudeOnIssue } from '../../components/claude-news';
 import { Avatar, ClaudeMark } from '../../components/identity';
 import { Prose } from '../../components/markdown';
@@ -34,7 +34,15 @@ const views = [
   ['history', 'History'],
 ] as const;
 
-export function Activity({ issue, project }: { issue: Issue; project: Project }) {
+export function Activity({
+  issue,
+  project,
+  uploads,
+}: {
+  issue: Issue;
+  project: Project;
+  uploads: Uploads;
+}) {
   const [show, setShow] = useState<(typeof views)[number][0]>('all');
   const [limit, setLimit] = useState(50);
   const activity = useIssueActivity(show, limit);
@@ -89,7 +97,7 @@ export function Activity({ issue, project }: { issue: Issue; project: Project })
           }
         />
       )}
-      {canComment && <NewComment />}
+      {canComment && <NewComment uploads={uploads} />}
       {activity.error && !activity.data && <ErrorNote>{activity.error.message}</ErrorNote>}
       <ol className="flex flex-col gap-4">
         {activity.data?.entries.map((entry) => (
@@ -99,7 +107,7 @@ export function Activity({ issue, project }: { issue: Issue; project: Project })
             tabIndex={-1}
             className="scroll-mt-4 rounded-6 focus:shadow-focus"
           >
-            <EntryView entry={entry} projectKey={project.key} />
+            <EntryView entry={entry} projectKey={project.key} uploads={uploads} />
           </li>
         ))}
       </ol>
@@ -148,12 +156,12 @@ function useShowEntry(entries: Entry[] | undefined) {
 export const leftAfter = (saved: string, now: string) =>
   now.startsWith(saved) ? now.slice(saved.length).trimStart() : now;
 
-function NewComment() {
+function NewComment({ uploads }: { uploads: Uploads }) {
   const { data: me } = useMe();
   const [body, setBody] = useState('');
   const add = useAddComment();
   const send = () => {
-    if (!body.trim() || add.isPending) return;
+    if (!body.trim() || add.isPending || uploads.underway) return;
     add.mutate(body, { onSuccess: () => setBody((now) => leftAfter(body, now)) });
   };
   return (
@@ -166,23 +174,17 @@ function NewComment() {
     >
       <span className="pt-1">{me && <Avatar id={me.id} name={me.name} size={32} />}</span>
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-        <textarea
-          rows={1}
-          aria-label="Add a comment"
-          placeholder="Add a comment"
+        <MarkdownField
+          brief
+          label="Add a comment"
           value={body}
-          onChange={(event) => setBody(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) send();
-          }}
-          className={clsx(
-            controlStyle,
-            'field-sizing-content h-auto max-h-80 min-h-10 resize-none py-[9px]',
-          )}
+          onChange={setBody}
+          onSubmit={send}
+          upload={uploads.add}
         />
         {add.error && <ErrorNote>{add.error.message}</ErrorNote>}
         {body.trim() !== '' && (
-          <Button type="submit" busy={add.isPending}>
+          <Button type="submit" busy={add.isPending} disabled={uploads.underway}>
             Add comment
           </Button>
         )}
@@ -191,7 +193,15 @@ function NewComment() {
   );
 }
 
-function EntryView({ entry, projectKey }: { entry: Entry; projectKey: string }) {
+function EntryView({
+  entry,
+  projectKey,
+  uploads,
+}: {
+  entry: Entry;
+  projectKey: string;
+  uploads: Uploads;
+}) {
   const { workspace } = useAddress();
   const { title, body } =
     entry.kind === 'comment' ? { title: '', body: null } : describeChange(entry);
@@ -225,7 +235,9 @@ function EntryView({ entry, projectKey }: { entry: Entry; projectKey: string }) 
             {timeWithClock(entry.at)}
             {entry.kind === 'comment' && entry.editedAt && ', edited'}
           </time>
-          {entry.kind === 'comment' && entry.own && <OwnComment comment={entry} />}
+          {entry.kind === 'comment' && entry.own && (
+            <OwnComment comment={entry} uploads={uploads} />
+          )}
         </div>
         {entry.kind === 'comment' ? <Prose>{entry.body}</Prose> : body}
       </div>
@@ -233,7 +245,13 @@ function EntryView({ entry, projectKey }: { entry: Entry; projectKey: string }) 
   );
 }
 
-function OwnComment({ comment }: { comment: Extract<Entry, { kind: 'comment' }> }) {
+function OwnComment({
+  comment,
+  uploads,
+}: {
+  comment: Extract<Entry, { kind: 'comment' }>;
+  uploads: Uploads;
+}) {
   const [doing, setDoing] = useState<'edit' | 'delete' | null>(null);
   const [body, setBody] = useState(comment.body);
   const edit = useEditComment();
@@ -246,6 +264,10 @@ function OwnComment({ comment }: { comment: Extract<Entry, { kind: 'comment' }> 
     setDoing(what);
   };
   const close = () => setDoing(null);
+  const save = () => {
+    if (!edit.isPending && !uploads.underway)
+      edit.mutate({ id: comment.id, body }, { onSuccess: close });
+  };
   return (
     <>
       <Menu
@@ -267,11 +289,19 @@ function OwnComment({ comment }: { comment: Extract<Entry, { kind: 'comment' }> 
           title="Edit comment"
           submitLabel="Save comment"
           onClose={close}
-          onSubmit={() => edit.mutate({ id: comment.id, body }, { onSuccess: close })}
+          onSubmit={save}
           busy={edit.isPending}
+          submitDisabled={uploads.underway}
           error={edit.error?.message}
         >
-          <MarkdownField label="Comment" value={body} onChange={setBody} autoFocus />
+          <MarkdownField
+            label="Comment"
+            value={body}
+            onChange={setBody}
+            autoFocus
+            onSubmit={save}
+            upload={uploads.add}
+          />
         </FormDialog>
       )}
       {doing === 'delete' && (

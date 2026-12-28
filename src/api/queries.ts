@@ -35,6 +35,7 @@ export type Board = Ok<`${typeof w}/projects/{key}/board`, 'get'>;
 export type Column = Board['columns'][number];
 export type Card = Column['issues'][number];
 export type Issue = Ok<`${typeof w}/issues/{key}`, 'get'>;
+export type Attachment = Issue['attachments'][number];
 export type IssueType = Issue['type'];
 export type Priority = Issue['priority'];
 export type Sprint = Ok<`${typeof w}/projects/{key}/sprints`, 'get'>[number];
