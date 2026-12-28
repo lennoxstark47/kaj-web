@@ -166,6 +166,18 @@ test.describe('with AI', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Clinic booking' })).toBeVisible();
     const main = page.getByRole('main');
     await expect(main).toContainText('Drafted by AI from 3 documents.');
+    // Only what is inside scrolls, never the page itself, or there is an empty part below it.
+    expect(await main.evaluate((one) => one.scrollHeight > one.clientHeight)).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
+    ).toBeLessThanOrEqual(0);
+    const others = page.getByRole('button', { name: /^\d+ other sentences, and where they are$/ });
+    await others.press('Enter');
+    await expect(page.getByRole('list', { name: 'Where they are' })).toContainText(
+      /Clinic booking brief, Glossary, p\. \d+: \d+ sentences/,
+    );
+    await accessible(page);
+    await others.press('Enter');
 
     const first = page.getByRole('region', { name: 'Sprint 1' });
     await expect(first.getByRole('listitem')).toHaveCount(5);
@@ -237,6 +249,19 @@ test.describe('with AI', () => {
     await expect(beside.getByRole('button', { name: 'Add it: Guided tours' })).toBeVisible();
     await expect(beside).not.toContainText('questions for you');
     await accessible(page);
+    // All projects knows that it is ready, and counts what would be created now.
+    const heading = page.getByRole('main').getByRole('heading', { level: 2 }).first();
+    const drafts = page.getByRole('list', { name: 'Your drafts' });
+    const visitList = async () => {
+      const now = (await heading.textContent())!.match(/^\d+ issues?/)![0];
+      await page.getByRole('link', { name: 'All projects' }).click();
+      await expect(drafts.getByRole('listitem').filter({ hasText: 'BIK' })).toContainText(now);
+      await drafts.getByRole('link', { name: 'Bike hire' }).click();
+      return now;
+    };
+    const before = await visitList();
+    await beside.getByRole('button', { name: 'Add it: Guided tours' }).click();
+    expect(await visitList()).not.toBe(before);
     await page.getByRole('main').getByRole('button', { name: 'Create project' }).click();
     await expect(page).toHaveURL('/w/hill/BIK/backlog');
     await expect(page.getByRole('main')).toContainText('To be ready by 30 April 2099.');

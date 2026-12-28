@@ -11,6 +11,7 @@ import {
   choose,
   inOneLine,
   reasons,
+  sayAside,
   whereFrom,
   workflowNames,
   type LeftOut,
@@ -27,7 +28,7 @@ type Props = {
 };
 
 export function Beside({ draft, choices, onChange }: Props) {
-  const { questions, workflow, leftOut, documents, tickets, deadline, sprints } = draft;
+  const { questions, workflow, leftOut, setAside, documents, tickets, deadline, sprints } = draft;
   const open = questions.filter(
     ({ id }) => !choices.dismissed.includes(id) && !choices.answers[id],
   ).length;
@@ -37,6 +38,8 @@ export function Beside({ draft, choices, onChange }: Props) {
   const rest = leftOut.filter(isRest);
   const maker = draft.byAi ? 'AI' : 'Kaj';
   const [all, setAll] = useState(false);
+  const [showAside, setShowAside] = useState(false);
+  const others = setAside.reduce((sum, { sentences }) => sum + sentences, 0);
   const add = (one: LeftOut) => (
     <Outside
       key={one.id}
@@ -115,7 +118,7 @@ export function Beside({ draft, choices, onChange }: Props) {
           ))}
         </section>
       )}
-      {leftOut.length > 0 && (
+      {(leftOut.length > 0 || others > 0) && (
         <section className="flex flex-col gap-2">
           <h2 className="text-title-sm">Left out</h2>
           {first.length > 0 && <ul className="flex flex-col gap-3">{first.map(add)}</ul>}
@@ -132,6 +135,37 @@ export function Beside({ draft, choices, onChange }: Props) {
                   : `${rest.length} sentences that ${maker} made no issue of`}
               </button>
               {all && <ul className="flex flex-col gap-3">{rest.map(add)}</ul>}
+            </>
+          )}
+          {others > 0 && (
+            <>
+              <button
+                type="button"
+                aria-expanded={showAside}
+                onClick={() => setShowAside(!showAside)}
+                className="self-start rounded-4 text-left text-brand-600 hover:underline"
+              >
+                {others === 1
+                  ? 'One other sentence, and where it is'
+                  : `${others} other sentences, and where they are`}
+              </button>
+              {showAside && (
+                <>
+                  <p className="text-body-sm text-text-subtle">
+                    Kaj saw nothing in them that asks for work. If you miss something, look there.
+                  </p>
+                  <ul aria-label="Where they are" className="flex flex-col gap-1">
+                    {setAside.map((one) => (
+                      <li
+                        key={`${one.document} ${one.under}`}
+                        className="text-body-sm wrap-anywhere"
+                      >
+                        {sayAside(one, draft)}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </>
           )}
         </section>

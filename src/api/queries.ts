@@ -229,12 +229,14 @@ export function useCreateProject() {
     [keys.projects(workspace)],
   );
 }
-/** Your own drafts of projects. Nobody else sees them. */
+/** Your own drafts of projects. Nobody else sees them. Looks again while one is being written. */
 export function useDrafts() {
   const { workspace } = useAddress();
   return useQuery({
     queryKey: keys.drafts(workspace),
     queryFn: () => read(api.GET(`${w}/project-drafts`, { params: { path: { workspace } } })),
+    refetchInterval: ({ state }) =>
+      state.data?.some((one) => one.state === 'reading') ? 2000 : false,
   });
 }
 /** Looks again every second while it is being written. */
@@ -299,6 +301,8 @@ export function useSaveDraftChoices(id: string) {
       read(
         api.PUT(`${w}/project-drafts/{id}/choices`, { params: { path: { workspace, id } }, body }),
       ),
+    // The list counts what is ticked.
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.drafts(workspace), exact: true }),
   });
 }
 export function useDiscardDraft() {

@@ -6,6 +6,7 @@ import {
   choose,
   inOneLine,
   kept,
+  sayAside,
   sayFrom,
   sayKept,
   sayWithoutText,
@@ -35,6 +36,7 @@ const draft: DraftedProject = {
   sprints: [],
   tickets: [ticket('t1', 'e1', 's1'), ticket('t2', 'e2', 's1'), ticket('t3', null, null)],
   leftOut: [{ ...ticket('l1', 'e3', null), why: 'later' }],
+  setAside: [],
   questions: [],
   deadline: null,
   workflow: [],
@@ -50,6 +52,15 @@ const question = (tickets: string[], ...texts: string[]): Question => ({
 const nothing = { unticked: [], added: [], dismissed: [], answers: {} };
 
 describe('the words of a draft', () => {
+  it('says where the other sentences are', () => {
+    const one = { document: 0, page: 13, under: 'Glossary', sentences: 12 };
+    expect(sayAside(one, draft)).toBe('Glossary, p. 13: 12 sentences');
+    const two = { ...draft, documents: [...draft.documents, ...draft.documents] };
+    expect(sayAside({ ...one, page: null, under: null, sentences: 1 }, two)).toBe(
+      'Clinic booking brief, Without a heading: 1 sentence',
+    );
+  });
+
   it('counts what will be created', () => {
     expect(sayKept(kept(draft, nothing))).toBe('3 issues in 2 epics and 1 sprint');
     expect(sayKept(kept(draft, { ...nothing, unticked: ['t1', 't2'] }))).toBe('1 issue');

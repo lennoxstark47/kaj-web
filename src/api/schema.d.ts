@@ -2361,6 +2361,13 @@ export interface paths {
                   /** @enum {string} */
                   why: 'later' | 'done' | 'no_work' | 'not_sure' | 'too_many';
                 }[];
+                /** @default [] */
+                setAside: {
+                  document: number;
+                  page: number | null;
+                  under: string | null;
+                  sentences: number;
+                }[];
                 questions: {
                   id: string;
                   /** @enum {string} */
@@ -2536,6 +2543,13 @@ export interface paths {
                   findings: string[];
                   /** @enum {string} */
                   why: 'later' | 'done' | 'no_work' | 'not_sure' | 'too_many';
+                }[];
+                /** @default [] */
+                setAside: {
+                  document: number;
+                  page: number | null;
+                  under: string | null;
+                  sentences: number;
                 }[];
                 questions: {
                   id: string;
