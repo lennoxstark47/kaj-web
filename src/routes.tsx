@@ -8,6 +8,7 @@ import { BacklogPage } from './pages/backlog/index';
 import { BoardPage } from './pages/board/index';
 import { BoardSettings } from './pages/board-settings';
 import { ClaudeConnection } from './pages/claude-connection';
+import { DraftPage } from './pages/drafts/index';
 import { ForgotPassword } from './pages/forgot-password';
 import { AiSettingsPage } from './pages/ai/index';
 import { GithubSettings } from './pages/github/index';
@@ -52,6 +53,7 @@ export const routes: RouteObject[] = [
           { path: 'my-issues', element: <MyIssues /> },
           { path: 'issues', caseSensitive: true, element: <AllIssues /> },
           { path: 'projects', caseSensitive: true, element: <AllProjects /> },
+          { path: 'projects/drafts/:draft', caseSensitive: true, element: <DraftPage /> },
           { path: 'claude', caseSensitive: true, element: <ClaudeConnection /> },
           { path: 'settings', caseSensitive: true, element: <Navigate to="people" replace /> },
           { path: 'settings/people', caseSensitive: true, element: <People /> },
