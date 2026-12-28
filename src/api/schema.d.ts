@@ -2359,7 +2359,7 @@ export interface paths {
                   byAi: boolean;
                   findings: string[];
                   /** @enum {string} */
-                  why: 'later' | 'done' | 'no_work' | 'too_many';
+                  why: 'later' | 'done' | 'no_work' | 'not_sure' | 'too_many';
                 }[];
                 questions: {
                   id: string;
@@ -2375,6 +2375,16 @@ export interface paths {
                   }[];
                   tickets: string[];
                 }[];
+                /** @default null */
+                deadline: {
+                  day: string;
+                  source: {
+                    document: number;
+                    page: number | null;
+                    under: string | null;
+                    text: string;
+                  };
+                } | null;
                 workflow: {
                   /** @enum {string} */
                   id: 'managers_finish' | 'review_first' | 'subtasks_first';
@@ -2525,7 +2535,7 @@ export interface paths {
                   byAi: boolean;
                   findings: string[];
                   /** @enum {string} */
-                  why: 'later' | 'done' | 'no_work' | 'too_many';
+                  why: 'later' | 'done' | 'no_work' | 'not_sure' | 'too_many';
                 }[];
                 questions: {
                   id: string;
@@ -2541,6 +2551,16 @@ export interface paths {
                   }[];
                   tickets: string[];
                 }[];
+                /** @default null */
+                deadline: {
+                  day: string;
+                  source: {
+                    document: number;
+                    page: number | null;
+                    under: string | null;
+                    text: string;
+                  };
+                } | null;
                 workflow: {
                   /** @enum {string} */
                   id: 'managers_finish' | 'review_first' | 'subtasks_first';

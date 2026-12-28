@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { DraftedProject } from '../../api/queries';
 import { nextMonday } from '../create-project';
-import { choose, inOneLine, kept, sayFrom, sayKept, sayWithoutText, whereFrom } from './words';
+import {
+  against,
+  choose,
+  inOneLine,
+  kept,
+  sayFrom,
+  sayKept,
+  sayWithoutText,
+  whereFrom,
+  type Question,
+} from './words';
 
 const source = { document: 0, page: 5, under: 'Booking', text: 'Patients can cancel.' };
 const ticket = (id: string, epic: string | null, sprint: string | null) => ({
@@ -26,8 +36,17 @@ const draft: DraftedProject = {
   tickets: [ticket('t1', 'e1', 's1'), ticket('t2', 'e2', 's1'), ticket('t3', null, null)],
   leftOut: [{ ...ticket('l1', 'e3', null), why: 'later' }],
   questions: [],
+  deadline: null,
   workflow: [],
 };
+const question = (tickets: string[], ...texts: string[]): Question => ({
+  id: 'q1',
+  kind: 'conflict',
+  question: 'How late can a patient cancel?',
+  detail: 'The documents say two things.',
+  sources: texts.map((text) => ({ ...source, text })),
+  tickets,
+});
 const nothing = { unticked: [], added: [], dismissed: [], answers: {} };
 
 describe('the words of a draft', () => {
@@ -64,11 +83,62 @@ describe('the words of a draft', () => {
 
   it('changes one choice at a time', () => {
     expect(choose.tick(choose.tick(nothing, 't1'), 't1')).toEqual(nothing);
-    expect(choose.answer(nothing, 'q1', 'Two hours')).toEqual({
-      ...nothing,
-      answers: { q1: 'Two hours' },
+    const asked = question(['t1'], 'Two hours', '24 hours');
+    const answered = choose.answer(nothing, asked, draft.tickets, 'Two hours');
+    expect(answered).toEqual({ ...nothing, answers: { q1: 'Two hours' } });
+    expect(choose.answer(answered, asked, draft.tickets, '')).toEqual(nothing);
+  });
+
+  describe('an answer about two numbers', () => {
+    const from = (id: string, text: string) => ({
+      ...ticket(id, null, null),
+      sources: [{ ...source, text }],
     });
-    expect(choose.answer({ ...nothing, answers: { q1: 'Two hours' } }, 'q1', '')).toEqual(nothing);
+    const [early, late, other] = [
+      from('t1', 'Free until two hours before.'),
+      from('t2', 'Free up to 24 hours before.'),
+      from('t3', 'Patients get an SMS.'),
+    ];
+    const tickets = [early, late, other];
+    const asked = question(['t1', 't2'], early.sources[0]!.text, late.sources[0]!.text);
+
+    it('speaks against the issue that says the other one', () => {
+      expect(against(asked, tickets, '2 hours before')).toEqual(['t2']);
+      expect(against(asked, tickets, 'Two hours')).toEqual(['t2']);
+      expect(against(asked, tickets, '২৪ ঘণ্টা')).toEqual(['t1']);
+      // Nothing in the documents says it, or it isn't about numbers.
+      expect(against(asked, tickets, '12 hours')).toEqual([]);
+      expect(against(asked, tickets, 'As late as they like')).toEqual([]);
+      expect(against(asked, tickets, '')).toEqual([]);
+    });
+
+    it('speaks against none when that work would be lost', () => {
+      const only = question(['t2'], early.sources[0]!.text, late.sources[0]!.text);
+      expect(against(only, tickets, 'Two hours')).toEqual([]);
+    });
+
+    it('leaves an issue ticked that also says something else', () => {
+      const more = {
+        ...late,
+        sources: [...late.sources, { ...source, text: 'After that they pay half.' }],
+      };
+      expect(against(asked, [early, more], 'Two hours')).toEqual(['t2']);
+      expect(choose.answer(nothing, asked, [early, more], 'Two hours').unticked).toEqual([]);
+    });
+
+    it('unticks that issue, and ticks it again when the answer changes or is dismissed', () => {
+      const before = { ...nothing, unticked: ['t3'] };
+      const first = choose.answer(before, asked, tickets, 'Two hours');
+      expect(first.unticked).toEqual(['t3', 't2']);
+      expect(choose.answer(first, asked, tickets, '24 hours').unticked).toEqual(['t3', 't1']);
+      expect(choose.answer(first, asked, tickets, 'Both').unticked).toEqual(['t3']);
+      const dismissed = choose.dismiss(first, asked, tickets);
+      expect(dismissed).toMatchObject({ unticked: ['t3'], dismissed: ['q1'] });
+      expect(choose.dismiss(dismissed, asked, tickets)).toEqual(first);
+      // Ticked after all, and the same answer saved again.
+      const both = choose.tick(first, 't2');
+      expect(choose.answer(both, asked, tickets, 'Two hours')).toEqual(both);
+    });
   });
 
   it('starts the first sprint on a Monday that is still to come', () => {
