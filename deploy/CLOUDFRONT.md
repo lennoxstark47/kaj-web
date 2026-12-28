@@ -70,7 +70,7 @@ Keep this order, so the new page never asks for a file that isn't there yet. The
 | X-Frame-Options           | `DENY`                                                                                                                                                                                                                     |
 | Referrer-Policy           | `no-referrer`                                                                                                                                                                                                              |
 
-Attached files come through `/api/*`, so `img-src` needs no other address. `npm run test:e2e` runs with this same policy, from `vite.config.ts`. Change both together.
+Attached files come through `/api/*`. If they have a CloudFront distribution of their own (`deploy/ATTACHMENTS.md` in `kaj-api`), add its address to `img-src`: `https://cdn.kaaj.space` for production, `https://dev-cdn.kaaj.space` for development. The two then need a policy each. `npm run test:e2e` runs with this same policy, from `vite.config.ts`. Change both together.
 
 **Logs:** if you turn on CloudFront's access logs, leave out the query string and cookies. Searches can hold issue text.
 

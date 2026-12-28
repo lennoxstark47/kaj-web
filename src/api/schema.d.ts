@@ -8696,7 +8696,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** The attached file itself. Pictures can be shown, everything else is only saved */
+    /** The attached file itself, or a redirect to where it can be opened for a few minutes. Pictures can be shown, everything else is only saved */
     get: {
       parameters: {
         query?: {
