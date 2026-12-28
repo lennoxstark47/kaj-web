@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, signIn, test } from './helpers';
 
 /*
@@ -182,6 +182,21 @@ test.describe('with AI', () => {
     await question.getByRole('button', { name: 'Save answer' }).press('Enter');
     await expect(question).toContainText('Your answer: Two hours before.');
     await expect(question.getByRole('button', { name: 'Change' })).toBeFocused();
+    // The issue made of the other sentence isn't created, unless the person ticks it again.
+    const about = question.getByRole('group', { name: /^Issues about this/ });
+    const [early, late] = [/online until/, /up to 24/].map((name) =>
+      about.getByRole('checkbox', { name }),
+    ) as [Locator, Locator];
+    await expect(about.getByRole('checkbox')).toHaveCount(2);
+    await expect(early).toBeChecked();
+    await expect(late).not.toBeChecked();
+    await expect(about).toContainText('Your answer says otherwise');
+    await accessible(page);
+    await question.getByRole('button', { name: 'Change' }).press('Enter');
+    await field.fill('24 hours before.');
+    await question.getByRole('button', { name: 'Save answer' }).press('Enter');
+    await expect(early).not.toBeChecked();
+    await expect(late).toBeChecked();
 
     const date = page.getByRole('article', { name: 'When must it be ready?' });
     await expect(page.getByRole('heading', { name: '1 question for you' })).toBeVisible();
@@ -199,6 +214,32 @@ test.describe('with AI', () => {
     ).json()) as { issues: { key: string }[] };
     await page.goto(`/w/hill/CLN/issues/${issues[0]!.key}`);
     await expect(page.getByRole('main')).toContainText('From the documents:');
+  });
+
+  test('the deadline and what comes later show beside the draft', async ({ page }) => {
+    const { choose, chosen, start } = await openDialog(page, 'Bike hire', 'BIK');
+    await choose([
+      text('Hire.md', [
+        '## Booking',
+        'Customers must be able to book a bike online.',
+        '## Not in the first version',
+        '- Guided tours',
+        '## How we work',
+        'The site has to be live by 30 April 2099.',
+      ]),
+    ]);
+    await expect(chosen).toContainText('1 page');
+    await start.click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Bike hire' })).toBeVisible();
+    const beside = page.getByRole('complementary', { name: 'Before you create it' });
+    await expect(beside).toContainText('To be ready by 30 Apr 2099');
+    await expect(beside).toContainText('It becomes the goal of the last sprint');
+    await expect(beside.getByRole('button', { name: 'Add it: Guided tours' })).toBeVisible();
+    await expect(beside).not.toContainText('questions for you');
+    await accessible(page);
+    await page.getByRole('main').getByRole('button', { name: 'Create project' }).click();
+    await expect(page).toHaveURL('/w/hill/BIK/backlog');
+    await expect(page.getByRole('main')).toContainText('To be ready by 30 April 2099.');
   });
 
   test('when AI fails, the same files can be tried again', async ({ page }) => {

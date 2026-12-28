@@ -51,6 +51,7 @@ export const reasons: Record<LeftOut['why'], string> = {
   later: 'Kept for later',
   done: 'Already ticked',
   no_work: 'AI saw no work in it',
+  not_sure: 'It may ask for nothing',
   too_many: 'Kaj drafts 200 issues at most',
 };
 
@@ -75,6 +76,73 @@ export function sayWithoutText(documents: DraftedProject['documents']) {
   });
 }
 
+/* As in kaj-api/src/services/ai/text.ts, which leaves such an issue's "Done when" out by the same rule. */
+const inWords: Record<string, string> = {
+  ...Object.fromEntries(
+    'one two three four five six seven eight nine ten eleven twelve'
+      .split(' ')
+      .map((word, index) => [word, String(index + 1)]),
+  ),
+  fifteen: '15',
+  twenty: '20',
+  thirty: '30',
+  forty: '40',
+  fifty: '50',
+  sixty: '60',
+};
+/** The digits of any script as 0 to 9. "১২" and "12" are the same. */
+const plainDigits = (text: string) =>
+  text.replace(/\p{Nd}/gu, (digit) => {
+    const code = digit.codePointAt(0)!;
+    let zero = code;
+    while (code - zero < 9 && /\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero -= 1;
+    return String(code - zero);
+  });
+/** The numbers in a text. "two hours" and "2 hours" say the same. */
+const numbersIn = (text: string) =>
+  new Set(
+    (
+      plainDigits(text)
+        .toLowerCase()
+        .match(/\d+(?:[.,:]\d+)*|\p{L}+/gu) ?? []
+    ).flatMap((word) => (/^\d/.test(word) ? [word] : (inWords[word] ?? []))),
+  );
+
+/**
+ * The issues that an answer speaks against, when it is about numbers: after "24 hours", the issue that
+ * comes from "up to 48 hours". None if no other issue says what the answer says, or the project would
+ * lose that work. In any other words only the person can tell.
+ */
+export function against(question: Question, tickets: Ticket[], answer: string) {
+  const each = question.sources.map(({ text }) => numbersIn(text));
+  const about = (text: string) =>
+    [...numbersIn(text)].filter(
+      (number) => each.some((all) => all.has(number)) && !each.every((all) => all.has(number)),
+    );
+  const said = about(answer);
+  const agrees = (one: Ticket) => {
+    const mine = one.sources
+      .filter(({ text }) => question.sources.some((source) => source.text === text))
+      .flatMap(({ text }) => about(text));
+    return mine.length === 0 || said.length === 0
+      ? null
+      : mine.some((number) => said.includes(number));
+  };
+  const asked = tickets.filter(({ id }) => question.tickets.includes(id));
+  return asked.some((one) => agrees(one) === true)
+    ? asked.filter((one) => agrees(one) === false).map(({ id }) => id)
+    : [];
+}
+
+/** Those of them that say nothing else, so that nothing is lost when they aren't created. */
+const needless = (question: Question, tickets: Ticket[], answer: string) => {
+  const ids = against(question, tickets, answer);
+  const asked = new Set(question.sources.map(({ text }) => text));
+  return tickets
+    .filter(({ id, sources }) => ids.includes(id) && sources.every(({ text }) => asked.has(text)))
+    .map(({ id }) => id);
+};
+
 const toggle = (list: string[], id: string) =>
   list.includes(id) ? list.filter((one) => one !== id) : [...list, id];
 
@@ -82,12 +150,35 @@ const toggle = (list: string[], id: string) =>
 export const choose = {
   tick: (now: DraftChoices, id: string) => ({ ...now, unticked: toggle(now.unticked, id) }),
   add: (now: DraftChoices, id: string) => ({ ...now, added: toggle(now.added, id) }),
-  dismiss: (now: DraftChoices, id: string) => ({ ...now, dismissed: toggle(now.dismissed, id) }),
-  answer: (now: DraftChoices, id: string, answer: string): DraftChoices => ({
-    ...now,
-    answers: Object.fromEntries([
-      ...Object.entries(now.answers).filter(([one]) => one !== id),
-      ...(answer === '' ? [] : [[id, answer] as const]),
-    ]),
-  }),
+  /** An answer that was dismissed no longer speaks against an issue. */
+  dismiss: (now: DraftChoices, question: Question, tickets: Ticket[]): DraftChoices => {
+    const dismissed = toggle(now.dismissed, question.id);
+    const spoken = needless(question, tickets, now.answers[question.id] ?? '');
+    const others = now.unticked.filter((id) => !spoken.includes(id));
+    return {
+      ...now,
+      dismissed,
+      unticked: dismissed.includes(question.id) ? others : [...others, ...spoken],
+    };
+  },
+  /** Unticks what no longer holds, and ticks again what only the last answer spoke against. */
+  answer: (
+    now: DraftChoices,
+    question: Question,
+    tickets: Ticket[],
+    answer: string,
+  ): DraftChoices => {
+    const before = now.answers[question.id] ?? '';
+    if (answer === before) return now;
+    const last = needless(question, tickets, before);
+    const next = needless(question, tickets, answer);
+    return {
+      ...now,
+      unticked: [...now.unticked.filter((id) => !last.includes(id) && !next.includes(id)), ...next],
+      answers: Object.fromEntries([
+        ...Object.entries(now.answers).filter(([one]) => one !== question.id),
+        ...(answer === '' ? [] : [[question.id, answer] as const]),
+      ]),
+    };
+  },
 };

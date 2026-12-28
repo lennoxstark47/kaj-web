@@ -4,8 +4,10 @@ import type { DraftChoices, DraftedProject } from '../../api/queries';
 import { Button } from '../../components/button';
 import { Checkbox, controlStyle } from '../../components/field';
 import { dashed } from '../../components/suggestion';
+import { calendarDate } from '../../time';
 import { Sources } from './ticket';
 import {
+  against,
   choose,
   inOneLine,
   reasons,
@@ -13,6 +15,7 @@ import {
   workflowNames,
   type LeftOut,
   type Question,
+  type Ticket,
 } from './words';
 
 /* Beside the drafted issues: what Kaj asks, the workflow, and what was left out. */
@@ -24,13 +27,15 @@ type Props = {
 };
 
 export function Beside({ draft, choices, onChange }: Props) {
-  const { questions, workflow, leftOut, documents } = draft;
+  const { questions, workflow, leftOut, documents, tickets, deadline, sprints } = draft;
   const open = questions.filter(
     ({ id }) => !choices.dismissed.includes(id) && !choices.answers[id],
   ).length;
-  // What AI made nothing of can be a long list, and is rarely needed.
-  const first = leftOut.filter(({ why }) => why !== 'no_work');
-  const rest = leftOut.filter(({ why }) => why === 'no_work');
+  // What nothing was made of can be a long list, and is rarely needed.
+  const isRest = ({ why }: LeftOut) => why === 'no_work' || why === 'not_sure';
+  const first = leftOut.filter((one) => !isRest(one));
+  const rest = leftOut.filter(isRest);
+  const maker = draft.byAi ? 'AI' : 'Kaj';
   const [all, setAll] = useState(false);
   const add = (one: LeftOut) => (
     <Outside
@@ -59,13 +64,34 @@ export function Beside({ draft, choices, onChange }: Props) {
             <Asked
               key={question.id}
               question={question}
+              tickets={tickets.filter(({ id }) => question.tickets.includes(id))}
+              unticked={choices.unticked}
               documents={documents}
               answer={choices.answers[question.id] ?? ''}
               dismissed={choices.dismissed.includes(question.id)}
-              onAnswer={(answer) => onChange(choose.answer(choices, question.id, answer))}
-              onDismiss={() => onChange(choose.dismiss(choices, question.id))}
+              onAnswer={(answer) => onChange(choose.answer(choices, question, tickets, answer))}
+              onDismiss={() => onChange(choose.dismiss(choices, question, tickets))}
+              onTick={(id) => onChange(choose.tick(choices, id))}
             />
           ))}
+        </section>
+      )}
+      {/* When the sprints end too late, that is a question. */}
+      {deadline && !questions.some(({ kind }) => kind === 'late') && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-title-sm">Deadline</h2>
+          <p>
+            To be ready by {calendarDate(deadline.day)}
+            <span className="block text-body-sm text-text-subtle" title={deadline.source.text}>
+              {inOneLine(whereFrom(deadline.source, documents))}
+            </span>
+          </p>
+          {sprints.length > 0 && (
+            <p className="text-body-sm text-text-subtle">
+              It becomes the goal of the last sprint, which ends on{' '}
+              {calendarDate(sprints.at(-1)!.endsOn)}.
+            </p>
+          )}
         </section>
       )}
       {workflow.length > 0 && (
@@ -102,8 +128,8 @@ export function Beside({ draft, choices, onChange }: Props) {
                 className="self-start rounded-4 text-left text-brand-600 hover:underline"
               >
                 {rest.length === 1
-                  ? 'One sentence that AI made no issue of'
-                  : `${rest.length} sentences that AI made no issue of`}
+                  ? `One sentence that ${maker} made no issue of`
+                  : `${rest.length} sentences that ${maker} made no issue of`}
               </button>
               {all && <ul className="flex flex-col gap-3">{rest.map(add)}</ul>}
             </>
@@ -149,28 +175,72 @@ function Outside({
   );
 }
 
+/** The issues that were made of what the documents say. After an answer, not all of them hold. */
+function Affected({
+  tickets,
+  unticked,
+  contradicted,
+  onTick,
+}: {
+  tickets: Ticket[];
+  unticked: string[];
+  contradicted: string[];
+  onTick: (id: string) => void;
+}) {
+  const title = useId();
+  return (
+    <div role="group" aria-labelledby={title} className="flex flex-col gap-1.5">
+      <p id={title} className="text-body-sm-strong text-text-subtle">
+        Issues about this. Untick what no longer holds
+      </p>
+      {tickets.map(({ id, title }) => (
+        <label key={id} className="flex gap-2">
+          <span className="flex h-5 items-center">
+            <Checkbox checked={!unticked.includes(id)} onChange={() => onTick(id)} />
+          </span>
+          <span className="min-w-0 wrap-anywhere">
+            {title}
+            {contradicted.includes(id) && (
+              <span className="block text-body-sm text-text-subtle">
+                Your answer says otherwise
+              </span>
+            )}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /** Where an answer will stand. */
 const goesTo = ({ tickets }: Question) =>
   tickets.length === 0
     ? 'It becomes the goal of the last sprint.'
     : tickets.length === 1
       ? 'It is written into the issue.'
-      : `It is written into the ${tickets.length} issues.`;
+      : 'It is written into the issues about it.';
 
 function Asked({
   question,
+  tickets,
+  unticked,
   documents,
   answer,
   dismissed,
   onAnswer,
   onDismiss,
+  onTick,
 }: {
   question: Question;
+  /** Those that the question is about. */
+  tickets: Ticket[];
+  unticked: string[];
   documents: DraftedProject['documents'];
   answer: string;
   dismissed: boolean;
   onAnswer: (answer: string) => void;
   onDismiss: () => void;
+  onTick: (id: string) => void;
 }) {
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState(answer);
@@ -198,6 +268,14 @@ function Asked({
             <p className="wrap-anywhere">
               <span className="text-body-md-strong">Your answer:</span> {answer}
             </p>
+          )}
+          {answer !== '' && !writing && tickets.length > 1 && (
+            <Affected
+              tickets={tickets}
+              unticked={unticked}
+              contradicted={against(question, tickets, answer)}
+              onTick={onTick}
+            />
           )}
         </>
       )}
