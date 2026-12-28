@@ -71,7 +71,8 @@ export function AppLayout() {
             id="main"
             tabIndex={-1}
             data-scroll
-            className="min-w-0 flex-1 overflow-y-auto focus-visible:shadow-none"
+            // relative keeps text for screen readers in here. Outside, it makes the page itself scroll.
+            className="relative min-w-0 flex-1 overflow-y-auto focus-visible:shadow-none"
           >
             <Outlet context={{ createProject } satisfies LayoutContext} />
           </main>

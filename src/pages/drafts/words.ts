@@ -55,6 +55,18 @@ export const reasons: Record<LeftOut['why'], string> = {
   too_many: 'Kaj drafts 200 issues at most',
 };
 
+/** "Glossary, p. 13: 12 sentences" */
+export function sayAside(one: DraftedProject['setAside'][number], draft: DraftedProject) {
+  const name =
+    draft.documents.length > 1 ? documentName(draft.documents[one.document]?.name ?? '') : null;
+  const place = [
+    ...(name ? [name] : []),
+    one.under ?? 'Without a heading',
+    ...(one.page === null ? [] : [`p. ${one.page}`]),
+  ].join(', ');
+  return `${place}: ${count(one.sentences, 'sentence')}`;
+}
+
 export const workflowNames: Record<DraftedProject['workflow'][number]['id'], string> = {
   managers_finish: 'Only project managers move work to Done',
   review_first: 'Work goes through In review before Done',
