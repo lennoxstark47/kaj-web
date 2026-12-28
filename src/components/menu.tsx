@@ -15,6 +15,8 @@ type MenuProps = {
   className?: string;
   label?: string;
   onOpenChange?: (open: boolean) => void;
+  /** Where the focus goes instead of back to the button. */
+  onClosed?: () => void;
 };
 
 export function Menu({
@@ -24,6 +26,7 @@ export function Menu({
   className,
   label,
   onOpenChange,
+  onClosed,
 }: MenuProps) {
   return (
     <Radix.Root modal={false} {...(onOpenChange ? { onOpenChange } : {})}>
@@ -35,6 +38,14 @@ export function Menu({
           collisionPadding={8}
           className={clsx(menuStyle, className ?? 'min-w-50')}
           {...(label ? { 'aria-label': label } : {})}
+          {...(onClosed
+            ? {
+                onCloseAutoFocus: (event: Event) => {
+                  event.preventDefault();
+                  onClosed();
+                },
+              }
+            : {})}
         >
           {children}
         </Radix.Content>

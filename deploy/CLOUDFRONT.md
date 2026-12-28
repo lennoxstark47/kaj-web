@@ -70,6 +70,8 @@ Keep this order, so the new page never asks for a file that isn't there yet. The
 | X-Frame-Options           | `DENY`                                                                                                                                                                                                                     |
 | Referrer-Policy           | `no-referrer`                                                                                                                                                                                                              |
 
+Attached files come through `/api/*`, so `img-src` needs no other address. `npm run test:e2e` runs with this same policy, from `vite.config.ts`. Change both together.
+
 **Logs:** if you turn on CloudFront's access logs, leave out the query string and cookies. Searches can hold issue text.
 
 ## 3. Check

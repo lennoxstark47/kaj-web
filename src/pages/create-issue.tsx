@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { formErrors } from '../api/errors';
+import { useDeleteAttachment, useUploads } from '../api/files';
 import {
   backlogId,
   useAddress,
@@ -15,15 +16,18 @@ import {
   useTranslatedCheck,
   useWorkspace,
   useWriteForMe,
+  type Attachment,
   type IssueType,
   type Priority,
   type TicketFinding,
 } from '../api/queries';
+import { AttachmentList } from '../components/attachments';
 import { issuePath } from '../components/copy';
 import { FormDialog } from '../components/dialog';
 import { controlStyle, Field, TextField } from '../components/field';
 import { issueTypes, priorities } from '../components/issue';
 import { findWord } from '../components/find-word';
+import { withoutFile } from '../components/plain-field';
 import { MarkdownField, type MarkdownHandle } from '../components/markdown-field';
 import { ErrorNote } from '../components/notes';
 import { Select } from '../components/select';
@@ -76,6 +80,23 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
   const [type, setType] = useState<IssueType>(start.type ?? 'story');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  // Files belong to a project, and go with the issue once it is created.
+  const uploads = useUploads(projectKey, null);
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const forget = useDeleteAttachment(null);
+  const upload = uploads.add;
+  const addFile =
+    upload &&
+    (async (file: File) => {
+      const added = await upload(file);
+      setFiles((all) => [...all, added]);
+      return added;
+    });
+  const cancel = () => {
+    // Nobody will use them any more. If this fails, Kaj erases them by itself in a few days.
+    for (const { id } of files) void forget(id).catch(() => undefined);
+    onClose();
+  };
   const [assignee, setAssignee] = useState(none);
   const [priority, setPriority] = useState<Priority>('medium');
   const [epic, setEpic] = useState(start.parent?.key ?? none);
@@ -187,7 +208,7 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
   );
   const submit = () => {
     setTried(true);
-    if (pointsWanted === undefined) return;
+    if (pointsWanted === undefined || uploads.underway || create.isPending) return;
     create.mutate(
       {
         project: projectKey,
@@ -201,6 +222,7 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
         labels: splitLabels(labels),
         points: pointsWanted,
         dueOn: dueOn || null,
+        attachments: files.map(({ id }) => id),
         ...(canSplit && { subtasks: subtasks.map((name) => ({ title: name })) }),
       },
       {
@@ -223,11 +245,12 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
     <FormDialog
       open
       width="wide"
-      dirty={title !== '' || description !== ''}
+      dirty={title !== '' || description !== '' || files.length > 0}
       title={isSubtask ? 'Add subtask' : 'Create issue'}
       submitLabel={isSubtask ? 'Add subtask' : 'Create issue'}
-      onClose={onClose}
+      onClose={cancel}
       onSubmit={submit}
+      submitDisabled={uploads.underway}
       busy={create.isPending}
       error={project.error?.message ?? members.error?.message ?? sprints.error?.message ?? form}
       aside={
@@ -265,8 +288,7 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
                       }}
                       onSplit={setSubtasks}
                       onShow={(words) => {
-                        const place = findWord(description, words);
-                        if (place) return field.current?.select(place.from, place.to);
+                        if (field.current?.show(words)) return;
                         const inTitle = findWord(title, words);
                         titleBox.current?.focus();
                         if (inTitle) titleBox.current?.setSelectionRange(inTitle.from, inTitle.to);
@@ -301,6 +323,8 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
               <Select
                 {...control}
                 value={projectKey}
+                // A file is kept with its project, so one that is added settles which it is.
+                disabled={files.length > 0 || uploads.underway}
                 options={projects.map((item) => ({
                   value: item.key,
                   label: `${item.name} (${item.key})`,
@@ -348,12 +372,25 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
           leave();
         }}
         error={fields.description}
+        onSubmit={submit}
+        upload={addFile}
       />
+      {(files.length > 0 || uploads.uploads.length > 0) && (
+        <AttachmentList
+          files={files}
+          uploads={uploads}
+          issue={null}
+          onDeleted={({ id }) => {
+            setFiles((all) => all.filter((one) => one.id !== id));
+            setDescription((now) => withoutFile(now, id));
+          }}
+        />
+      )}
       {canSplit && subtasks.length > 0 && (
         <NewSubtasks
           titles={subtasks}
           onRemove={(index) => setSubtasks(subtasks.filter((_, at) => at !== index))}
-          onEmpty={() => field.current?.select(description.length, description.length)}
+          onEmpty={() => field.current?.focusEnd()}
         />
       )}
       {fields.subtasks && <ErrorNote>{fields.subtasks}</ErrorNote>}

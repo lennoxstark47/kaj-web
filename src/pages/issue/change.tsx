@@ -35,6 +35,10 @@ const actions: Record<string, string> = {
   'comment.deleted': 'deleted a comment',
 };
 
+/** The address of a file says nothing to people. Its name stays. */
+const withoutAddresses = (text: string | null) =>
+  text?.replace(/(\[(?:\\.|[^\]\\\n])*\])\(kajfile:[^)\n]*\)/g, '$1');
+
 /** A change in words, with the old and new value. */
 export function describeChange({
   action,
@@ -60,6 +64,13 @@ export function describeChange({
       ),
     };
   }
+  if (action.startsWith('attachment.')) {
+    const file = (newValue ?? oldValue) as { name: string } | null;
+    return {
+      title: action === 'attachment.added' ? 'attached a file' : 'deleted a file',
+      body: <span className="wrap-anywhere">{file?.name}</span>,
+    };
+  }
   if (action.startsWith('time.')) return describeTime(action, field, oldValue, newValue);
   if (!field) return { title: actions[action] ?? 'changed this issue', body: null };
   const title = `changed the ${fieldNames[field] ?? field}`;
@@ -76,7 +87,9 @@ export function describeChange({
             ].map(([name, text]) => (
               <div key={name as string} className="min-w-0 rounded-6 bg-bg-sunken p-3">
                 <h3 className="text-body-sm-strong">{name as string}</h3>
-                <p className="wrap-anywhere whitespace-pre-wrap">{(text as string) || 'None'}</p>
+                <p className="wrap-anywhere whitespace-pre-wrap">
+                  {withoutAddresses(text as string) || 'None'}
+                </p>
               </div>
             ))}
           </div>
