@@ -202,7 +202,69 @@ test('a checklist is ticked without opening the editor', async ({ page }) => {
   });
   await page.getByRole('checkbox').nth(2).click();
   await expect(page.getByRole('checkbox', { name: 'Done', exact: true })).toHaveCount(1);
-  expect((await read(page, key)).description).toBe('Do:\n\n- [ ] one\n- [ ] two\n  - [x] three\n');
+  await expect
+    .poll(async () => (await read(page, key)).description)
+    .toBe('Do:\n\n- [ ] one\n- [ ] two\n  - [x] three\n');
+});
+
+test('a tick shows at once, also while it is being saved', async ({ page }) => {
+  await signIn(page, 'arif');
+  const key = await openIssue(page, { description: '- [ ] one\n- [ ] two\n' });
+  let answer = () => {};
+  const waiting = new Promise<void>((resolve) => (answer = resolve));
+  await page.route(`**/issues/${key}`, async (route) => {
+    if (route.request().method() === 'PATCH') await waiting;
+    await route.continue();
+  });
+  const [first, second] = [page.getByRole('checkbox').first(), page.getByRole('checkbox').nth(1)];
+  await first.click();
+  await expect(first).toBeChecked();
+  await expect(second).not.toBeChecked();
+  answer();
+  await expect(first).toBeEnabled();
+  await expect(first).toBeChecked();
+  await second.click();
+  await expect(second).toBeChecked();
+  await expect.poll(async () => (await read(page, key)).description).toBe('- [x] one\n- [x] two\n');
+});
+
+test("a tick that can't be saved is taken back", async ({ page }) => {
+  await signIn(page, 'arif');
+  const key = await openIssue(page, { description: '- [ ] one\n' });
+  await page.route(`**/issues/${key}`, (route) =>
+    route.request().method() === 'PATCH' ? route.abort() : route.continue(),
+  );
+  await page.getByRole('checkbox').click();
+  await expect(page.getByRole('region', { name: 'Description' }).getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('checkbox')).not.toBeChecked();
+});
+
+test('selected words become a link, and stay one', async ({ page }) => {
+  await signIn(page, 'arif');
+  const key = await openIssue(page, { description: 'See the page' });
+  const field = await edit(page);
+  const link = page
+    .getByRole('toolbar', { name: 'Description, format' })
+    .getByRole('button', { name: 'Link' });
+  await field.getByText('See the page').dblclick();
+  const word = await page.evaluate(() => getSelection()!.toString().trim());
+  await link.click();
+  await expect(page.getByLabel('Text', { exact: true })).toHaveValue(word);
+  await page.getByLabel('Address').fill('https://example.com');
+  await page.getByRole('button', { name: 'Add link' }).click();
+  await expect(field.getByRole('link', { name: word })).toBeVisible();
+  // Another address for it, with the cursor somewhere in the link.
+  await field.getByRole('link', { name: word }).click();
+  await link.click();
+  await page.getByLabel('Address').fill('https://example.com/b');
+  await page.getByRole('button', { name: 'Save link' }).click();
+  // What is written after it isn't part of it.
+  await expect(field).toBeFocused();
+  await page.keyboard.type('!');
+  await save(page);
+  expect((await read(page, key)).description).toBe(
+    'See the page'.replace(word, `[${word}](https://example.com/b)!`),
+  );
 });
 
 test('a large screenshot is pasted, shown, opened and deleted', async ({ page }) => {

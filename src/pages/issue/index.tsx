@@ -309,6 +309,8 @@ function Description({
   const update = useUpdateIssue(issue.key);
   if (!editing) {
     const edit = () => setEditing({ draft: issue.description, seen: issue.description });
+    // A tick shows at once. If it can't be saved, the text on the server shows again, with the reason.
+    const shown = (update.isPending && update.variables.description) || issue.description;
     return (
       <section aria-label="Description" className="flex flex-col items-start gap-2">
         <div className="flex w-full max-w-170 items-center gap-2">
@@ -336,7 +338,7 @@ function Description({
                   : null
               }
             >
-              {issue.description}
+              {shown}
             </Prose>
           </div>
         ) : canWrite ? (
