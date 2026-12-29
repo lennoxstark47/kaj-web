@@ -37,8 +37,10 @@ export function LinkBox({ editor, onClose }: { editor: Editor; onClose: () => vo
     const address = readAddress(href);
     if (!address) return setProblem('Enter an address, such as https://example.com');
     const chain = editor.chain().setTextSelection({ from: start.from, to: start.to });
-    if (!start.empty && text === start.text) chain.setLink({ href: address }).run();
-    else {
+    if (!start.empty && text === start.text) {
+      // The cursor goes behind the words. While they are selected, unsetMark would take the link off.
+      chain.setLink({ href: address }).setTextSelection(start.to).run();
+    } else {
       const said = text.trim() || address;
       chain
         .insertContent({
