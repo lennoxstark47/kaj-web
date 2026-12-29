@@ -34,6 +34,8 @@ export function groupChanges<T extends Change>(changes: T[]): Group<T>[] {
       next.by.id === change.by.id &&
       next.tokenId === change.tokenId &&
       next.throughGithub === change.throughGithub &&
+      next.rule?.id === change.rule?.id &&
+      (next.rule === null) === (change.rule === null) &&
       day(next.at) === day(change.at) &&
       (change.tokenId === null
         ? next.at === change.at &&
@@ -93,7 +95,7 @@ export function describeGroup({ changes: all }: Group): Words {
   const [key] = updated;
   const everywhere = new Set(changes.map(({ issue }) => issue?.key));
   if (key && everywhere.size === 1 && changes.every(({ action }) => action === 'issue.updated')) {
-    if (changes[0]!.tokenId === null) return ['updated ', { issue: key }];
+    if (changes[0]!.tokenId === null && !changes[0]!.rule) return ['updated ', { issue: key }];
   }
   const counted = new Set([
     'issue.created',
@@ -123,7 +125,16 @@ export function describeGroup({ changes: all }: Group): Words {
 export const flat = (words: Words) =>
   words.map((word) => (typeof word === 'string' ? word : word.issue)).join('');
 
-function describeOne({ action, field, oldValue, newValue, by, issue, about }: Change): Words {
+function describeOne({
+  action,
+  field,
+  oldValue,
+  newValue,
+  by,
+  issue,
+  about,
+  rule: itself,
+}: Change): Words {
   if (issue) {
     const it = { issue: issue.key };
     if (action.startsWith('time.')) {
@@ -161,6 +172,8 @@ function describeOne({ action, field, oldValue, newValue, by, issue, about }: Ch
       'comment.added': 'commented on ',
       'comment.edited': 'edited a comment on ',
       'comment.deleted': 'deleted a comment on ',
+      'attachment.added': 'attached a file to ',
+      'attachment.removed': 'deleted a file from ',
     }[action];
     return [verb ?? 'changed ', it];
   }
@@ -200,12 +213,36 @@ function describeOne({ action, field, oldValue, newValue, by, issue, about }: Ch
     }
     return [`turned timesheet approval ${on ? 'on' : 'off'}`];
   }
+  if (action === 'project.ticket_check') {
+    return [`turned the check of new issues ${newValue === true ? 'on' : 'off'}`];
+  }
+  if (action.startsWith('rule.')) {
+    const rule = (newValue ?? oldValue) as { name: string; reason?: string } | null;
+    const name = `the rule “${rule?.name ?? ''}”`;
+    if (action === 'rule.paused') {
+      // By the rule itself, or by someone whose change left it without its person or status.
+      if (!itself) return [`made ${name} pause`];
+      const why = rule?.reason === 'failures' ? ', because it was refused 10 times in a row' : '';
+      return [`was paused${why}`];
+    }
+    const verb = {
+      'rule.created': 'made ',
+      'rule.turned_on': 'turned on ',
+      'rule.turned_off': 'turned off ',
+      'rule.removed': 'removed ',
+    }[action];
+    return [
+      action === 'rule.reordered' ? 'changed the order of the rules' : (verb ?? 'changed ') + name,
+    ];
+  }
   const who = about?.name ?? 'someone';
   const said: Record<string, string> = {
     'project.created': 'created the project',
     'project.renamed': 'renamed the project',
     'project.archived': 'archived the project',
     'project.restored': 'restored the project',
+    'board.changed': 'changed the board',
+    'workflow.changed': 'changed the workflow',
     'member.added': `added ${who}`,
     'member.role_changed': `changed the role of ${who}`,
     'member.removed': `removed ${who}`,
@@ -249,6 +286,8 @@ export function rowsOf({ changes }: Group): Row[] {
       has('issue.created') && 'created',
       fields.size > 0 && !has('issue.created') && `changed ${listed([...fields].reverse())}`,
       has('comment.added') && 'commented',
+      has('attachment.added') && 'attached a file',
+      has('attachment.removed') && 'deleted a file',
       has('issue.archived') && 'archived',
       has('issue.restored') && 'restored',
     ].filter((note) => typeof note === 'string');

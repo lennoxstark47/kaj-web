@@ -36,16 +36,13 @@ const accessible = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id} ${v.nodes[0]?.html}`)).toEqual([]);
 };
+/** Today where the sample workspace is, which can be tomorrow for this computer. */
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
 /** A day of last week, as the server writes it. 0 is Monday. */
 const lastWeek = (index: number) => {
-  const now = new Date();
-  const day = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() - ((now.getDay() + 6) % 7) - 7 + index,
-  );
-  const two = (n: number) => String(n).padStart(2, '0');
-  return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
+  const day = new Date(today());
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7) - 7 + index);
+  return day.toISOString().slice(0, 10);
 };
 const sheet = (page: Page) => page.getByRole('table', { name: 'Timesheet' });
 
@@ -245,6 +242,8 @@ test('a week is submitted, returned, corrected, approved and reopened', async ({
   // Nobody approves their own week, and the page says who can.
   await nadia.goto(`/w/shebok/TWK/time?week=${week}`);
   await nadia.getByRole('button', { name: 'Submit week' }).click();
+  // Saved. Leaving the page before that would cancel it.
+  await expect(nadia.getByRole('button', { name: 'Withdraw' })).toBeVisible();
   await nadia.getByRole('link', { name: /^Approvals/ }).click();
   await nadia.goto(`/w/shebok/TWK/time/approvals?week=${week}`);
   await expect(sheet(nadia).getByRole('row', { name: /Nadia/ })).toContainText(
@@ -260,9 +259,8 @@ test('a week is submitted, returned, corrected, approved and reopened', async ({
 test('shared time shows from the day it was shared', async ({ page }) => {
   await signIn(page, 'priya');
   await newProject(page, 'TSH');
-  const today = new Date().toLocaleDateString('en-CA');
   const log = async (who: Page, minutes: number, note: string) => {
-    const data = { minutes, workedOn: today, note };
+    const data = { minutes, workedOn: today(), note };
     const logged = await who.request.post('/api/v1/w/shebok/issues/TSH-1/time', { headers, data });
     expect(logged.status()).toBe(201);
   };

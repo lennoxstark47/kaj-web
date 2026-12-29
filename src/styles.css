@@ -1,3 +1,5 @@
+/* Tailwind's own classes come after the workflow canvas's styles, so they win over them. */
+@layer theme, base, xyflow, components, utilities;
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/anek-bangla';
@@ -173,6 +175,158 @@
     @apply text-text-subtlest;
     opacity: 1;
   }
+}
+
+/*
+ * What people write, on a page and in the editor alike. The names .h1 to .h4 are for pages, where the
+ * real headings are lower, so that the outline of the page stays in order.
+ */
+@layer components {
+  .kaj-text {
+    overflow-wrap: anywhere;
+
+    > * + *,
+    blockquote > * + *,
+    li > * + *,
+    li > div > * + * {
+      margin-top: 8px;
+    }
+    li > :is(ul, ol),
+    li > div > :is(ul, ol),
+    li + li {
+      margin-top: 4px;
+    }
+    > * + :is(h1, h2, .h1, .h2) {
+      margin-top: 16px;
+    }
+    > * + :is(h3, h4, h5, h6, .h3, .h4) {
+      margin-top: 12px;
+    }
+    /* Twice, so that a page's own h3 for a first heading isn't taken for a third one. */
+    :is(h1, .h1):is(h1, .h1) {
+      @apply text-title-md;
+    }
+    :is(h2, .h2):is(h2, .h2) {
+      @apply text-title-sm;
+    }
+    :is(h3, .h3) {
+      @apply text-body-md-strong;
+    }
+    :is(h4, h5, h6, .h4) {
+      @apply text-body-sm-strong text-text-subtle;
+    }
+    strong {
+      @apply font-medium;
+    }
+    a {
+      @apply rounded-4 text-brand-600 underline;
+    }
+    ul {
+      @apply list-disc pl-5;
+    }
+    ol {
+      @apply list-decimal pl-5;
+    }
+    li[data-checked] {
+      @apply relative -ml-5 list-none pl-6;
+    }
+    ol > li[data-checked] {
+      @apply ml-0;
+      list-style: decimal;
+    }
+    li[data-checked] > input,
+    li[data-checked] > p > input {
+      @apply absolute top-0.5 left-0 size-4 cursor-pointer accent-brand-600;
+    }
+    li[data-checked] input:disabled {
+      cursor: default;
+    }
+    blockquote {
+      @apply border-l-2 border-line-medium pl-3 text-text-subtle;
+    }
+    pre {
+      @apply overflow-x-auto rounded-6 bg-bg-sunken p-3 font-mono text-code;
+    }
+    pre[data-raw] {
+      @apply border border-dashed border-line-medium bg-transparent whitespace-pre-wrap text-text-subtle;
+    }
+    :not(pre) > code {
+      @apply rounded-4 bg-bg-sunken px-1 py-0.5 font-mono text-code;
+    }
+    table {
+      @apply border-collapse;
+    }
+    :is(td, th) {
+      @apply relative min-w-16 border border-line px-3 py-1.5 text-left align-top;
+    }
+    th {
+      @apply bg-bg-sunken text-body-sm-strong;
+    }
+    [style*='text-align: right'],
+    [align='right'] {
+      text-align: right;
+    }
+    [align='center'] {
+      text-align: center;
+    }
+    hr {
+      @apply my-4 border-line;
+    }
+  }
+
+  /* The editor alone. */
+  .ProseMirror.kaj-text {
+    white-space: pre-wrap;
+    white-space: break-spaces;
+    font-variant-ligatures: none;
+
+    pre {
+      white-space: pre-wrap;
+    }
+    .tableWrapper {
+      overflow-x: auto;
+    }
+    .selectedCell::after {
+      @apply pointer-events-none absolute inset-0 bg-brand-600/15;
+      content: '';
+    }
+    hr.ProseMirror-selectednode {
+      @apply border-brand-600;
+    }
+    p.is-editor-empty:first-child::before {
+      @apply pointer-events-none float-left h-0 text-text-subtlest;
+      content: attr(data-placeholder);
+    }
+  }
+  .ProseMirror-separator {
+    display: inline !important;
+    width: 0 !important;
+    height: 0 !important;
+    border: none !important;
+    margin: 0 !important;
+  }
+  .ProseMirror-gapcursor {
+    @apply pointer-events-none relative hidden;
+
+    &::after {
+      @apply absolute -top-1 block w-5 border-t border-text-default;
+      content: '';
+    }
+  }
+  .ProseMirror-focused .ProseMirror-gapcursor {
+    display: block;
+  }
+}
+
+/* The workflow canvas. Its library has colours of its own, so they are all replaced by tokens. */
+.react-flow {
+  color-scheme: inherit;
+  --xy-background-color: transparent;
+  --xy-background-pattern-color: var(--color-line-medium);
+  --xy-attribution-background-color: transparent;
+}
+.react-flow .react-flow__attribution a {
+  color: var(--color-text-subtlest);
 }
 
 /* Forced colours, such as Windows high contrast, remove shadows. */

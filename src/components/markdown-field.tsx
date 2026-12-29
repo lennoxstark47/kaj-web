@@ -1,57 +1,73 @@
 import clsx from 'clsx';
-import { useState } from 'react';
-import { controlStyle, Field } from './field';
-import { Prose } from './markdown';
+import { lazy, Suspense, useId, type Ref } from 'react';
+import type { Attachment } from '../api/queries';
+import { PlainField } from './plain-field';
 
-type Props = {
+export type MarkdownFieldProps = {
   label: string;
+  /** Markdown. */
   value: string;
   onChange: (value: string) => void;
   error?: string | undefined;
   /** Start typing here at once. */
   autoFocus?: boolean;
+  /** For a description by itself on a page. */
   tall?: boolean;
+  /** One line until it is used, as for a comment. The label is then only for screen readers. */
+  brief?: boolean;
+  onBlur?: () => void;
+  /** Ctrl or Cmd with Enter. */
+  onSubmit?: () => void;
+  handle?: Ref<MarkdownHandle>;
+  /** Adds a file to the issue. Empty where that isn't possible. */
+  upload?: ((file: File) => Promise<Attachment>) | null;
 };
 
-/** Plain Markdown with a preview. The box grows with the text. */
-export function MarkdownField({ label, value, onChange, error, autoFocus, tall }: Props) {
-  const [preview, setPreview] = useState(false);
-  const box = tall ? 'min-h-50' : 'min-h-22';
+/** What something outside the field can do in it. */
+export type MarkdownHandle = {
+  /** Puts lines at the end, and the cursor after the first of them. */
+  add: (lines: string) => void;
+  /** Goes to the first of these words that is in the text, if any is. */
+  show: (words: string[]) => boolean;
+  focusEnd: () => void;
+  focused: () => boolean;
+};
+
+// The editor is large, so pages that only show text don't wait for it. Without it, Markdown can still
+// be typed.
+const Editor = lazy(() =>
+  import('../editor/rich-field').catch(() => ({ default: WithLabel as never })),
+);
+function WithLabel(props: MarkdownFieldProps) {
   return (
-    <div className="relative">
-      <button
-        type="button"
-        aria-pressed={preview}
-        onClick={() => setPreview(!preview)}
-        className="absolute -top-0.5 right-0 rounded-4 px-1 text-body-sm-strong text-brand-600 hover:underline"
-      >
-        Preview
-      </button>
-      <Field label={label} error={error} hint={preview ? undefined : 'Markdown works here'}>
-        {(control) =>
-          preview ? (
-            <div className={clsx('max-h-80 overflow-y-auto rounded-6 bg-bg-sunken px-3 py-2', box)}>
-              {value.trim() ? (
-                <Prose>{value}</Prose>
-              ) : (
-                <p className="text-text-subtlest">Nothing to preview</p>
-              )}
-            </div>
-          ) : (
-            <textarea
-              {...control}
-              autoFocus={autoFocus}
-              value={value}
-              onChange={(event) => onChange(event.target.value)}
-              className={clsx(
-                controlStyle,
-                'field-sizing-content h-auto max-h-80 resize-y py-2',
-                box,
-              )}
-            />
-          )
-        }
-      </Field>
+    <div className="flex flex-col gap-1">
+      {!props.brief && <span className="text-body-sm-strong text-text-subtle">{props.label}</span>}
+      <PlainField {...props} />
     </div>
+  );
+}
+
+/** Text with a toolbar, kept as Markdown. */
+export function MarkdownField(props: MarkdownFieldProps) {
+  const id = useId();
+  const { label, tall, brief } = props;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex w-full flex-col gap-1" aria-busy aria-labelledby={id}>
+          <span id={id} className={brief ? 'sr-only' : 'text-body-sm-strong text-text-subtle'}>
+            {label}
+          </span>
+          <div
+            className={clsx(
+              'rounded-6 border border-line-strong',
+              brief ? 'min-h-10' : tall ? 'min-h-60' : 'min-h-32',
+            )}
+          />
+        </div>
+      }
+    >
+      <Editor {...props} />
+    </Suspense>
   );
 }

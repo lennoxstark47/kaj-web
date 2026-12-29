@@ -6,6 +6,7 @@ import {
   useAddress,
   useProjectMembers,
   useUpdateIssue,
+  type Suggestions,
   type Issue,
   type IssueChanges,
   type Priority,
@@ -25,6 +26,8 @@ import {
 } from '../../components/issue';
 import { SprintChoice } from '../../components/issue-menu';
 import { Menu, MenuChoice } from '../../components/menu';
+import { madeBy } from '../../components/rule';
+import { SuggestedAssignee } from '../../components/suggestion';
 import { TimeBar } from '../../components/time-bar';
 import { useToast } from '../../components/toast';
 import { durationProblem, readDuration, sayHours, writeDuration } from '../../duration';
@@ -33,10 +36,15 @@ import { pointsHelp, readPoints, splitLabels } from '../create-issue';
 import { EntryDialog } from '../time/entry-dialog';
 import { Development } from './development';
 
-type Props = { issue: Issue; project: Project; canWrite: boolean };
+type Props = {
+  issue: Issue;
+  project: Project;
+  canWrite: boolean;
+  suggestions: Suggestions | undefined;
+};
 const none = 'none';
 
-export function Details({ issue, project, canWrite }: Props) {
+export function Details({ issue, project, canWrite, suggestions }: Props) {
   const [open, setOpen] = useState(true);
   const { workspace } = useAddress();
   const { data: members = [] } = useProjectMembers();
@@ -109,6 +117,18 @@ export function Details({ issue, project, canWrite }: Props) {
                 {person(assignee)}
               </Choice>
             </Row>
+            {canWrite && !assignee && suggestions?.person && (
+              <div className="pb-2">
+                <dt className="sr-only">Suggested assignee</dt>
+                <dd>
+                  <SuggestedAssignee
+                    person={suggestions.person}
+                    little={suggestions.little}
+                    onAssign={() => save({ assigneeId: suggestions.person!.id })}
+                  />
+                </dd>
+              </div>
+            )}
             <Row label="Reporter">
               <span className="flex min-w-0 items-center gap-2">{person(issue.reporter)}</span>
             </Row>
@@ -265,8 +285,7 @@ export function Details({ issue, project, canWrite }: Props) {
       </p>
       <p className="text-body-sm text-text-subtle">
         Updated {timeAgo(lastChange.at).replace(/^[JY]/, (first) => first.toLowerCase())} by{' '}
-        {lastChange.throughClaude && 'Claude for '}
-        {lastChange.by.name}
+        {madeBy(lastChange)}
       </p>
     </aside>
   );
@@ -348,7 +367,7 @@ function StatusButton({
   project,
   canWrite,
   onChange,
-}: Props & { onChange: (statusId: string) => void }) {
+}: Omit<Props, 'suggestions'> & { onChange: (statusId: string) => void }) {
   if (!canWrite) {
     return (
       <div className="flex h-8 items-center">
@@ -377,11 +396,21 @@ function StatusButton({
         <MenuChoice
           value={issue.status.id}
           onChange={onChange}
-          options={project.statuses.map((status) => ({
-            value: status.id,
-            label: status.name,
-            show: <StatusLabel status={status} />,
-          }))}
+          options={project.statuses.map((status) => {
+            // The workflow decides; the status it is already in is simply the one with the tick.
+            const move = issue.moves.find((item) => item.statusId === status.id);
+            const refused = move !== undefined && !move.allowed;
+            const here = status.id === issue.status.id;
+            // What the project calls the move, unless there is a reason it can't be made.
+            const note = refused ? move.short : here ? null : move?.move;
+            return {
+              value: status.id,
+              label: status.name,
+              show: <StatusLabel status={status} />,
+              disabled: refused,
+              ...(note ? { note } : {}),
+            };
+          })}
         />
       </Menu>
     </div>

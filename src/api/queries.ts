@@ -35,6 +35,7 @@ export type Board = Ok<`${typeof w}/projects/{key}/board`, 'get'>;
 export type Column = Board['columns'][number];
 export type Card = Column['issues'][number];
 export type Issue = Ok<`${typeof w}/issues/{key}`, 'get'>;
+export type Attachment = Issue['attachments'][number];
 export type IssueType = Issue['type'];
 export type Priority = Issue['priority'];
 export type Sprint = Ok<`${typeof w}/projects/{key}/sprints`, 'get'>[number];
@@ -43,6 +44,14 @@ export type ClaudeChange = Ok<`${typeof w}/claude-changes`, 'get'>[number];
 export type Status = Issue['status'];
 export type StatusCategory = Status['category'];
 export type BoardSettings = Ok<`${typeof w}/projects/{key}/board-settings`, 'get'>;
+export type WorkflowSettings = Ok<`${typeof w}/projects/{key}/workflow`, 'get'>;
+export type Move = WorkflowSettings['moves'][number];
+export type MoveWho = Move['who'];
+export type MoveField = Move['requiredFields'][number];
+export type RuleList = Ok<`${typeof w}/projects/{key}/rules`, 'get'>;
+export type Rule = RuleList['rules'][number];
+export type RuleRun = Ok<`${typeof w}/rules/{id}/runs`, 'get'>['runs'][number];
+export type RuleChoices = RuleList['choices'];
 export type ClaudeNote = NonNullable<Card['claude']>;
 export type AccessToken = Ok<`${typeof w}/tokens`, 'get'>[number];
 export type Change = Ok<`${typeof w}/projects/{key}/activity`, 'get'>['changes'][number];
@@ -53,11 +62,26 @@ export type WeekStatus = TimeWeek['ownWeeks'][number]['status'];
 export type Github = Ok<`${typeof w}/github`, 'get'>;
 export type PullRequest = NonNullable<Issue['pullRequests']>[number];
 export type Report = Ok<`${typeof w}/projects/{key}/reports/{sprint}`, 'get'>;
+export type Suggestions = Ok<`${typeof w}/projects/{key}/suggestions`, 'post'>;
+export type TicketCheck = Ok<`${typeof w}/projects/{key}/ticket-check`, 'post'>;
+export type WrittenForMe = Ok<`${typeof w}/projects/{key}/ticket-check/write`, 'post'>;
+export type CatchUp = Ok<`${typeof w}/issues/{key}/catch-up`, 'post'>;
+export type CatchUpDiscussion = Ok<`${typeof w}/issues/{key}/catch-up/discussion`, 'post'>;
+export type ProjectDraft = Ok<`${typeof w}/project-drafts/{id}`, 'get'>;
+export type DraftedProject = NonNullable<ProjectDraft['draft']>;
+export type DraftChoices = ProjectDraft['choices'];
+export type DraftSummary = Ok<`${typeof w}/project-drafts`, 'get'>[number];
+export type AiSettings = Ok<`${typeof w}/ai/settings`, 'get'>;
+export type TicketFinding = TicketCheck['findings'][number];
+export type SuggestedPerson = NonNullable<Suggestions['person']>;
+export type ListSuggestions = Ok<`${typeof w}/projects/{key}/suggestions/backlog`, 'post'>;
 type Body<P extends keyof paths, M extends keyof paths[P]> = paths[P][M] extends {
   requestBody: { content: { 'application/json': infer T } };
 }
   ? T
   : never;
+export type DraftRequest = Body<`${typeof w}/project-drafts`, 'post'>;
+export type NewRule = Body<`${typeof w}/projects/{key}/rules`, 'post'>;
 export type NewIssue = Body<`${typeof w}/issues`, 'post'>;
 export type IssueChanges = Omit<Body<`${typeof w}/issues/{key}`, 'patch'>, 'version'>;
 export type Place = { after?: string; before?: string };
@@ -96,9 +120,16 @@ export const keys = {
   projectMembers: (slug: string, key: string) => ['w', slug, 'project', key, 'members'],
   changes: (slug: string, key: string) => ['w', slug, 'project', key, 'changes'],
   board: (slug: string, key: string) => ['w', slug, 'project', key, 'board'],
+  rules: (slug: string, key: string) => ['w', slug, 'project', key, 'rules'],
   boardSettings: (slug: string, key: string) => ['w', slug, 'project', key, 'board-settings'],
+  workflow: (slug: string, key: string) => ['w', slug, 'project', key, 'workflow'],
   backlog: (slug: string, key: string) => ['w', slug, 'project', key, 'backlog'],
   sprints: (slug: string, key: string) => ['w', slug, 'project', key, 'sprints'],
+  suggestions: (slug: string, key: string) => ['w', slug, 'project', key, 'suggestions'],
+  ticketCheck: (slug: string, key: string) => ['w', slug, 'project', key, 'ticket-check'],
+  ai: (slug: string) => ['w', slug, 'ai'],
+  drafts: (slug: string) => ['w', slug, 'drafts'],
+  draft: (slug: string, id: string) => ['w', slug, 'drafts', id],
   time: (slug: string, key: string) => ['w', slug, 'project', key, 'time'],
   reports: (slug: string, key: string) => ['w', slug, 'project', key, 'reports'],
   lists: (slug: string) => ['w', slug, 'list'],
@@ -199,6 +230,108 @@ export function useCreateProject() {
     [keys.projects(workspace)],
   );
 }
+/** Your own drafts of projects. Nobody else sees them. Looks again while one is being written. */
+export function useDrafts() {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: keys.drafts(workspace),
+    queryFn: () => read(api.GET(`${w}/project-drafts`, { params: { path: { workspace } } })),
+    refetchInterval: ({ state }) =>
+      state.data?.some((one) => one.state === 'reading') ? 2000 : false,
+  });
+}
+/** Looks again every second while it is being written. */
+export function useDraft(id: string) {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: keys.draft(workspace, id),
+    queryFn: () =>
+      read(api.GET(`${w}/project-drafts/{id}`, { params: { path: { workspace, id } } })),
+    refetchInterval: ({ state }) => (state.data?.state === 'reading' ? 1000 : false),
+    // What the person ticked is newer here than on the server.
+    refetchOnWindowFocus: false,
+  });
+}
+/** Sends a file as it is. Kaj reads it and answers how long it is. */
+export function useReadDocument() {
+  const { workspace } = useAddress();
+  return useMutation({
+    mutationFn: (file: File) =>
+      read(
+        api.POST(`${w}/project-drafts/files`, {
+          params: {
+            path: { workspace },
+            // In a header, because addresses are written into logs.
+            header: { 'x-kaj-file-name': encodeURIComponent(file.name) },
+          },
+          headers: { 'content-type': 'application/octet-stream' },
+          body: file as unknown as string,
+          bodySerializer: (body) => body,
+        }),
+      ),
+  });
+}
+export function useForgetDocument() {
+  const { workspace } = useAddress();
+  return useMutation({
+    mutationFn: (id: string) =>
+      read(api.DELETE(`${w}/project-drafts/files/{id}`, { params: { path: { workspace, id } } })),
+  });
+}
+export function useStartDraft() {
+  const { workspace } = useAddress();
+  return useChange(
+    (body: DraftRequest) =>
+      read(api.POST(`${w}/project-drafts`, { params: { path: { workspace } }, body })),
+    [keys.drafts(workspace)],
+  );
+}
+export function useSaveDraftChoices(id: string) {
+  const { workspace } = useAddress();
+  const client = useQueryClient();
+  return useMutation({
+    // One after the other, so that an older one never arrives last.
+    scope: { id: `draft ${id}` },
+    // Whoever leaves the page and comes back finds what they chose, not what was loaded first.
+    onMutate: (choices) =>
+      client.setQueryData<ProjectDraft>(
+        keys.draft(workspace, id),
+        (old) => old && { ...old, choices },
+      ),
+    mutationFn: (body: DraftChoices) =>
+      read(
+        api.PUT(`${w}/project-drafts/{id}/choices`, { params: { path: { workspace, id } }, body }),
+      ),
+    // The list counts what is ticked.
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.drafts(workspace), exact: true }),
+  });
+}
+export function useDiscardDraft() {
+  const { workspace } = useAddress();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      read(api.DELETE(`${w}/project-drafts/{id}`, { params: { path: { workspace, id } } })),
+    onSuccess: (_nothing, id) => {
+      client.removeQueries({ queryKey: keys.draft(workspace, id) });
+      return client.invalidateQueries({ queryKey: keys.drafts(workspace), exact: true });
+    },
+  });
+}
+export function useCreateDrafted(id: string) {
+  const { workspace } = useAddress();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: DraftChoices & { name?: string; key?: string }) =>
+      read(
+        api.POST(`${w}/project-drafts/{id}/create`, { params: { path: { workspace, id } }, body }),
+      ),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: keys.projects(workspace) });
+      void client.invalidateQueries({ queryKey: keys.drafts(workspace), exact: true });
+    },
+  });
+}
 export function useUpdateProject() {
   const { workspace, key } = useAddress();
   return useChange(
@@ -214,6 +347,68 @@ export function useBoardSettings() {
     queryFn: () =>
       read(api.GET(`${w}/projects/{key}/board-settings`, { params: { path: { workspace, key } } })),
   });
+}
+/** The rules of a project, in the order they run, and what they can refer to. */
+export function useRules() {
+  const { workspace, key } = useAddress();
+  return useQuery({
+    queryKey: keys.rules(workspace, key),
+    queryFn: () =>
+      read(api.GET(`${w}/projects/{key}/rules`, { params: { path: { workspace, key } } })),
+    refetchInterval: 10_000,
+  });
+}
+/** One rule and what it did, newest first. */
+export function useRuleRuns(id: string) {
+  const { workspace, key } = useAddress();
+  return useInfiniteQuery({
+    queryKey: [...keys.rules(workspace, key), id],
+    queryFn: ({ pageParam }) =>
+      read(
+        api.GET(`${w}/rules/{id}/runs`, {
+          params: { path: { workspace, id }, query: { ...(pageParam && { after: pageParam }) } },
+        }),
+      ),
+    initialPageParam: '',
+    getNextPageParam: (page) => page.next,
+    refetchInterval: 10_000,
+  });
+}
+export function useCreateRule() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    (body: NewRule) =>
+      read(api.POST(`${w}/projects/{key}/rules`, { params: { path: { workspace, key } }, body })),
+    [keys.rules(workspace, key), keys.changes(workspace, key)],
+  );
+}
+export function useUpdateRule() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    ({ id, ...body }: { id: string } & Body<`${typeof w}/rules/{id}`, 'patch'>) =>
+      read(api.PATCH(`${w}/rules/{id}`, { params: { path: { workspace, id } }, body })),
+    [keys.rules(workspace, key), keys.changes(workspace, key)],
+  );
+}
+export function useRemoveRule() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    (id: string) => read(api.DELETE(`${w}/rules/{id}`, { params: { path: { workspace, id } } })),
+    [keys.rules(workspace, key), keys.changes(workspace, key)],
+  );
+}
+export function useOrderRules() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    (rules: string[]) =>
+      read(
+        api.PUT(`${w}/projects/{key}/rules/order`, {
+          params: { path: { workspace, key } },
+          body: { rules },
+        }),
+      ),
+    [keys.rules(workspace, key)],
+  );
 }
 /** Statuses and columns are saved together, so the board is never half changed. */
 export function useSaveBoardSettings() {
@@ -233,6 +428,29 @@ export function useSaveBoardSettings() {
       keys.board(workspace, key),
       keys.backlog(workspace, key),
       keys.lists(workspace),
+    ],
+  );
+}
+export function useWorkflow() {
+  const { workspace, key } = useAddress();
+  return useQuery({
+    queryKey: keys.workflow(workspace, key),
+    queryFn: () =>
+      read(api.GET(`${w}/projects/{key}/workflow`, { params: { path: { workspace, key } } })),
+  });
+}
+/** The workflow and its moves are saved together, so a move never points at nothing. */
+export function useSaveWorkflow() {
+  const { workspace, key } = useAddress();
+  return useChange(
+    (body: Body<`${typeof w}/projects/{key}/workflow`, 'put'>) =>
+      read(api.PUT(`${w}/projects/{key}/workflow`, { params: { path: { workspace, key } }, body })),
+    // Which moves are allowed shows on the board and on every issue.
+    [
+      keys.workflow(workspace, key),
+      keys.project(workspace, key),
+      keys.board(workspace, key),
+      keys.issues(workspace),
     ],
   );
 }
@@ -313,7 +531,7 @@ export function useAllowClaude() {
 }
 
 export type ChangeFilters = {
-  by: 'everyone' | 'people' | 'claude' | 'github';
+  by: 'everyone' | 'people' | 'claude' | 'github' | 'rule';
   change: 'any' | 'created' | 'status' | 'details' | 'comments' | 'time' | 'archived';
   days: number | undefined;
 };
@@ -385,6 +603,43 @@ export function useIssueActivity(show: 'all' | 'comments' | 'history', limit: nu
   });
 }
 
+/** Where an issue stands, as far as Kaj can tell by itself. Costs nothing, so it follows the issue. */
+export function useCatchUp(key: string) {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: [...keys.issue(workspace, key), 'catch-up'],
+    queryFn: () =>
+      read(api.POST(`${w}/issues/{key}/catch-up`, { params: { path: { workspace, key } } })),
+    // Whoever opens it wants to know how it is now.
+    refetchOnMount: 'always',
+    refetchInterval: 10_000,
+    refetchOnWindowFocus: 'always',
+  });
+}
+/**
+ * What AI reads in the comments. It can cost tokens, so it is asked once when the panel opens and then
+ * only by a button. Its key isn't under the workspace, where other changes refresh everything. It is
+ * forgotten when the panel closes, because the server remembers it for as long as it is true.
+ */
+export function useCatchUpDiscussion(key: string, enabled: boolean) {
+  const { workspace } = useAddress();
+  return useQuery({
+    enabled,
+    queryKey: ['catch-up-discussion', workspace, key],
+    queryFn: () =>
+      read(
+        api.POST(`${w}/issues/{key}/catch-up/discussion`, {
+          params: { path: { workspace, key } },
+        }),
+      ),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
 const projectOf = (issueKey: string) => issueKey.split('-')[0]!;
 
 /** After an issue changes: everything about its project, every list, and open issues. */
@@ -442,6 +697,143 @@ export function useUpdateIssue(key: string) {
       const current = currentIssue(error);
       if (current) refresh(current);
     },
+  });
+}
+
+/**
+ * Who could take an issue, and issues like it. It is asked with POST, so that titles stay out of the
+ * server's logs, but changes nothing. The last answer stays while a new one for the project comes.
+ */
+export function useSuggestions(
+  key: string,
+  about: Body<`${typeof w}/projects/{key}/suggestions`, 'post'> | null,
+  /** Raised when the issue changes, to ask again. */
+  version?: number,
+) {
+  const { workspace } = useAddress();
+  const project = keys.suggestions(workspace, key);
+  return useQuery({
+    enabled: about !== null && key !== '',
+    queryKey: [...project, about, version],
+    queryFn: () =>
+      read(
+        api.POST(`${w}/projects/{key}/suggestions`, {
+          params: { path: { workspace, key } },
+          body: about!,
+        }),
+      ),
+    placeholderData: (last, query) =>
+      project.every((part, index) => query?.queryKey[index] === part) ? last : undefined,
+    staleTime: 60_000,
+    // Nobody waits for it, and typing asks again.
+    retry: false,
+  });
+}
+/** What could be clearer in an issue that is being written. The last answer stays while a new one comes. */
+export function useTicketCheck(
+  key: string,
+  about: Body<`${typeof w}/projects/{key}/ticket-check`, 'post'> | null,
+) {
+  const { workspace } = useAddress();
+  const project = keys.ticketCheck(workspace, key);
+  return useQuery({
+    enabled: about !== null && key !== '',
+    queryKey: [...project, about],
+    queryFn: () =>
+      read(
+        api.POST(`${w}/projects/{key}/ticket-check`, {
+          params: { path: { workspace, key } },
+          body: about!,
+        }),
+      ),
+    placeholderData: (last, query) =>
+      project.every((part, index) => query?.queryKey[index] === part) ? last : undefined,
+    staleTime: 60_000,
+    // What was typed isn't kept once the dialog is gone, and nobody waits for the answer.
+    gcTime: 0,
+    retry: false,
+  });
+}
+/**
+ * The same for an issue in another language, which AI translates. It costs tokens, so only a button
+ * starts it, and nothing asks again by itself.
+ */
+export function useTranslatedCheck(key: string) {
+  const { workspace } = useAddress();
+  return useMutation({
+    mutationFn: (body: Body<`${typeof w}/projects/{key}/ticket-check/translated`, 'post'>) =>
+      read(
+        api.POST(`${w}/projects/{key}/ticket-check/translated`, {
+          params: { path: { workspace, key } },
+          body,
+        }),
+      ),
+  });
+}
+/** A draft from AI. It changes nothing: what is used goes into the form first. */
+export function useWriteForMe(key: string) {
+  const { workspace } = useAddress();
+  return useMutation({
+    mutationFn: (body: Body<`${typeof w}/projects/{key}/ticket-check/write`, 'post'>) =>
+      read(
+        api.POST(`${w}/projects/{key}/ticket-check/write`, {
+          params: { path: { workspace, key } },
+          body,
+        }),
+      ),
+  });
+}
+/** The same for every open issue in a sprint or the backlog that nobody has. */
+export function useListSuggestions(sprintId: string | null) {
+  const { workspace, key } = useAddress();
+  return useQuery({
+    queryKey: [...keys.suggestions(workspace, key), 'list', sprintId],
+    queryFn: () =>
+      read(
+        api.POST(`${w}/projects/{key}/suggestions/backlog`, {
+          params: { path: { workspace, key } },
+          body: { sprintId },
+        }),
+      ),
+    // What is being chosen must not change under someone's hands.
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+/**
+ * Gives several issues to several people, one after another. Those that went well stay done, and the
+ * answer says which didn't.
+ */
+export function useAssignIssues() {
+  const { workspace, key: project } = useAddress();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (chosen: { key: string; version: number; assigneeId: string }[]) => {
+      const refused: { key: string; message: string }[] = [];
+      for (const { key, ...body } of chosen) {
+        try {
+          await read(
+            api.PATCH(`${w}/issues/{key}`, { params: { path: { workspace, key } }, body }),
+          );
+        } catch (error) {
+          refused.push({ key, message: (error as Error).message });
+        }
+      }
+      return refused;
+    },
+    onSettled: () =>
+      Promise.all(
+        [
+          keys.backlog(workspace, project),
+          keys.board(workspace, project),
+          keys.changes(workspace, project),
+          keys.lists(workspace),
+          keys.issues(workspace),
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
+      ),
   });
 }
 
@@ -749,6 +1141,23 @@ export function useDeleteComment() {
 // GitHub
 
 /** The accounts that are connected, for workspace admins. */
+export function useAiSettings() {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: keys.ai(workspace),
+    queryFn: () => read(api.GET(`${w}/ai/settings`, { params: { path: { workspace } } })),
+  });
+}
+export type AiChanges = Body<`${typeof w}/ai/settings`, 'patch'>;
+export function useUpdateAiSettings() {
+  const { workspace } = useAddress();
+  return useChange(
+    (body: AiChanges) =>
+      read(api.PATCH(`${w}/ai/settings`, { params: { path: { workspace } }, body })),
+    // The workspace says whether the buttons are shown.
+    [keys.ai(workspace), keys.workspace(workspace)],
+  );
+}
 export function useGithub() {
   const { workspace } = useAddress();
   return useQuery({
@@ -764,6 +1173,18 @@ export function useConnectGithub() {
   const { workspace } = useAddress();
   return useMutation({
     mutationFn: () => read(api.POST(`${w}/github/connect`, { params: { path: { workspace } } })),
+  });
+}
+/** The same, after an owner approved a request or after stopping halfway. The number says which one. */
+export function useFinishGithub(workspace: string) {
+  return useMutation({
+    mutationFn: (installationId?: number) =>
+      read(
+        api.POST(`${w}/github/finish`, {
+          params: { path: { workspace } },
+          body: installationId === undefined ? {} : { installationId },
+        }),
+      ),
   });
 }
 export function useDisconnectGithub() {

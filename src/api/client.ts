@@ -31,6 +31,10 @@ const checks: Middleware = {
     const body = (await response.json().catch(() => null)) as {
       error?: { code: string; message: string; details?: Record<string, unknown> };
     } | null;
+    // A server on the way refuses a file that is too large before Kaj sees it.
+    if (!body?.error && response.status === 413) {
+      throw new ApiError(413, 'too_large', 'This is too large to send.');
+    }
     if (!body?.error) throw offline();
     throw new ApiError(response.status, body.error.code, body.error.message, body.error.details);
   },

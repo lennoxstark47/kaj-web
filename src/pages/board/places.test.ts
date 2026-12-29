@@ -14,6 +14,7 @@ import {
 
 const card = (key: string, statusId = 'todo', more: Partial<Card> = {}): Card => ({
   key,
+  branch: key.toLowerCase(),
   statusId,
   type: 'task',
   title: `Title of ${key}`,
@@ -38,6 +39,8 @@ const board: Board = {
   hasIssues: true,
   offBoard: 0,
   sprint: null,
+  workflow: 'open',
+  moves: [],
   columns: [
     {
       id: 'c-todo',

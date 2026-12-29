@@ -13,7 +13,6 @@ import {
 import { issuePath, useCopy, useCopyLink } from './copy';
 import { issueTypes, StatusLabel, TypeIcon } from './issue';
 import { MenuChoice, MenuDivider, MenuItem, SubMenu } from './menu';
-import { branchName } from './pull-request';
 import { useToast } from './toast';
 
 /** Archives with a message that offers Undo, so it needs no question first. */
@@ -49,7 +48,7 @@ export function IssueMenuItems({
 }: {
   issue: {
     key: string;
-    title: string;
+    branch: string;
     version: number;
     type: IssueType;
     assignee: { id: string } | null;
@@ -79,10 +78,7 @@ export function IssueMenuItems({
         Copy link
       </MenuItem>
       {project.permissions.includes('development.view') && (
-        <MenuItem
-          icon={GitBranch}
-          onSelect={() => void copy(branchName(issue.key, issue.title), 'Branch name')}
-        >
+        <MenuItem icon={GitBranch} onSelect={() => void copy(issue.branch, 'Branch name')}>
           Copy branch name
         </MenuItem>
       )}

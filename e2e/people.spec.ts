@@ -1,4 +1,4 @@
-import { expect, linkEmailedTo, password, signIn, test } from './helpers';
+import { expect, linkEmailedTo, password, signIn, slowDown, test } from './helpers';
 
 test('an invited person joins, is added to a project, and loses access when deactivated', async ({
   page,
@@ -109,4 +109,33 @@ test('signing in returns to the page that was asked for, and signing out ends th
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await page.goto('/w/shebok/projects');
   await expect(page).toHaveURL(/\/sign-in/);
+});
+
+test('removing someone from a project can be undone, also while the page still refreshes', async ({
+  page,
+}) => {
+  await signIn(page, 'priya');
+  const headers = { 'x-kaj-request': '1' };
+  const base = '/api/v1/w/shebok';
+  const project = { name: 'Taken back', key: 'UND' };
+  await page.request.post(`${base}/projects`, { headers, data: project });
+  const people = (await (await page.request.get(`${base}/members`)).json()) as {
+    id: string;
+    name: string;
+  }[];
+  const arif = people.find((person) => person.name === 'Arif Hossain')!;
+  await page.request.put(`${base}/projects/UND/members/${arif.id}`, {
+    headers,
+    data: { role: 'developer' },
+  });
+  await page.goto('/w/shebok/UND/settings/members');
+  const members = page.getByRole('table', { name: 'Members' });
+  await expect(members).toContainText('Arif Hossain');
+  await slowDown(page, `**${base}/projects`);
+  await members.getByRole('button', { name: 'Actions for Arif Hossain' }).click();
+  await page.getByRole('menuitem', { name: 'Remove from project' }).click();
+  await expect(members).not.toContainText('Arif Hossain');
+  await expect(page.getByText('Arif Hossain removed', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(members).toContainText('Arif Hossain');
 });

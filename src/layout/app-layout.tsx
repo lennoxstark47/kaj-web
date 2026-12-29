@@ -3,6 +3,7 @@ import { Link, Outlet, useOutletContext } from 'react-router';
 import { ApiError } from '../api/client';
 import { useWorkspace } from '../api/queries';
 import { LoadProblem, PageNote } from '../components/notes';
+import { PreviewProvider } from '../components/preview';
 import { CreateIssue, type IssueStart } from '../pages/create-issue';
 import { CreateProject } from '../pages/create-project';
 import { Sidebar } from './sidebar';
@@ -56,29 +57,32 @@ export function AppLayout() {
   if (!workspace.data) return null;
 
   return (
-    <CreateIssueContext value={createIssue}>
-      <div className="flex h-full flex-col">
-        <a
-          href="#main"
-          className="sr-only z-50 rounded-6 bg-bg-raised text-body-md-strong focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:px-3 focus:py-2"
-        >
-          Skip to content
-        </a>
-        <TopBar workspace={workspace.data} sidebarOpen={sidebarOpen} onToggleSidebar={toggle} />
-        <div className="flex min-h-0 flex-1">
-          {sidebarOpen && <Sidebar workspace={workspace.data} onCreateProject={createProject} />}
-          <main
-            id="main"
-            tabIndex={-1}
-            data-scroll
-            className="min-w-0 flex-1 overflow-y-auto focus-visible:shadow-none"
+    <PreviewProvider>
+      <CreateIssueContext value={createIssue}>
+        <div className="flex h-full flex-col">
+          <a
+            href="#main"
+            className="sr-only z-50 rounded-6 bg-bg-raised text-body-md-strong focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:px-3 focus:py-2"
           >
-            <Outlet context={{ createProject } satisfies LayoutContext} />
-          </main>
+            Skip to content
+          </a>
+          <TopBar workspace={workspace.data} sidebarOpen={sidebarOpen} onToggleSidebar={toggle} />
+          <div className="flex min-h-0 flex-1">
+            {sidebarOpen && <Sidebar workspace={workspace.data} onCreateProject={createProject} />}
+            <main
+              id="main"
+              tabIndex={-1}
+              data-scroll
+              // relative keeps text for screen readers in here. Outside, it makes the page itself scroll.
+              className="relative min-w-0 flex-1 overflow-y-auto focus-visible:shadow-none"
+            >
+              <Outlet context={{ createProject } satisfies LayoutContext} />
+            </main>
+          </div>
+          {creating && <CreateProject onClose={() => setCreating(false)} />}
+          {newIssue && <CreateIssue start={newIssue} onClose={() => setNewIssue(null)} />}
         </div>
-        {creating && <CreateProject onClose={() => setCreating(false)} />}
-        {newIssue && <CreateIssue start={newIssue} onClose={() => setNewIssue(null)} />}
-      </div>
-    </CreateIssueContext>
+      </CreateIssueContext>
+    </PreviewProvider>
   );
 }

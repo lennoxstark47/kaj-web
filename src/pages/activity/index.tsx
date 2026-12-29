@@ -10,6 +10,7 @@ import { Avatar, ClaudeMark } from '../../components/identity';
 import { StatusLabel, TypeIcon } from '../../components/issue';
 import { LoadProblem } from '../../components/notes';
 import { GithubMark } from '../../components/pull-request';
+import { MadeByRule, RuleMark } from '../../components/rule';
 import { Select } from '../../components/select';
 import { dayHeading, timeInDay, timeWithClock } from '../../time';
 import { useTitle } from '../../use-title';
@@ -21,6 +22,7 @@ const makers = [
   ['people', 'People'],
   ['claude', 'Claude'],
   ['github', 'GitHub'],
+  ['rule', 'Rules'],
 ] as const;
 const kinds: { value: ChangeFilters['change']; label: string }[] = [
   { value: 'any', label: 'Any change' },
@@ -46,7 +48,9 @@ export function ActivityPage() {
   const [change, setChange] = useState<ChangeFilters['change']>('any');
   const [period, setPeriod] = useState<(typeof periods)[number]['value']>('7');
   const shownMakers = makers.filter(
-    ([value]) => value !== 'github' || project.permissions.includes('development.view'),
+    ([value]) =>
+      (value !== 'github' || project.permissions.includes('development.view')) &&
+      (value !== 'rule' || project.permissions.includes('automation.view')),
   );
   const query = useChanges({ by, change, days: period === 'all' ? undefined : Number(period) });
   const days = useMemo(() => {
@@ -126,12 +130,14 @@ export function ActivityPage() {
 }
 
 function GroupView({ group }: { group: Group }) {
-  const { workspace } = useAddress();
-  const { by, throughClaude, throughGithub } = group.changes[0]!;
-  const rows = throughClaude ? rowsOf(group) : [];
+  const { workspace, key } = useAddress();
+  const { by, throughClaude, throughGithub, rule } = group.changes[0]!;
+  const rows = throughClaude || rule ? rowsOf(group) : [];
   return (
     <div className="flex items-start gap-3">
-      {throughGithub ? (
+      {rule ? (
+        <RuleMark />
+      ) : throughGithub ? (
         <GithubMark />
       ) : throughClaude ? (
         <ClaudeMark size={32} named={false} />
@@ -142,10 +148,16 @@ function GroupView({ group }: { group: Group }) {
         <div className="flex items-baseline gap-4">
           <p className="min-w-0 flex-1 text-text-subtle">
             <span className="text-body-md-strong text-text-default">
-              {throughGithub && 'GitHub, connected by '}
-              {throughClaude && 'Claude for '}
-              {by.name}
-              {throughGithub && ','}
+              {rule ? (
+                <MadeByRule rule={rule} by={by} workspace={workspace} projectKey={key} />
+              ) : (
+                <>
+                  {throughGithub && 'GitHub, connected by '}
+                  {throughClaude && 'Claude for '}
+                  {by.name}
+                  {throughGithub && ','}
+                </>
+              )}
             </span>{' '}
             {describeGroup(group).map((word, index) =>
               typeof word === 'string' ? (

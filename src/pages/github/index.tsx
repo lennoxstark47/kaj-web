@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   useConnectGithub,
   useDisconnectGithub,
+  useFinishGithub,
   useGithub,
   useProjects,
   useWorkspace,
@@ -43,6 +44,7 @@ function GithubPage({ workspace }: { workspace: Workspace }) {
   const github = useGithub();
   const projects = useProjects();
   const connect = useConnectGithub();
+  const finish = useFinishGithub(workspace.slug);
   const toast = useToast();
   const failed = [github, projects].find((query) => query.error && !query.data);
   if (failed?.error) {
@@ -51,15 +53,14 @@ function GithubPage({ workspace }: { workspace: Workspace }) {
   if (!github.data || !projects.data) return null;
   const { available, accounts } = github.data;
   const connected = accounts.length > 0;
-  const start = () =>
-    connect.mutate(undefined, {
-      onSuccess: ({ url }) => {
-        rememberWorkspace(workspace.slug);
-        window.location.assign(url);
-      },
-      onError: (error) =>
-        toast({ problem: true, title: "GitHub didn't open", detail: error.message }),
-    });
+  const open = {
+    onSuccess: ({ url }: { url: string }) => {
+      rememberWorkspace(workspace.slug);
+      window.location.assign(url);
+    },
+    onError: (error: Error) =>
+      toast({ problem: true, title: "GitHub didn't open", detail: error.message }),
+  };
   return (
     <div className="flex flex-col gap-6 p-8">
       <WorkspaceSegments />
@@ -76,7 +77,7 @@ function GithubPage({ workspace }: { workspace: Workspace }) {
           <Button
             kind={connected ? 'secondary' : 'primary'}
             busy={connect.isPending}
-            onClick={start}
+            onClick={() => connect.mutate(undefined, open)}
           >
             {connected ? 'Connect another account' : 'Connect GitHub'}
           </Button>
@@ -97,6 +98,20 @@ function GithubPage({ workspace }: { workspace: Workspace }) {
       ) : (
         available && <BeforeConnecting />
       )}
+      {available && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-text-subtle">
+            Asked an owner to approve Kaj, or stopped halfway? Continue here once it’s approved.
+          </p>
+          <Button
+            kind="secondary"
+            busy={finish.isPending}
+            onClick={() => finish.mutate(undefined, open)}
+          >
+            Finish connecting
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -108,7 +123,7 @@ function BeforeConnecting() {
         <Step number={1} title="Choose repositories on GitHub">
           <p className="text-text-subtle">
             GitHub asks which account and which repositories Kaj may read. You can change this
-            later.
+            later. If the account isn’t yours, GitHub asks its owners to approve it first.
           </p>
         </Step>
         <Step number={2} title="Choose which projects use them">

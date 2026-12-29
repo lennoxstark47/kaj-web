@@ -7,15 +7,16 @@ export function Segments({
   options,
 }: {
   label: string;
-  options: { to: string; label: string; count?: number }[];
+  /** within: also current on the pages below its address. */
+  options: { to: string; label: string; count?: number; within?: boolean }[];
 }) {
   return (
-    <nav aria-label={label} className="flex gap-2">
+    <nav aria-label={label} className="flex flex-wrap gap-2">
       {options.map((option) => (
         <NavLink
           key={option.to}
           to={option.to}
-          end
+          end={!option.within}
           className={({ isActive }) =>
             clsx(
               'flex h-7 items-center gap-1.5 rounded-4 border px-[11px] text-body-sm-strong',

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, signIn, test } from './helpers';
+import { expect, signIn, slowDown, test, write } from './helpers';
 
 const headers = { 'x-kaj-request': '1' };
 async function newIssue(page: Page, fields: object) {
@@ -24,7 +24,7 @@ test('an issue is created, finished without a sprint, and its history shows ever
   await dialog.getByRole('button', { name: 'Create issue' }).click();
   await expect(dialog.getByText('Enter a title')).toBeVisible();
   await dialog.getByLabel('Title').fill('ঔষধের তালিকা দেখান');
-  await dialog.getByLabel('Description').fill('একটি **জরুরি** কাজ');
+  await write(dialog.getByRole('textbox', { name: 'Description' }), 'একটি **জরুরি** কাজ');
   await dialog.getByLabel('Points').fill('three');
   await dialog.getByLabel('Labels').fill('তালিকা, search');
   await dialog.getByLabel('Due date').fill('2027-01-05');
@@ -100,7 +100,7 @@ test('someone else’s new description is shown before it is replaced', async ({
   );
   await expect(page.getByRole('region', { name: 'New version' })).toContainText('Theirs');
   await expect(page.getByRole('region', { name: 'New version' })).toContainText('Nadia Rahman');
-  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveValue('Mine');
+  await expect(page.getByRole('textbox', { name: 'Description' })).toHaveText('Mine');
   await page.getByRole('button', { name: 'Save my version' }).click();
   await expect(page.getByRole('region', { name: 'Description' })).toContainText('Mine');
 });
@@ -113,7 +113,7 @@ test('a script in a comment does nothing, and comments can be edited and deleted
   await page.goto(`/w/shebok/PHR/issues/${key}`);
   const attack =
     '<script>window.hacked=1</script><img src=x onerror="window.hacked=1">\n\n[x](javascript:window.hacked=1) ![p](https://evil.example/p.png)';
-  await page.getByRole('textbox', { name: 'Add a comment' }).fill(attack);
+  await write(page.getByRole('textbox', { name: 'Add a comment' }), attack);
   await page.getByRole('button', { name: 'Add comment' }).click();
   await expect(activity(page).getByText('<script>window.hacked=1</script>')).toBeVisible();
   await activity(page).getByText('x', { exact: true }).click();
@@ -147,4 +147,21 @@ test('a viewer reads plain text and can comment', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Add a comment' }).fill('Looks right to me');
   await page.keyboard.press('ControlOrMeta+Enter');
   await expect(activity(page)).toContainText('Looks right to me');
+});
+
+test('what is typed while a comment is saved stays in the field', async ({ page }) => {
+  await signIn(page, 'priya');
+  const key = await newIssue(page, { title: 'Two quick comments' });
+  await page.goto(`/w/shebok/PHR/issues/${key}`);
+  await slowDown(page, `**/issues/${key}/comments`);
+  const field = page.getByRole('textbox', { name: 'Add a comment' });
+  await field.fill('The first one.');
+  await page.getByRole('button', { name: 'Add comment' }).click();
+  await field.pressSequentially(' And the second.');
+  const comments = activity(page).getByRole('listitem');
+  await expect(comments.filter({ hasText: 'The first one.' })).toHaveCount(1);
+  await expect(field).toHaveText('And the second.');
+  await page.getByRole('button', { name: 'Add comment' }).click();
+  await expect(comments.filter({ hasText: 'And the second.' })).toHaveCount(1);
+  await expect(field).toHaveText('');
 });

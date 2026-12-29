@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, restingBox, signIn, test } from './helpers';
+import { chooseWithEnter, expect, restingBox, signIn, test } from './helpers';
 
 /** Each test uses its own project, because they run at the same time. */
 async function newProject(page: Page, key: string, titles: string[]) {
@@ -30,8 +30,7 @@ async function shapeWithKeyboard(page: Page, key: string) {
   await page.keyboard.press('Enter');
   await expect(dialog).toBeVisible();
   await page.getByRole('textbox', { name: 'Name' }).fill('Blocked');
-  await page.getByRole('combobox', { name: 'Category' }).press('Enter');
-  await page.getByRole('option', { name: 'In progress' }).press('Enter');
+  await chooseWithEnter(page, 'Category', 'In progress');
   await dialog.getByRole('button', { name: 'Add status' }).press('Enter');
   await expect(dialog).toBeHidden();
   // Closing gives the button back the focus, which would otherwise close the next menu again.
@@ -193,6 +192,8 @@ test('a status off the board keeps its issues out of it, and says how many', asy
   await page.goto('/w/shebok/BSO/issues/BSO-1');
   await page.getByRole('button', { name: /Status/ }).click();
   await page.getByRole('menuitemradio', { name: 'In review' }).click();
+  // Saved. Leaving the page before that would cancel it.
+  await expect(page.getByRole('button', { name: /In review/ })).toBeVisible();
   await page.goto('/w/shebok/BSO/board');
   await expect(page.getByText('1 issue is in statuses that aren’t on this board.')).toBeVisible();
   await expect(page.locator('[data-card]')).toHaveCount(1);
@@ -275,4 +276,39 @@ test('an empty name saves nothing, and the last Done status stays', async ({ pag
   await page.getByRole('button', { name: 'Actions for Done', exact: true }).last().press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Remove status' })).toBeDisabled();
   await expect(page.getByText('A project keeps at least one Done status.')).toBeVisible();
+});
+
+test('issues on their way to a status that is removed next are asked about again', async ({
+  page,
+}) => {
+  await signIn(page, 'priya');
+  await newProject(page, 'BSX', ['Alpha']);
+  await page.goto('/w/shebok/BSX/issues/BSX-1');
+  await page.getByRole('button', { name: /^Status/ }).click();
+  await page.getByRole('menuitemradio', { name: 'In progress' }).click();
+  await expect(page.getByRole('button', { name: 'Status: In progress' })).toBeVisible();
+
+  await page.goto('/w/shebok/BSX/settings/board');
+  const remove = async (name: string, to: string) => {
+    await page
+      .getByRole('row', { name: new RegExp(`^${name}`) })
+      .getByRole('button', { name: `Actions for ${name}` })
+      .click();
+    await page.getByRole('menuitem', { name: 'Remove status' }).click();
+    const dialog = page.getByRole('dialog', { name: `Remove ${name}?` });
+    await dialog.getByRole('combobox', { name: 'Move them to' }).click();
+    await page.getByRole('option', { name: new RegExp(`^${to}`) }).click();
+    await dialog.getByRole('button', { name: 'Remove status' }).click();
+    await expect(dialog).toBeHidden();
+  };
+  await remove('In progress', 'In review');
+  // In review has no issues of its own, but one is on its way there.
+  await remove('In review', 'Done');
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith('/board-settings') && r.request().method() === 'PUT',
+  );
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  expect((await saved).status()).toBe(200);
+  await page.goto('/w/shebok/BSX/issues/BSX-1');
+  await expect(page.getByRole('button', { name: 'Status: Done' })).toBeVisible();
 });

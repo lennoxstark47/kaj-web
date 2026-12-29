@@ -1,27 +1,32 @@
 import clsx from 'clsx';
-import { ChevronRight, Ellipsis, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronRight, Ellipsis, Paperclip, Plus } from 'lucide-react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { Link } from 'react-router';
 import { ApiError } from '../../api/client';
+import { useUploads, type Uploads } from '../../api/files';
 import {
   currentIssue,
   useAddress,
   useIssue,
   useProject,
+  useSuggestions,
   useUpdateIssue,
   type Issue,
   type Project,
 } from '../../api/queries';
+import { addAll, Attachments, useFileChooser } from '../../components/attachments';
 import { Button, IconButton } from '../../components/button';
 import { issuePath, useCopyLink } from '../../components/copy';
 import { controlStyle } from '../../components/field';
 import { Avatar, ClaudeMark, Mark, Unassigned } from '../../components/identity';
 import { StatusLabel, TypeIcon } from '../../components/issue';
 import { IssueMenuItems, useArchiveWithUndo } from '../../components/issue-menu';
-import { Prose } from '../../components/markdown';
+import { Prose, withCheck } from '../../components/markdown';
 import { MarkdownField } from '../../components/markdown-field';
 import { Menu } from '../../components/menu';
+import { madeBy } from '../../components/rule';
 import { ErrorNote, LoadProblem } from '../../components/notes';
+import { BeforeYouStart } from '../../components/suggestion';
 import { useCreateIssueDialog } from '../../layout/app-layout';
 import { useTitle } from '../../use-title';
 import { NotFound } from '../not-found';
@@ -57,8 +62,28 @@ function IssueView({ issue, project }: { issue: Issue; project: Project }) {
   const { workspace } = useAddress();
   const canWrite =
     issue.permissions.includes('issue.write') && !issue.archived && !project.archived;
+  const starting = issue.status.category === 'todo';
+  const asks =
+    canWrite &&
+    issue.permissions.includes('suggestion.view') &&
+    issue.type !== 'epic' &&
+    (starting || (issue.status.category === 'active' && !issue.assignee));
+  const { data: suggestions } = useSuggestions(
+    project.key,
+    asks ? { issue: issue.key } : null,
+    issue.version,
+  );
+  const all = useUploads(project.key, issue.key);
+  const uploads = canWrite ? all : { ...all, add: null };
+  const drop = useFilesOnPage(uploads.add);
   return (
-    <div className="flex flex-col gap-2 px-8 py-5">
+    <div
+      {...drop.on}
+      className={clsx(
+        'flex min-h-full flex-col gap-2 px-8 py-5',
+        drop.over && 'bg-brand-50 inset-ring-2 inset-ring-brand-600',
+      )}
+    >
       <nav
         aria-label="Breadcrumb"
         className="flex flex-wrap items-center gap-1.5 text-text-subtle [&_a]:rounded-4 [&_a:hover]:underline"
@@ -84,15 +109,67 @@ function IssueView({ issue, project }: { issue: Issue; project: Project }) {
       {issue.archived && <ArchivedNote issue={issue} />}
       <div className="flex flex-col gap-10 pt-2 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <Actions issue={issue} project={project} canWrite={canWrite} />
-          <Description issue={issue} canWrite={canWrite} />
+          <Actions issue={issue} project={project} canWrite={canWrite} onFiles={uploads.add} />
+          <Description issue={issue} canWrite={canWrite} uploads={uploads} />
+          <Attachments files={issue.attachments} uploads={uploads} issue={issue.key} />
+          {asks && starting && suggestions && suggestions.mistakes.length > 0 && (
+            <BeforeYouStart data={suggestions} />
+          )}
           <Children issue={issue} />
-          <Activity issue={issue} project={project} />
+          <Activity issue={issue} project={project} uploads={uploads} />
         </div>
-        <Details issue={issue} project={project} canWrite={canWrite} />
+        <Details
+          issue={issue}
+          project={project}
+          canWrite={canWrite}
+          suggestions={asks ? suggestions : undefined}
+        />
       </div>
     </div>
   );
+}
+
+/** Files that are dropped anywhere on the page, and a screenshot that is pasted while nothing is written. */
+function useFilesOnPage(add: Uploads['add']) {
+  const [over, setOver] = useState(false);
+  const latest = useRef(add);
+  useEffect(() => {
+    latest.current = add;
+  });
+  useEffect(() => {
+    const paste = (event: ClipboardEvent) => {
+      const to = event.target instanceof Element ? event.target : null;
+      if (to?.closest('input, textarea, [contenteditable="true"], [role="dialog"]')) return;
+      const files = [...(event.clipboardData?.files ?? [])];
+      if (!latest.current || files.length === 0) return;
+      event.preventDefault();
+      void addAll(latest.current, files);
+    };
+    document.addEventListener('paste', paste);
+    return () => document.removeEventListener('paste', paste);
+  }, []);
+  const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
+  return {
+    over: over && add !== null,
+    on: {
+      onDragOver: (event: DragEvent) => {
+        if (!hasFiles(event)) return;
+        // Also where files can't be added. Otherwise the browser leaves Kaj and opens the file.
+        event.preventDefault();
+        setOver(true);
+      },
+      onDragLeave: (event: DragEvent) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOver(false);
+      },
+      onDrop: (event: DragEvent) => {
+        setOver(false);
+        // The editor takes what is dropped in it.
+        if (event.defaultPrevented || !hasFiles(event)) return;
+        event.preventDefault();
+        if (add) void addAll(add, [...event.dataTransfer.files]);
+      },
+    },
+  };
 }
 
 function ArchivedNote({ issue }: { issue: Issue }) {
@@ -172,11 +249,14 @@ function Actions({
   issue,
   project,
   canWrite,
+  onFiles,
 }: {
   issue: Issue;
   project: Project;
   canWrite: boolean;
+  onFiles: Uploads['add'];
 }) {
+  const chooser = useFileChooser((files) => onFiles && void addAll(onFiles, files));
   const { workspace } = useAddress();
   const createIssue = useCreateIssueDialog();
   const copyLink = useCopyLink();
@@ -194,6 +274,12 @@ function Actions({
           {issue.type === 'epic' ? 'Add issue' : 'Add subtask'}
         </Button>
       )}
+      {onFiles && (
+        <Button kind="secondary" icon={Paperclip} onClick={chooser.choose}>
+          Attach
+        </Button>
+      )}
+      {chooser.element}
       <Button kind="secondary" onClick={() => void copyLink(issuePath(workspace, issue.key))}>
         Copy link
       </Button>
@@ -210,29 +296,63 @@ function Actions({
   );
 }
 
-function Description({ issue, canWrite }: { issue: Issue; canWrite: boolean }) {
+function Description({
+  issue,
+  canWrite,
+  uploads,
+}: {
+  issue: Issue;
+  canWrite: boolean;
+  uploads: Uploads;
+}) {
   const [editing, setEditing] = useState<{ draft: string; seen: string } | null>(null);
   const update = useUpdateIssue(issue.key);
   if (!editing) {
+    const edit = () => setEditing({ draft: issue.description, seen: issue.description });
+    // A tick shows at once. If it can't be saved, the text on the server shows again, with the reason.
+    const shown = (update.isPending && update.variables.description) || issue.description;
     return (
       <section aria-label="Description" className="flex flex-col items-start gap-2">
         <div className="flex w-full max-w-170 items-center gap-2">
           <h2 className="flex-1 text-title-sm">Description</h2>
           {canWrite && (
-            <Button
-              kind="subtle"
-              aria-label="Edit description"
-              onClick={() => setEditing({ draft: issue.description, seen: issue.description })}
-            >
+            <Button kind="subtle" aria-label="Edit description" onClick={edit}>
               Edit
             </Button>
           )}
         </div>
         {issue.description.trim() ? (
-          <Prose className="w-full max-w-170">{issue.description}</Prose>
+          // Pressing the text itself is a shorter way for a mouse. The button is there for everyone.
+          <div
+            className="w-full max-w-170"
+            onClick={(event) => {
+              const onText = !(event.target as Element).closest('a, button, input, summary');
+              if (canWrite && onText && getSelection()?.isCollapsed !== false) edit();
+            }}
+          >
+            <Prose
+              onCheck={
+                canWrite && !update.isPending
+                  ? (place, checked) =>
+                      update.mutate({ description: withCheck(issue.description, place, checked) })
+                  : null
+              }
+            >
+              {shown}
+            </Prose>
+          </div>
+        ) : canWrite ? (
+          <button
+            type="button"
+            onClick={edit}
+            className="-mx-1 rounded-4 px-1 text-text-subtlest hover:bg-bg-hover"
+          >
+            Add a description
+          </button>
         ) : (
           <p className="text-text-subtlest">No description</p>
         )}
+        {update.error && <ErrorNote>{update.error.message}</ErrorNote>}
       </section>
     );
   }
@@ -242,13 +362,20 @@ function Description({ issue, canWrite }: { issue: Issue; canWrite: boolean }) {
     update.reset();
     setEditing(null);
   };
+  // A picture that is still on its way isn't in the text yet, and would be lost.
+  const waiting = uploads.underway;
+  const save = () => {
+    if (!update.isPending && !waiting) {
+      update.mutate({ description: editing.draft }, { onSuccess: close });
+    }
+  };
   return (
     <form
       aria-label="Description"
       className="flex max-w-170 flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!update.isPending) update.mutate({ description: editing.draft }, { onSuccess: close });
+        save();
       }}
     >
       <MarkdownField
@@ -256,7 +383,9 @@ function Description({ issue, canWrite }: { issue: Issue; canWrite: boolean }) {
         autoFocus
         tall
         value={editing.draft}
-        onChange={(draft) => setEditing({ ...editing, draft })}
+        onChange={(draft) => setEditing((now) => now && { ...now, draft })}
+        onSubmit={save}
+        upload={uploads.add}
       />
       {changed ? (
         <div className="flex flex-col gap-2">
@@ -268,8 +397,7 @@ function Description({ issue, canWrite }: { issue: Issue; canWrite: boolean }) {
             className="flex max-h-80 flex-col gap-2 overflow-y-auto rounded-6 bg-bg-sunken p-3"
           >
             <h3 className="text-body-sm-strong text-text-subtle">
-              New version, by {issue.lastChange.throughClaude && 'Claude for '}
-              {issue.lastChange.by.name}
+              New version, by {madeBy(issue.lastChange)}
             </h3>
             {issue.description.trim() ? (
               <Prose>{issue.description}</Prose>
@@ -282,12 +410,17 @@ function Description({ issue, canWrite }: { issue: Issue; canWrite: boolean }) {
         update.error && <ErrorNote>{update.error.message}</ErrorNote>
       )}
       <div className="flex gap-2">
-        <Button type="submit" busy={update.isPending}>
+        <Button type="submit" busy={update.isPending} disabled={waiting}>
           {changed ? 'Save my version' : 'Save'}
         </Button>
         <Button kind="subtle" onClick={close}>
           Cancel
         </Button>
+        {waiting && (
+          <span role="status" className="self-center text-body-sm text-text-subtle">
+            Adding files…
+          </span>
+        )}
       </div>
     </form>
   );
