@@ -36,6 +36,7 @@ export function WorkspaceSegments() {
       options={[
         { to: `${base}/people`, label: 'People' },
         { to: `${base}/github`, label: 'GitHub' },
+        { to: `${base}/email`, label: 'Email' },
         { to: `${base}/ai`, label: 'AI' },
       ]}
     />
@@ -321,6 +322,13 @@ function MatchPerson({
   );
 }
 
+const aboutEmail = ({ emailState, emailedBy }: Invitation) =>
+  emailState === 'sent'
+    ? `Email sent by ${emailedBy}`
+    : emailState === 'waiting'
+      ? 'Email waiting to be sent'
+      : 'Email not sent. Check the address, or send a new link yourself.';
+
 function InvitationRow({ invitation }: { invitation: Invitation }) {
   const withdraw = useWithdrawInvitation();
   const toast = useToast();
@@ -329,9 +337,17 @@ function InvitationRow({ invitation }: { invitation: Invitation }) {
     month: 'long',
   });
   return (
-    <tr className={`${rowStyle} h-14`}>
-      <td className="truncate px-4" title={invitation.email}>
-        {invitation.email}
+    <tr className={`${rowStyle} h-15`}>
+      <td className="px-4">
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-body-md-strong" title={invitation.email}>
+            {invitation.email}
+          </span>
+          {/* Empty when this server can't send email, or for one from before Kaj kept track. */}
+          {invitation.emailState && (
+            <span className="text-body-sm text-text-subtle">{aboutEmail(invitation)}</span>
+          )}
+        </div>
       </td>
       <td className="px-4 text-text-subtle">
         {invitation.expired ? 'Expired' : `Works until ${until}`}
@@ -362,7 +378,7 @@ function InvitePerson({ email: known, onClose }: { email: string; onClose: () =>
   const { fields, form } = formErrors(invite.error, ['email']);
 
   if (invite.data) {
-    const { url, emailed } = invite.data;
+    const { url, emailState } = invite.data;
     const copy = () =>
       navigator.clipboard.writeText(url).then(
         () => setCopied(true),
@@ -373,8 +389,8 @@ function InvitePerson({ email: known, onClose }: { email: string; onClose: () =>
         open
         title="Invitation created"
         description={
-          emailed
-            ? `We emailed ${invite.data.email}. You can also send them this link yourself.`
+          emailState
+            ? `We’re emailing ${invite.data.email}. You can also send them this link yourself.`
             : `Send this link to ${invite.data.email}. Kaj did not email it.`
         }
         submitLabel="Done"

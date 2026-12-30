@@ -113,6 +113,7 @@ export const keys = {
   workspace: (slug: string) => ['w', slug, 'workspace'],
   members: (slug: string) => ['w', slug, 'members'],
   invitations: (slug: string) => ['w', slug, 'invitations'],
+  mail: (slug: string) => ['w', slug, 'mail'],
   tokens: (slug: string) => ['w', slug, 'tokens'],
   github: (slug: string) => ['w', slug, 'github'],
   projects: (slug: string) => ['w', slug, 'projects'],
@@ -159,6 +160,13 @@ export function useInvitations() {
   return useQuery({
     queryKey: keys.invitations(workspace),
     queryFn: () => read(api.GET(`${w}/invitations`, { params: { path: { workspace } } })),
+    // Most emails are sent within seconds. One that a mail service refused is tried again much later.
+    refetchInterval: ({ state }) => {
+      const waiting = state.data?.filter(({ emailState }) => emailState === 'waiting') ?? [];
+      if (waiting.length === 0) return false;
+      const isNew = waiting.some(({ createdAt }) => Date.now() - Date.parse(createdAt) < 60_000);
+      return isNew ? 2000 : 30_000;
+    },
   });
 }
 /** Your own access tokens for Claude. */
@@ -1156,6 +1164,21 @@ export function useUpdateAiSettings() {
       read(api.PATCH(`${w}/ai/settings`, { params: { path: { workspace } }, body })),
     // The workspace says whether the buttons are shown.
     [keys.ai(workspace), keys.workspace(workspace)],
+  );
+}
+export function useMailSettings() {
+  const { workspace } = useAddress();
+  return useQuery({
+    queryKey: keys.mail(workspace),
+    queryFn: () => read(api.GET(`${w}/mail/settings`, { params: { path: { workspace } } })),
+  });
+}
+export function useUpdateMailSettings() {
+  const { workspace } = useAddress();
+  return useChange(
+    (body: { first: string }) =>
+      read(api.PATCH(`${w}/mail/settings`, { params: { path: { workspace } }, body })),
+    [keys.mail(workspace)],
   );
 }
 export function useGithub() {

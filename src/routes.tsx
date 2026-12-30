@@ -17,6 +17,7 @@ import { ImportPage } from './pages/moves/import';
 import { Home } from './pages/home';
 import { IssuePage } from './pages/issue/index';
 import { AllIssues, IssuesPage, MyIssues } from './pages/issues/index';
+import { MailSettingsPage } from './pages/mail';
 import { Members } from './pages/members';
 import { NotFound } from './pages/not-found';
 import { People } from './pages/people';
@@ -61,6 +62,7 @@ export const routes: RouteObject[] = [
           { path: 'settings', caseSensitive: true, element: <Navigate to="people" replace /> },
           { path: 'settings/people', caseSensitive: true, element: <People /> },
           { path: 'settings/github', caseSensitive: true, element: <GithubSettings /> },
+          { path: 'settings/email', caseSensitive: true, element: <MailSettingsPage /> },
           { path: 'settings/ai', caseSensitive: true, element: <AiSettingsPage /> },
           {
             path: ':key',
