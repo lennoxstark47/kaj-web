@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Clock,
   Columns3,
+  Download,
   Ellipsis,
   Layers,
   List,
@@ -17,7 +18,13 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useOutletContext } from 'react-router';
 import { ApiError } from '../api/client';
 import { formErrors } from '../api/errors';
-import { useAddress, useProject, useUpdateProject, type Project } from '../api/queries';
+import {
+  useAddress,
+  useProject,
+  useUpdateProject,
+  useWorkspace,
+  type Project,
+} from '../api/queries';
 import { IconButton } from '../components/button';
 import { FormDialog } from '../components/dialog';
 import { TextField } from '../components/field';
@@ -26,6 +33,7 @@ import { Menu, MenuItem } from '../components/menu';
 import { LoadProblem } from '../components/notes';
 import { TimeNotice } from '../components/time-notice';
 import { useToast } from '../components/toast';
+import { ExportProject } from './moves/export';
 import { NotFound } from './not-found';
 
 export const useCurrentProject = () => useOutletContext<Project>();
@@ -50,7 +58,9 @@ export function ProjectLayout() {
 
 function ProjectHeader({ project }: { project: Project }) {
   const { workspace } = useAddress();
+  const { data: about } = useWorkspace();
   const [renaming, setRenaming] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const canChange = project.permissions.includes('project.settings');
   const base = `/w/${workspace}/${project.key}`;
   return (
@@ -71,7 +81,15 @@ function ProjectHeader({ project }: { project: Project }) {
             Archived
           </span>
         )}
-        {canChange && <ProjectMenu project={project} onRename={() => setRenaming(true)} />}
+        {canChange && (
+          <ProjectMenu
+            project={project}
+            onRename={() => setRenaming(true)}
+            onExport={
+              about?.permissions.includes('project.export') ? () => setExporting(true) : null
+            }
+          />
+        )}
       </div>
       <nav aria-label="Project" className="flex gap-5">
         <Tab to={`${base}/board`} icon={Columns3}>
@@ -103,6 +121,7 @@ function ProjectHeader({ project }: { project: Project }) {
         )}
       </nav>
       {renaming && <RenameProject project={project} onClose={() => setRenaming(false)} />}
+      {exporting && <ExportProject project={project} onClose={() => setExporting(false)} />}
     </header>
   );
 }
@@ -126,7 +145,16 @@ function Tab({ to, icon: Icon, children }: { to: string; icon: LucideIcon; child
   );
 }
 
-function ProjectMenu({ project, onRename }: { project: Project; onRename: () => void }) {
+function ProjectMenu({
+  project,
+  onRename,
+  onExport,
+}: {
+  project: Project;
+  onRename: () => void;
+  /** Only for admins of the workspace. */
+  onExport: (() => void) | null;
+}) {
   const { workspace } = useAddress();
   const update = useUpdateProject();
   const toast = useToast();
@@ -152,6 +180,11 @@ function ProjectMenu({ project, onRename }: { project: Project; onRename: () => 
       <MenuItem icon={Pencil} onSelect={onRename}>
         Rename project
       </MenuItem>
+      {onExport && (
+        <MenuItem icon={Download} onSelect={onExport}>
+          Export project
+        </MenuItem>
+      )}
       {project.archived ? (
         <MenuItem icon={Archive} onSelect={() => void setArchived(false)}>
           Restore project

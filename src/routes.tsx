@@ -13,6 +13,7 @@ import { ForgotPassword } from './pages/forgot-password';
 import { AiSettingsPage } from './pages/ai/index';
 import { GithubSettings } from './pages/github/index';
 import { GithubCallback, GithubInstalled } from './pages/github/return';
+import { ImportPage } from './pages/moves/import';
 import { Home } from './pages/home';
 import { IssuePage } from './pages/issue/index';
 import { AllIssues, IssuesPage, MyIssues } from './pages/issues/index';
@@ -54,6 +55,8 @@ export const routes: RouteObject[] = [
           { path: 'issues', caseSensitive: true, element: <AllIssues /> },
           { path: 'projects', caseSensitive: true, element: <AllProjects /> },
           { path: 'projects/drafts/:draft', caseSensitive: true, element: <DraftPage /> },
+          { path: 'projects/import', caseSensitive: true, element: <ImportPage /> },
+          { path: 'projects/import/:import', caseSensitive: true, element: <ImportPage /> },
           { path: 'claude', caseSensitive: true, element: <ClaudeConnection /> },
           { path: 'settings', caseSensitive: true, element: <Navigate to="people" replace /> },
           { path: 'settings/people', caseSensitive: true, element: <People /> },

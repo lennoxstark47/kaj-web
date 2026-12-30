@@ -238,6 +238,8 @@ function describeOne({
   const who = about?.name ?? 'someone';
   const said: Record<string, string> = {
     'project.created': 'created the project',
+    'project.imported': 'imported the project from a file',
+    'project.exported': 'exported the project',
     'project.renamed': 'renamed the project',
     'project.archived': 'archived the project',
     'project.restored': 'restored the project',
