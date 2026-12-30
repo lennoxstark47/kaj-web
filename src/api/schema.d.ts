@@ -1169,6 +1169,8 @@ export interface paths {
               /** Format: date-time */
               expiresAt: string;
               expired: boolean;
+              emailState: ('waiting' | 'sent' | 'failed') | null;
+              emailedBy: string | null;
             }[];
           };
         };
@@ -1229,8 +1231,9 @@ export interface paths {
               /** Format: date-time */
               expiresAt: string;
               expired: boolean;
+              emailState: ('waiting' | 'sent' | 'failed') | null;
+              emailedBy: string | null;
               url: string;
-              emailed: boolean;
             };
           };
         };
@@ -1443,6 +1446,116 @@ export interface paths {
               monthlyLimitCents: number;
               spentThisMonth: number;
               month: string;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/mail/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The mail services, in the order they are tried */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              services: {
+                id: string;
+                name: string;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Choose the mail service that goes first */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            first: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              services: {
+                id: string;
+                name: string;
+              }[];
             };
           };
         };
