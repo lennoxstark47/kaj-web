@@ -23,7 +23,7 @@ export type Upload = {
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 /** A connection that drops for a moment shouldn't lose a large file. Sending a part twice does no harm. */
-async function patiently<T>(work: () => Promise<T>): Promise<T> {
+export async function patiently<T>(work: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await work();
