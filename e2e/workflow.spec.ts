@@ -54,13 +54,13 @@ test('a move is added, changed and removed, with the keyboard', async ({ page })
   await expect(dialog).toBeVisible();
   await chooseWithEnter(page, 'To', 'Done');
   await chooseWithEnter(page, 'Who', 'Project managers only');
-  await page.getByRole('checkbox', { name: 'Points' }).check();
+  await page.getByRole('checkbox', { name: 'Story points' }).check();
   await dialog.getByRole('button', { name: 'Add move' }).press('Enter');
   await expect(dialog).toBeHidden();
 
   const added = moves(page).filter({ hasText: 'Any status' });
   await expect(added).toContainText('Project managers');
-  await expect(added).toContainText('Points');
+  await expect(added).toContainText('Story points');
 
   // The same move again is refused while the dialog is open.
   await page.getByRole('button', { name: 'Add move' }).press('Enter');
@@ -228,7 +228,7 @@ test('a move that needs a field says so, and works once it is filled in', async 
   await page.getByRole('button', { name: 'Status: To do' }).click();
   const choice = page.getByRole('menuitemradio', { name: 'In progress' });
   await expect(choice).toBeDisabled();
-  await expect(page.getByText('Needs its points')).toBeVisible();
+  await expect(page.getByText('Needs its story points')).toBeVisible();
   await expect(page.getByRole('menuitemradio', { name: 'Done' })).toBeDisabled();
   await expect(page.getByText('Not in the workflow').first()).toBeVisible();
   await page.keyboard.press('Escape');
@@ -246,9 +246,8 @@ test('a move that needs a field says so, and works once it is filled in', async 
   // Set the points, and the same move is allowed.
   await page.goto('/w/shebok/WFG/issues/WFG-1');
   const details = page.getByRole('complementary', { name: 'Details' });
-  await details.getByRole('button', { name: /Change points/ }).click();
-  await details.getByLabel('Points', { exact: true }).fill('3');
-  await page.keyboard.press('Enter');
+  await details.getByRole('button', { name: /Change story points/ }).click();
+  await page.getByRole('menuitemradio', { name: '3', exact: true }).click();
   await expect(details).toContainText('3');
   await page.reload();
   await page.getByRole('button', { name: 'Status: To do' }).click();

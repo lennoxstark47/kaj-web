@@ -72,7 +72,7 @@ async function newHistory(page: Page, key: string, { few = false } = {}) {
       body: 'It was sent twice when the customer tapped again.',
     });
     await move(wrong, 'In review', 'Done');
-    await create('Pay riders at the end of the week', { assigneeId: arif, points: 6 });
+    await create('Pay riders at the end of the week', { assigneeId: arif, points: 8 });
   }
   return { create, arif };
 }
@@ -102,21 +102,25 @@ test('a new issue gets a suggestion after a pause, and nothing is filled in by i
     .pressSequentially('Send a reminder when a delivery is late', { delay: 20 });
   await expect(panel(page)).toContainText('Arif Hossain');
   expect(asked).toBeLessThan(4);
-  await expect(panel(page)).toContainText('6 points open');
+  await expect(panel(page)).toContainText('8 points open');
   await expect(panel(page)).toContainText(
     'Finished 2 issues like this one. Both were done on the first try, in about 3 h 30 min each.',
   );
   await expect(panel(page)).toContainText('First try · 4 h');
   await expect(panel(page)).toContainText('1 like it, fixed once. 0 points open');
   await expect(dialog.getByLabel('Assignee')).toHaveText('Unassigned');
-  await expect(dialog.getByRole('textbox', { name: 'Points' })).toHaveValue('');
+  await expect(dialog.getByRole('combobox', { name: 'Story points' })).toHaveText('None');
   await accessible(page);
 
   await panel(page).getByRole('button', { name: 'Assign Arif Hossain' }).click();
   await expect(dialog.getByLabel('Assignee')).toHaveText(/Arif Hossain/);
   await expect(panel(page).getByRole('button', { name: 'Assigned Arif Hossain' })).toBeFocused();
   await panel(page).getByRole('button', { name: 'Use 3 points' }).click();
-  await expect(dialog.getByRole('textbox', { name: 'Points' })).toHaveValue('3');
+  const points = dialog.getByRole('combobox', { name: 'Story points' });
+  await expect(points).toHaveText('3');
+  await points.click();
+  await page.getByRole('option', { name: '5' }).click();
+  await expect(points).toHaveText('5');
   await dialog.getByRole('button', { name: 'Create issue' }).click();
   await page.getByRole('button', { name: 'View issue' }).click();
   await expect(page.getByRole('complementary', { name: 'Details' })).toContainText('Arif Hossain');
@@ -220,7 +224,7 @@ test('a whole backlog gets assignees at once, and only after Assign', async ({ p
   await expect(dialog).toContainText('2 like it, both on the first try, 3 h 30 min each');
   await expect(dialog).toContainText('No finished issue is like this one');
   await expect(dialog.getByRole('region', { name: 'Open points' })).toContainText(
-    'Arif Hossain6 to 11',
+    'Arif Hossain8 to 13',
   );
   await accessible(page);
 

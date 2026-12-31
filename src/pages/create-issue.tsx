@@ -31,6 +31,7 @@ import { withoutFile } from '../components/plain-field';
 import { MarkdownField, type MarkdownHandle } from '../components/markdown-field';
 import { ErrorNote } from '../components/notes';
 import { Select } from '../components/select';
+import { pointOptions, pointValue, pointsHint } from './story-points';
 import { SuggestionsPanel } from '../components/suggestion';
 import {
   NewSubtasks,
@@ -58,13 +59,6 @@ export const splitLabels = (text: string) =>
     .split(',')
     .map((label) => label.trim())
     .filter(Boolean);
-
-/** An empty box means no points. Undefined means it isn't a whole number from 0 to 999. */
-export function readPoints(text: string) {
-  if (text.trim() === '') return null;
-  return /^\d{1,3}$/.test(text.trim()) ? Number(text) : undefined;
-}
-export const pointsHelp = 'Enter a whole number from 0 to 999';
 
 const sayWith = (subtasks: number) =>
   subtasks === 0 ? '' : `, with ${subtasks} ${subtasks === 1 ? 'subtask' : 'subtasks'}`;
@@ -103,7 +97,7 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
   const [sprint, setSprint] = useState(start.sprintId ?? backlogId);
   const sprints = useSprints(projectKey);
   const [labels, setLabels] = useState('');
-  const [points, setPoints] = useState('');
+  const [points, setPoints] = useState(none);
   const [dueOn, setDueOn] = useState('');
   const create = useCreateIssue();
   const toast = useToast();
@@ -121,8 +115,7 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
     'dueOn',
     'subtasks',
   ]);
-  const [tried, setTried] = useState(false);
-  const pointsWanted = readPoints(points);
+  const pointsWanted = pointValue(points);
   const suggests = project.data?.permissions.includes('suggestion.view') ?? false;
   const settled = useLater(`${title.trim()}\n${labels}`);
   const [settledTitle = '', settledLabels = ''] = settled.split('\n');
@@ -207,8 +200,7 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
     ({ kind }) => !unwanted.includes(kind) && !(finishing && kind === added.kind),
   );
   const submit = () => {
-    setTried(true);
-    if (pointsWanted === undefined || uploads.underway || create.isPending) return;
+    if (uploads.underway || create.isPending) return;
     create.mutate(
       {
         project: projectKey,
@@ -460,14 +452,11 @@ export function CreateIssue({ start, onClose }: { start: IssueStart; onClose: ()
           placeholder="Separate with commas"
           onChange={(event) => setLabels(event.target.value)}
         />
-        <TextField
-          label="Points"
-          autoComplete="off"
-          inputMode="numeric"
-          value={points}
-          onChange={(event) => setPoints(event.target.value)}
-          error={tried && pointsWanted === undefined ? pointsHelp : fields.points}
-        />
+        <Field label="Story points" hint={pointsHint(pointsWanted, type)} error={fields.points}>
+          {(control) => (
+            <Select {...control} value={points} options={pointOptions()} onChange={setPoints} />
+          )}
+        </Field>
         <Field label="Due date" error={fields.dueOn}>
           {(control) => (
             <input

@@ -25,12 +25,18 @@ test('an issue is created, finished without a sprint, and its history shows ever
   await expect(dialog.getByText('Enter a title')).toBeVisible();
   await dialog.getByLabel('Title').fill('ঔষধের তালিকা দেখান');
   await write(dialog.getByRole('textbox', { name: 'Description' }), 'একটি **জরুরি** কাজ');
-  await dialog.getByLabel('Points').fill('three');
+  const points = dialog.getByRole('combobox', { name: 'Story points' });
+  const hint = '13 is too big for one issue. Break it down.';
+  await points.click();
+  await expect(page.getByRole('option')).toHaveText(['None', '1', '2', '3', '5', '8', '13']);
+  await page.getByRole('option', { name: '13' }).click();
+  await expect(points).toHaveAccessibleDescription(hint);
+  await points.click();
+  await page.getByRole('option', { name: '8' }).click();
+  await expect(dialog.getByText(hint)).toHaveCount(0);
   await dialog.getByLabel('Labels').fill('তালিকা, search');
   await dialog.getByLabel('Due date').fill('2027-01-05');
-  await dialog.getByRole('button', { name: 'Create issue' }).click();
-  await expect(dialog.getByLabel('Points')).toHaveAttribute('aria-invalid', 'true');
-  await dialog.getByLabel('Points').fill('3');
+
   await dialog.getByRole('button', { name: 'Create issue' }).click();
   await expect(page.getByText('Issue created', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'View issue' }).click();
@@ -45,9 +51,11 @@ test('an issue is created, finished without a sprint, and its history shows ever
   await expect(details).toContainText('Urgent');
   await details.getByRole('button', { name: /Change assignee/ }).click();
   await page.getByRole('menuitemradio', { name: 'Priya Sen' }).click();
-  await details.getByRole('button', { name: /Change points/ }).click();
-  await details.getByLabel('Points', { exact: true }).fill('5');
-  await page.keyboard.press('Enter');
+  const change = details.getByRole('button', { name: /Change story points/ });
+  await expect(change).toContainText('8');
+  await change.click();
+  await page.getByRole('menuitemradio', { name: '13' }).click();
+  await expect(details.getByText(hint)).toBeVisible();
   await details.getByRole('button', { name: /^Status/ }).click();
   await page.getByRole('menuitemradio', { name: 'Done' }).click();
   await page.getByRole('button', { name: 'ঔষধের তালিকা দেখান' }).click();
@@ -61,7 +69,7 @@ test('an issue is created, finished without a sprint, and its history shows ever
   for (const [what, from, to] of [
     ['title', 'ঔষধের তালিকা দেখান', 'New title'],
     ['status', 'To do', 'Done'],
-    ['points', '3', '5'],
+    ['story points', '8', '13'],
     ['assignee', 'None', 'Priya Sen'],
     ['priority', 'Medium', 'Urgent'],
   ]) {
@@ -164,4 +172,37 @@ test('what is typed while a comment is saved stays in the field', async ({ page 
   await page.getByRole('button', { name: 'Add comment' }).click();
   await expect(comments.filter({ hasText: 'And the second.' })).toHaveCount(1);
   await expect(field).toHaveText('');
+});
+
+test('an older value stays selected until replaced', async ({ page }) => {
+  await signIn(page, 'arif');
+  const key = await newIssue(page, { title: 'Earlier estimate' });
+  let writes = 0;
+  await page.route('**/api/v1/w/shebok/issues/' + key, async (route) => {
+    if (route.request().method() !== 'GET') {
+      writes++;
+      return route.continue();
+    }
+    if (writes) return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...((await response.json()) as object), points: 4 } });
+  });
+  await page.goto('/w/shebok/PHR/issues/' + key);
+  const change = page.getByRole('button', { name: /Change story points/ });
+  await expect(change).toContainText('4');
+  await change.click();
+  const items = page.getByRole('menuitemradio');
+  await expect(items).toHaveText(['None', '4', '1', '2', '3', '5', '8', '13']);
+  const selected = page.getByRole('menuitemradio', { name: '4', checked: true });
+  await selected.click();
+  await expect(items).toHaveCount(0);
+  expect(writes).toBe(0);
+  await change.click();
+  await page.getByRole('menuitemradio', { name: '13' }).click();
+  await expect(change).toContainText('13');
+  await change.click();
+  await expect(page.getByRole('menuitemradio', { name: '4' })).toHaveCount(0);
+  await page.getByRole('menuitemradio', { name: '8' }).click();
+  await expect(change).toContainText('8');
+  await expect(page.getByText('13 is too big for one issue. Break it down.')).toHaveCount(0);
 });

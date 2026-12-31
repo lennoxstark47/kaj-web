@@ -7305,7 +7305,7 @@ export interface paths {
             statusId?: string;
             /** @enum {string} */
             priority?: 'urgent' | 'high' | 'medium' | 'low';
-            points?: number | null;
+            points?: (1 | 2 | 3 | 5 | 8 | 13) | null;
             estimateMinutes?: number | null;
             dueOn?: string | null;
             assigneeId?: string | null;
@@ -7906,7 +7906,7 @@ export interface paths {
             statusId?: string;
             /** @enum {string} */
             priority?: 'urgent' | 'high' | 'medium' | 'low';
-            points?: number | null;
+            points?: (1 | 2 | 3 | 5 | 8 | 13) | null;
             estimateMinutes?: number | null;
             dueOn?: string | null;
             assigneeId?: string | null;
