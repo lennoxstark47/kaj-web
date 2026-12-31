@@ -40,7 +40,7 @@ it('adds a move between two statuses that are already chosen', async () => {
   expect(name).toHaveFocus();
   expect(name).toHaveAccessibleDescription('Optional. Shown on the arrow and in the status menu.');
   await userEvent.type(name, ' Finish ');
-  await userEvent.click(screen.getByRole('checkbox', { name: 'Points' }));
+  await userEvent.click(screen.getByRole('checkbox', { name: 'Story points' }));
   await userEvent.click(screen.getByRole('button', { name: 'Add move' }));
   expect(onSave).toHaveBeenCalledExactlyOnceWith({
     ...move,
@@ -88,7 +88,7 @@ it('lists the moves with their names, and changes or removes one from its menu',
     />,
   );
   const table = screen.getByRole('table', { name: 'Moves' });
-  expect(table).toHaveTextContent('FinishTo doDoneProject managersPointsAll finished');
+  expect(table).toHaveTextContent('FinishTo doDoneProject managersStory pointsAll finished');
   const actions = screen.getByRole('button', { name: 'Actions for To do to Done' });
   await userEvent.click(actions);
   await userEvent.click(screen.getByRole('menuitem', { name: 'Change move' }));

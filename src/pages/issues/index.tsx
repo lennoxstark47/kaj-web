@@ -351,7 +351,7 @@ function IssueTable({ issues, scope }: { issues: IssueRow[]; scope: Scope }) {
     ['Status', 'w-29'],
     scope === 'mine' ? ['Project', 'w-45'] : ['Assignee', 'w-37'],
     ['Priority', 'w-28'],
-    ['Points', 'w-16'],
+    ['Story points', 'w-28'],
     ['Updated', 'w-23'],
   ];
   return (

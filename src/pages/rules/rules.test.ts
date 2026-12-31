@@ -51,7 +51,7 @@ describe('a rule in words', () => {
     [{ kind: 'status', from: 'todo', to: 'doing' }, 'When the status changes from New to Doing'],
     [{ kind: 'status', to: 'gone' }, 'When the status changes to a removed status'],
     [{ kind: 'field', field: 'due' }, 'When the due date changes'],
-    [{ kind: 'field', field: 'points' }, 'When the points change'],
+    [{ kind: 'field', field: 'points' }, 'When the story points change'],
     [{ kind: 'subtasks' }, 'When all subtasks are finished'],
     [{ kind: 'pull_opened', branch: null }, 'When a pull request is opened'],
     [{ kind: 'pull_merged', every: false }, 'When a pull request is merged'],

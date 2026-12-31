@@ -24,7 +24,7 @@ export const categoryNames = { todo: 'To do', active: 'In progress', done: 'Done
 export const fieldNames: Record<RuleField, string> = {
   assignee: 'Assignee',
   priority: 'Priority',
-  points: 'Points',
+  points: 'Story points',
   estimate: 'Time estimate',
   due: 'Due date',
   labels: 'Labels',

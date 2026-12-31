@@ -52,7 +52,7 @@ const fieldNames: Record<string, string> = {
   description: 'description',
   type: 'type',
   priority: 'priority',
-  points: 'points',
+  points: 'story points',
   dueOn: 'due date',
   assignee: 'assignee',
   parent: 'parent',

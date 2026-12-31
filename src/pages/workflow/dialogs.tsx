@@ -18,7 +18,7 @@ export const whoName = (who: MoveWho) =>
 
 export const fieldOptions: { value: MoveField; label: string }[] = [
   { value: 'assignee', label: 'Assignee' },
-  { value: 'points', label: 'Points' },
+  { value: 'points', label: 'Story points' },
   { value: 'estimate', label: 'Time estimate' },
   { value: 'due', label: 'Due date' },
   { value: 'description', label: 'Description' },

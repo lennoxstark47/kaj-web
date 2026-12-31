@@ -20,7 +20,7 @@ const fieldNames: Record<string, string> = {
   type: 'type',
   status: 'status',
   priority: 'priority',
-  points: 'points',
+  points: 'story points',
   dueOn: 'due date',
   assignee: 'assignee',
   parent: 'parent',

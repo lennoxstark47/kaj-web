@@ -32,7 +32,8 @@ import { TimeBar } from '../../components/time-bar';
 import { useToast } from '../../components/toast';
 import { durationProblem, readDuration, sayHours, writeDuration } from '../../duration';
 import { calendarDateWithWeekday, dayOf, timeAgo } from '../../time';
-import { pointsHelp, readPoints, splitLabels } from '../create-issue';
+import { splitLabels } from '../create-issue';
+import { pointOptions, pointValue, pointsHint } from '../story-points';
 import { EntryDialog } from '../time/entry-dialog';
 import { Development } from './development';
 
@@ -56,6 +57,8 @@ export function Details({ issue, project, canWrite, suggestions }: Props) {
         toast({ problem: true, title: `${issue.key} didn't change`, detail: error.message }),
     });
   const { assignee, lastChange, parent } = issue;
+  const hint = pointsHint(issue.points, issue.type);
+  const currentPoints = issue.points?.toString() ?? none;
   const takesEpic = issue.type !== 'epic' && issue.type !== 'subtask';
   const person = (who: { id: string; name: string } | null) => (
     <>
@@ -202,20 +205,18 @@ export function Details({ issue, project, canWrite, suggestions }: Props) {
                 )}
               </Row>
             )}
-            <Row label="Points">
-              <Typed
-                label="Points"
+            <Row label="Story points" hint={hint}>
+              <Choice
+                label="Story points"
                 canWrite={canWrite}
-                value={issue.points?.toString() ?? ''}
-                inputMode="numeric"
-                onSave={(text) => {
-                  const points = readPoints(text);
-                  if (points !== undefined) return save({ points });
-                  toast({ problem: true, title: "Points didn't change", detail: pointsHelp });
+                value={currentPoints}
+                options={pointOptions(issue.points)}
+                onChange={(value) => {
+                  if (value !== currentPoints) save({ points: pointValue(value) });
                 }}
               >
                 {issue.points === null ? <None /> : <Count>{issue.points}</Count>}
-              </Typed>
+              </Choice>
             </Row>
             <Row label="Estimate">
               <Typed
@@ -419,11 +420,29 @@ function StatusButton({
 
 const None = () => <span className="text-text-subtlest">None</span>;
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({
+  label,
+  children,
+  hint,
+}: {
+  label: string;
+  children: ReactNode;
+  hint?: string | undefined;
+}) {
   return (
     <div className="flex min-h-9 items-center gap-2">
-      <dt className="w-26 shrink-0 text-body-md-strong text-text-subtle">{label}</dt>
-      <dd className="flex min-w-0 flex-1 items-center">{children}</dd>
+      <dt
+        className={clsx(
+          'w-26 shrink-0 text-body-md-strong text-text-subtle',
+          hint && 'mt-1.5 self-start',
+        )}
+      >
+        {label}
+      </dt>
+      <dd className={clsx('flex min-w-0 flex-1', hint ? 'flex-col items-start' : 'items-center')}>
+        {children}
+        {hint && <p className="pb-1 text-body-sm text-balance text-text-subtle">{hint}</p>}
+      </dd>
     </div>
   );
 }
