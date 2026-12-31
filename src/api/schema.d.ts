@@ -968,6 +968,7 @@ export interface paths {
               /** @enum {string} */
               role: 'admin' | 'member';
               active: boolean;
+              placeholder: boolean;
             }[];
           };
         };
@@ -1046,6 +1047,7 @@ export interface paths {
               /** @enum {string} */
               role: 'admin' | 'member';
               active: boolean;
+              placeholder: boolean;
             };
           };
         };
@@ -1068,6 +1070,67 @@ export interface paths {
         };
       };
     };
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/members/{id}/match': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Say who a placeholder of an imported project is. All that was theirs becomes that person’s */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            /** Format: uuid */
+            person: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/api/v1/w/{workspace}/invitations': {
@@ -1106,6 +1169,8 @@ export interface paths {
               /** Format: date-time */
               expiresAt: string;
               expired: boolean;
+              emailState: ('waiting' | 'sent' | 'failed') | null;
+              emailedBy: string | null;
             }[];
           };
         };
@@ -1166,8 +1231,9 @@ export interface paths {
               /** Format: date-time */
               expiresAt: string;
               expired: boolean;
+              emailState: ('waiting' | 'sent' | 'failed') | null;
+              emailedBy: string | null;
               url: string;
-              emailed: boolean;
             };
           };
         };
@@ -1380,6 +1446,116 @@ export interface paths {
               monthlyLimitCents: number;
               spentThisMonth: number;
               month: string;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/mail/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The mail services, in the order they are tried */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              services: {
+                id: string;
+                name: string;
+              }[];
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Choose the mail service that goes first */
+    patch: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            first: string;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              services: {
+                id: string;
+                name: string;
+              }[];
             };
           };
         };
@@ -2044,6 +2220,523 @@ export interface paths {
                 by: string;
                 changed: ('timeShared' | 'timesheetApproval')[];
               } | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/projects/{key}/export': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Everything in a project as one file, to import it into another workspace */
+    get: {
+      parameters: {
+        query?: {
+          without?: 'files';
+        };
+        header?: never;
+        path: {
+          workspace: string;
+          key: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/zip': string;
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/project-imports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Begin to send a project file. It replaces the one you sent before */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            bytes: number;
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              partBytes: number;
+              parts: number;
+              partsReceived: number;
+              /** @enum {string} */
+              state: 'receiving' | 'ready' | 'importing' | 'done' | 'failed';
+              problem: string | null;
+              preview: {
+                name: string;
+                key: string;
+                keyTaken: boolean;
+                /** Format: date-time */
+                exportedAt: string;
+                counts: {
+                  issues: number;
+                  comments: number;
+                  sprints: number;
+                  timeEntries: number;
+                  rules: number;
+                  pullRequests: number;
+                };
+                files: {
+                  count: number;
+                  bytes: number;
+                  leftOut: number;
+                };
+                people: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  email: string;
+                  issues: number;
+                  lead: boolean;
+                  suggested: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    placeholder: boolean;
+                  } | null;
+                }[];
+              } | null;
+              project: string | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/project-imports/{id}/parts/{part}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Send one part of a project file. The answer to the last part has the preview */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+          part: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/octet-stream': string;
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              partBytes: number;
+              parts: number;
+              partsReceived: number;
+              /** @enum {string} */
+              state: 'receiving' | 'ready' | 'importing' | 'done' | 'failed';
+              problem: string | null;
+              preview: {
+                name: string;
+                key: string;
+                keyTaken: boolean;
+                /** Format: date-time */
+                exportedAt: string;
+                counts: {
+                  issues: number;
+                  comments: number;
+                  sprints: number;
+                  timeEntries: number;
+                  rules: number;
+                  pullRequests: number;
+                };
+                files: {
+                  count: number;
+                  bytes: number;
+                  leftOut: number;
+                };
+                people: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  email: string;
+                  issues: number;
+                  lead: boolean;
+                  suggested: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    placeholder: boolean;
+                  } | null;
+                }[];
+              } | null;
+              project: string | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/project-imports/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Read how an import is going */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              partBytes: number;
+              parts: number;
+              partsReceived: number;
+              /** @enum {string} */
+              state: 'receiving' | 'ready' | 'importing' | 'done' | 'failed';
+              problem: string | null;
+              preview: {
+                name: string;
+                key: string;
+                keyTaken: boolean;
+                /** Format: date-time */
+                exportedAt: string;
+                counts: {
+                  issues: number;
+                  comments: number;
+                  sprints: number;
+                  timeEntries: number;
+                  rules: number;
+                  pullRequests: number;
+                };
+                files: {
+                  count: number;
+                  bytes: number;
+                  leftOut: number;
+                };
+                people: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  email: string;
+                  issues: number;
+                  lead: boolean;
+                  suggested: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    placeholder: boolean;
+                  } | null;
+                }[];
+              } | null;
+              project: string | null;
+            };
+          };
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    /** Forget a project file */
+    delete: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description Success */
+        204: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content?: never;
+        };
+        /** @description Error */
+        default: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              error: {
+                code: string;
+                message: string;
+                details: {
+                  [key: string]: unknown;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/w/{workspace}/project-imports/{id}/import': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Import the project, all of it or nothing. Read it again until it is done */
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          workspace: string;
+          id: string;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': {
+            name: string;
+            key: string;
+            /** @default {} */
+            people?: {
+              [key: string]: string;
+            };
+          };
+        };
+      };
+      responses: {
+        /** @description Success */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              /** Format: uuid */
+              id: string;
+              partBytes: number;
+              parts: number;
+              partsReceived: number;
+              /** @enum {string} */
+              state: 'receiving' | 'ready' | 'importing' | 'done' | 'failed';
+              problem: string | null;
+              preview: {
+                name: string;
+                key: string;
+                keyTaken: boolean;
+                /** Format: date-time */
+                exportedAt: string;
+                counts: {
+                  issues: number;
+                  comments: number;
+                  sprints: number;
+                  timeEntries: number;
+                  rules: number;
+                  pullRequests: number;
+                };
+                files: {
+                  count: number;
+                  bytes: number;
+                  leftOut: number;
+                };
+                people: {
+                  /** Format: uuid */
+                  id: string;
+                  name: string;
+                  email: string;
+                  issues: number;
+                  lead: boolean;
+                  suggested: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    placeholder: boolean;
+                  } | null;
+                }[];
+              } | null;
+              project: string | null;
             };
           };
         };

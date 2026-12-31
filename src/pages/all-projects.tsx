@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   useAddress,
   useDrafts,
@@ -28,6 +28,13 @@ export function AllProjects() {
   const drafts = useDrafts();
   const { createProject } = useLayout();
   const [search, setSearch] = useState('');
+  const { workspace: slug } = useAddress();
+  const navigate = useNavigate();
+  const importLink = workspace?.permissions.includes('project.import') && (
+    <Button kind="secondary" onClick={() => void navigate(`/w/${slug}/projects/import`)}>
+      Import project
+    </Button>
+  );
 
   if (projects.error && !projects.data) {
     return <LoadProblem error={projects.error} retry={() => void projects.refetch()} />;
@@ -38,7 +45,12 @@ export function AllProjects() {
     return (
       <PageNote
         title="No projects yet"
-        action={<Button onClick={createProject}>Create project</Button>}
+        action={
+          <div className="flex gap-2">
+            <Button onClick={createProject}>Create project</Button>
+            {importLink}
+          </div>
+        }
       >
         Create the first one, or ask a project manager to add you to theirs.
       </PageNote>
@@ -53,6 +65,7 @@ export function AllProjects() {
     <div className="flex flex-col gap-5 p-8">
       <div className="flex items-center gap-4">
         <h1 className="flex-1 text-title-lg">All projects</h1>
+        {importLink}
         <Button onClick={createProject}>Create project</Button>
       </div>
       {yours.length > 0 && (
